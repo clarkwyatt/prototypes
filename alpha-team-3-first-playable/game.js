@@ -115,7 +115,9 @@
   panels[0].roads=[];
   for(let i=1;i<panelOnePoints.length;i++) panels[0].roads.push([panelOnePoints[i-1],panelOnePoints[i]]);
 
+  const wizardClearing = { x: WORLD_W*.48, y: WORLD_H*.54, rx: 390, ry: 280 };
   function onRoad(x,y,panel=currentPanel()) {
+    if (panel.id===13 && Math.hypot((x-wizardClearing.x)/(wizardClearing.rx-24),(y-wizardClearing.y)/(wizardClearing.ry-24))<=1) return true;
     const clearance=(panel.id===1 ? 250 : ROAD_WIDTH)/2-24;
     return panel.roads.some(([a,b])=>{
       const vx=b[0]-a[0],vy=b[1]-a[1];
@@ -257,6 +259,13 @@
     const roadWidth=currentPanel().id===1 ? 250 : ROAD_WIDTH;
     for (const [color,width] of [["#ad8b5e",roadWidth+16],["#dfc394",roadWidth]]) {
       ctx.strokeStyle=color;ctx.lineWidth=width;
+      if (gameState.panel===13) {
+        const extra=(width-roadWidth)/2;
+        ctx.fillStyle=color;
+        ctx.beginPath();
+        ctx.ellipse(wizardClearing.x,wizardClearing.y,wizardClearing.rx+extra,wizardClearing.ry+extra,0,0,Math.PI*2);
+        ctx.fill();
+      }
       for (const [a,b] of currentPanel().roads) {
         ctx.beginPath();ctx.moveTo(...a);ctx.lineTo(...b);ctx.stroke();
       }
