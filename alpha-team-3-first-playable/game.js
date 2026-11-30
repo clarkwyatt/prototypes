@@ -25,7 +25,8 @@
   panel07ChameleonArt.src=new URL("art/team3_panel_07._chameleon.webp",document.currentScript.src).href;
   panel07Art.addEventListener("load",draw);panel07ChameleonArt.addEventListener("load",draw);
   const panel08Art=new Image();
-  panel08Art.src=new URL("art/team3_panel_08.webp",document.currentScript.src).href;
+  panel08Art.src=new URL("art/team3_panel_08.webp?v=2470624",document.currentScript.src).href;
+  panel08Art.addEventListener("error",()=>{if(!panel08Art.src.includes("(1)")&&!panel08Art.src.includes("%281%29"))panel08Art.src=new URL("art/team3_panel_08(1).webp",document.currentScript.src).href;});
   panel08Art.addEventListener("load",draw);
   const panel13Art=new Image();
   panel13Art.src=new URL("art/team3_panel_13.webp",document.currentScript.src).href;
