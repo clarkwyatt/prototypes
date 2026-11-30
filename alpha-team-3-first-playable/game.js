@@ -24,6 +24,9 @@
   panel07Art.src=new URL("art/team3_panel_07.webp",document.currentScript.src).href;
   panel07ChameleonArt.src=new URL("art/team3_panel_07._chameleon.webp",document.currentScript.src).href;
   panel07Art.addEventListener("load",draw);panel07ChameleonArt.addEventListener("load",draw);
+  const panel08Art=new Image();
+  panel08Art.src=new URL("art/team3_panel_08.webp",document.currentScript.src).href;
+  panel08Art.addEventListener("load",draw);
   const questText = document.querySelector("#quest-text");
   const itemsText = document.querySelector("#items");
   const modal = document.querySelector("#modal");
@@ -222,6 +225,14 @@
       if(sevenScenery.some(o=>polygonBlocks(x,y,o[2],12)))return true;
       return y<100||x<105||(x<210&&y>560)||(x>1490&&y>790);
     }
+    if(gameState.panel===8){
+      if(y<55||x>WORLD_W-55)return true;
+      if(x<55&&(y<300||y>780))return true;
+      if(y>WORLD_H-55&&(x<550||x>1050))return true;
+      if(polygonBlocks(x,y,campPath,12))return false;
+      if(campScenery.some(o=>polygonBlocks(x,y,o[2],18)))return true;
+      return y<105||(x<220&&y<285)||(x<245&&y>760)||(x>1450&&y>350)||(x>1250&&y>760);
+    }
     if (!onRoad(x,y)) return true;
     return currentPanel().solids.some(s => x+radius>s.x && x-radius<s.x+s.w && y+radius>s.y && y-radius<s.y+s.h);
   }
@@ -234,8 +245,10 @@
     const elevenTwelve=(gameState.panel===11&&exit.panel===12)||(gameState.panel===12&&exit.panel===11);
     const twelveSeven=(gameState.panel===12&&exit.panel===7)||(gameState.panel===7&&exit.panel===12);
     const sevenEight=(gameState.panel===7&&exit.panel===8)||(gameState.panel===8&&exit.panel===7);
-    if(sevenEight ? (gameState.panel===7?(along<335||along>785):Math.abs(along-WORLD_H*exit.fraction)>ROAD_WIDTH/2-24) : elevenTwelve ? (along<650||along>855) : twelveSeven ? (gameState.panel===7?(along<245||along>655):(along<285||along>600)) : panelOneLink ? (along<750 || along>1050) : sixEleven ? (along<35||along>480) : Math.abs(along - (direction === "east" || direction === "west" ? WORLD_H*exit.fraction : WORLD_W*exit.fraction)) > ROAD_WIDTH/2-24) return false;
+    const eightThirteen=(gameState.panel===8&&exit.panel===13)||(gameState.panel===13&&exit.panel===8);
+    if(eightThirteen ? (gameState.panel===8?(along<550||along>1050):Math.abs(along-WORLD_W*exit.fraction)>ROAD_WIDTH/2-24) : sevenEight ? (gameState.panel===7?(along<335||along>785):(along<300||along>780)) : elevenTwelve ? (along<650||along>855) : twelveSeven ? (gameState.panel===7?(along<245||along>655):(along<285||along>600)) : panelOneLink ? (along<750 || along>1050) : sixEleven ? (along<35||along>480) : Math.abs(along - (direction === "east" || direction === "west" ? WORLD_H*exit.fraction : WORLD_W*exit.fraction)) > ROAD_WIDTH/2-24) return false;
     if(gameState.panel===7&&direction==="east"&&!chameleonGift){sevenMessage("Something is hiding nearby. Perhaps you should take a closer look before continuing your adventure.");return false;}
+    if(gameState.panel===8&&direction==="south"&&!campRested){sevenMessage("It's gotten really late, and the forest is looking rather spooky. You should rest at the campsite until morning.");return false;}
     const old = gameState.panel, ox=hero.x, oy=hero.y;
     gameState.panel=exit.panel;
     if (direction==="east") {hero.x=32;hero.y=along;}
@@ -244,7 +257,8 @@
     if (direction==="south") {hero.x=along;hero.y=32;}
     if(sixEleven)hero.x=245;
     if(twelveSeven)hero.x=440;
-    if(sevenEight)hero.y=gameState.panel===7?550:WORLD_H*.62;
+    if(sevenEight)hero.y=gameState.panel===7?550:550;
+    if(eightThirteen)hero.x=gameState.panel===8?800:WORLD_W*.48;
     if (isSolid(hero.x,hero.y)) {gameState.panel=old;hero.x=ox;hero.y=oy;return false;}
     if(gameState.panel===7)enterSeven();
     return true;
@@ -309,6 +323,38 @@
   function sevenMessage(copy){openPopup({name:"",actions:[{label:"OK",run:()=>null}]});modalCopy.textContent=copy;}
   function enterSeven(){if(!chameleonIntro&&!chameleonGift){chameleonIntro=true;sevenMessage("You have a strange feeling that someone is watching you...");}}
   function drawChameleonPoof(){if(gameState.panel!==7)return;const p=(elapsed-chameleonPoof)/.8;if(p<0||p>=1)return;ctx.save();ctx.globalAlpha=1-p;for(let i=0;i<40;i++){const a=i*2.399,r=12+p*(45+i%8*9);ctx.fillStyle=["#fff7cb","#a8ff9c","#e2b5ff"][i%3];ctx.beginPath();ctx.arc(510+Math.cos(a)*r,90+Math.sin(a)*r-p*20,3+(i%5)*2,0,Math.PI*2);ctx.fill();}ctx.restore();}
+  let campRested=false,restStart=null;
+  const campPath=[[0,330],[180,265],[330,180],[450,145],[550,150],[700,215],[870,290],[990,365],[1050,460],[1080,560],[1050,720],[1020,960],[580,960],[610,770],[650,635],[480,560],[340,610],[180,680],[0,750]];
+  const campScenery=[
+  ["Campsite","A cozy tent awaits a weary knight. The fire crackles invitingly.",[[1100,252],[1140,204],[1235,105],[1348,65],[1370,100],[1450,209],[1455,255],[1420,280],[1360,312],[1290,297],[1210,275],[1140,263]]],
+  ["Campfire","Warm flames dance above the embers, keeping the woodland shadows at bay.",[[1090,342],[1100,320],[1120,310],[1130,274],[1150,230],[1170,275],[1190,307],[1220,325],[1230,350],[1210,370],[1170,380],[1120,373]]],
+  ["Barrel","A barrel of supplies for travelers on the long road.",[[960,180],[975,165],[1015,165],[1030,180],[1035,225],[1020,245],[975,245],[958,230]]],
+  ["Supply Crate","A sturdy crate packed for a knight's journey.",[[1420,265],[1460,248],[1510,266],[1505,305],[1460,321],[1420,300]]],
+  ["Travel Pack","A rolled blanket and a well-worn pack, ready for another adventure.",[[1350,260],[1380,248],[1410,252],[1420,270],[1425,315],[1405,337],[1370,337],[1350,315]]],
+  ["Fallen Log","An old log makes a fine seat for a woodland traveler.",[[1215,590],[1240,565],[1300,580],[1360,610],[1380,640],[1370,665],[1340,678],[1270,650],[1215,625]]],
+  ["Mossy Boulder","A weathered stone wearing a green crown.",[[690,140],[710,108],[750,90],[790,95],[830,120],[850,155],[820,183],[770,195],[720,182]]],
+  ["Mossy Boulder","A silent guardian of the campsite.",[[1280,495],[1300,460],[1340,435],[1390,440],[1430,470],[1440,510],[1410,535],[1350,540],[1300,525]]],
+  ["Tree Stump","A perfect little seat for tired paws.",[[1018,275],[1030,260],[1070,258],[1085,275],[1080,315],[1050,330],[1020,320]]],
+  ["Tree Stump","A seat beside the warm fire.",[[1165,398],[1180,382],[1220,382],[1240,398],[1235,438],[1200,452],[1170,440]]],
+  ["Tree Stump","A little seat beneath the stars.",[[1265,355],[1280,340],[1320,340],[1335,355],[1330,395],[1300,410],[1265,395]]]
+  ];
+  for(const [name,description,outline] of campScenery){
+    const actions=[{label:"EXAMINE",run:()=>description}];
+    if(name==="Campsite")actions.push({label:"REST",when:()=>!campRested,run:()=>{restStart=performance.now();keys.clear();return null;}});
+    panels[7].objects.push({name,outline,highlight:{points:outline},edgeRange:name==="Campsite"?155:95,actions});
+  }
+  const restOverlay=document.createElement("div");
+  restOverlay.style.cssText="position:fixed;inset:0;z-index:2147483647;background:#000;display:none;align-items:center;justify-content:center;color:white;font:bold 32px Georgia,serif;pointer-events:auto;";
+  const restCaption=document.createElement("span");restCaption.textContent="Time Passes...";restOverlay.appendChild(restCaption);document.body.appendChild(restOverlay);
+  function updateRest(now){
+    if(restStart===null)return;
+    const t=now-restStart;
+    restOverlay.style.display="flex";
+    restOverlay.style.opacity=String(Math.max(0,Math.min(1,t/850,(3500-t)/850)));
+    restCaption.style.opacity=String(Math.max(0,Math.min(1,(t-850)/350,(2650-t)/350)));
+    keys.clear();
+    if(t>=3500){campRested=true;restStart=null;restOverlay.style.display="none";keys.clear();}
+  }
   function near(o) {
     if(o.edgeRange && o.outline) return polygonBlocks(hero.x,hero.y,o.outline,o.edgeRange);
     const ix = o.interactX ?? o.x, iy = o.interactY ?? o.y;
@@ -397,6 +443,8 @@
       ctx.drawImage(panelTwelveArt,0,0,WORLD_W,WORLD_H);
     } else if(gameState.panel===7&&panel07Art.naturalWidth){
       ctx.drawImage(chameleonSeen&&panel07ChameleonArt.naturalWidth?panel07ChameleonArt:panel07Art,0,0,WORLD_W,WORLD_H);
+    } else if(gameState.panel===8&&panel08Art.naturalWidth){
+      ctx.drawImage(panel08Art,0,0,WORLD_W,WORLD_H);
     } else {
     // A sandy, walkable corridor. The grass outside the road is impassable.
     ctx.lineCap="round";ctx.lineJoin="round";
@@ -512,7 +560,7 @@
     }
   }
   function swingSword(){
-    if(activeObject||elapsed-lastSwing<.35)return;
+    if(restStart!==null||activeObject||elapsed-lastSwing<.35)return;
     lastSwing=elapsed;swingUntil=elapsed+.32;attackFacing=facing;playCombatSound("swing");
     if(gameState.panel!==11||boss.hp<=0)return;
     const visible=boss.until>elapsed;
@@ -573,7 +621,8 @@
     if(gameState.panel===11&&!activeObject){elapsed+=dt;if(boss.hp>0&&boss.until&&elapsed>=boss.until){boss.until=0;boss.plant=(boss.plant+1+Math.floor(Math.random()*3))%4;}else if(boss.hp>0&&boss.until>elapsed)fleeDog(dt); }else if(!activeObject)elapsed+=dt;
     if(rewardPending&&elapsed-defeatAt>=.65&&gameState.panel===11){rewardPending=false;gameState.inventory.push("Key");gameState.quest="Unlock the gate";refreshUI();openPopup({name:"Victory!",actions:[{label:"OK",run:()=>null}]});modalCopy.textContent="The magical wiener dog dropped a key!";}
     while(clouds.length&&elapsed-clouds[0].start>1.2)clouds.shift();
-    if (!modal.classList.contains("open")) {
+    updateRest(now);
+    if (restStart===null&&!modal.classList.contains("open")) {
       let dx = Number(keys.has("d") || keys.has("ArrowRight")) - Number(keys.has("a") || keys.has("ArrowLeft"));
       let dy = Number(keys.has("s") || keys.has("ArrowDown")) - Number(keys.has("w") || keys.has("ArrowUp"));
       if (dx && dy) { dx *= Math.SQRT1_2; dy *= Math.SQRT1_2; }
@@ -616,7 +665,7 @@
     const target = Number(debugSelect.value);
     if (!Number.isInteger(target) || target < 1 || target > 25) return;
     gameState.panel = target;
-    const safe = target===1 ? [535,315] : target===6 ? [820,100] : target===11 ? [245,100] : target===7 ? [440,900] : currentPanel().roads[0]?.[0] || [WORLD_W / 2, WORLD_H / 2];
+    const safe = target===1 ? [535,315] : target===6 ? [820,100] : target===11 ? [245,100] : target===7 ? [440,900] : target===8 ? [80,550] : currentPanel().roads[0]?.[0] || [WORLD_W / 2, WORLD_H / 2];
     hero.x = safe[0] === 0 ? 32 : safe[0] === WORLD_W ? WORLD_W-32 : safe[0];
     hero.y = safe[1] === 0 ? 32 : safe[1] === WORLD_H ? WORLD_H-32 : safe[1];
     keys.clear();
