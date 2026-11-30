@@ -318,7 +318,7 @@
     if (event.key === "Escape") closePopup();
     const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
     if (key.startsWith("Arrow")) event.preventDefault();
-    if(key===" "){event.preventDefault();if(!event.repeat)swingSword();}
+    if(event.code==="Space"||key===" "||key==="Spacebar"){if(!modal.classList.contains("open")&&!event.target?.closest?.("button,input,select,textarea")){event.preventDefault();if(!event.repeat)swingSword();}return;}
     if (!modal.classList.contains("open")) keys.add(key);
   });
   document.addEventListener("keyup", event => keys.delete(event.key.length === 1 ? event.key.toLowerCase() : event.key));
@@ -399,7 +399,7 @@
   }
   let attackFacing="south",facing="south",swingUntil=0,lastSwing=-Infinity,elapsed=0;
   const plants=[[642,270],[1215,335],[1418,465],[617,635]];
-  const boss={hp:100,plant:0,until:0};
+  const boss={hp:100,plant:0,until:0,x:697,y:270,dir:1};
   const clouds=[];
   const vectors={north:[0,-1],south:[0,1],west:[-1,0],east:[1,0]};
   function drawCombatSword(c,length=53,enemy=false){
@@ -420,7 +420,16 @@
     const [vx,vy]=vectors[facing],dx=x-hero.x,dy=y-hero.y;
     return dx*vx+dy*vy>=0 && dx*vx+dy*vy<=reach && Math.abs(dx*vy-dy*vx)<=45;
   }
-  function dogPosition(){const [x,y]=plants[boss.plant];return [x+55,y];}
+  function dogPosition(){return [boss.x,boss.y];}
+  function fleeDog(dt){
+    const dx=boss.x-hero.x,dy=boss.y-hero.y,a=Math.atan2(dy,dx),step=hero.speed*.82*dt;
+    for(const offset of [0,.45,-.45,.9,-.9,1.4,-1.4,2,-2,Math.PI]){
+      const x=boss.x+Math.cos(a+offset)*step,y=boss.y+Math.sin(a+offset)*step;
+      if(x<65||x>WORLD_W-65||y<65||y>WORLD_H-65||isSolid(x,y))continue;
+      if(Math.abs(x-boss.x)>.2)boss.dir=x>boss.x?1:-1;
+      boss.x=x;boss.y=y;break;
+    }
+  }
   function swingSword(){
     if(activeObject||elapsed-lastSwing<.35)return;
     lastSwing=elapsed;swingUntil=elapsed+.32;attackFacing=facing;playCombatSound("swing");
@@ -434,7 +443,7 @@
       const [x,y]=plants[i];
       if(!inSwing(x,y,165))continue;
       clouds.push({x,y:y-55,start:elapsed});playCombatSound("pollen");
-      if(!visible&&i===boss.plant&&boss.hp>0){boss.until=elapsed+3;playCombatSound("reveal");}
+      if(!visible&&i===boss.plant&&boss.hp>0){boss.x=x+55;boss.y=y;boss.until=elapsed+3;playCombatSound("reveal");}
     }
   }
   let combatAudio;
@@ -467,7 +476,7 @@
     }
     if(boss.hp>0&&boss.until<=elapsed)return;
     const [x,y]=dogPosition();ctx.save();ctx.translate(x,y);if(boss.hp){ctx.globalAlpha=Math.min(1,(3-(boss.until-elapsed))/.18,(boss.until-elapsed)/.15);ctx.shadowColor="#ffe68a";ctx.shadowBlur=18*Math.max(0,1-(3-(boss.until-elapsed))/.5);}
-    if(!boss.hp)ctx.rotate(-.2);
+    if(!boss.hp)ctx.rotate(-.2);else {ctx.translate(0,Math.sin(elapsed*25)*3);ctx.scale(boss.dir,1);}
     ctx.fillStyle="#a65d32";ctx.strokeStyle="#633c27";ctx.lineWidth=3;
     ctx.beginPath();ctx.ellipse(0,0,43,19,0,0,Math.PI*2);ctx.fill();ctx.stroke();
     ctx.fillRect(-28,8,10,19);ctx.fillRect(23,8,10,19);
@@ -482,7 +491,7 @@
   function update(now) {
     const dt = Math.min((now - lastTime) / 1000, .04);
     lastTime = now;
-    if(gameState.panel===11&&!activeObject){elapsed+=dt;if(boss.hp>0&&boss.until&&elapsed>=boss.until){boss.until=0;boss.plant=(boss.plant+1)%4;} }else if(!activeObject)elapsed+=dt;
+    if(gameState.panel===11&&!activeObject){elapsed+=dt;if(boss.hp>0&&boss.until&&elapsed>=boss.until){boss.until=0;boss.plant=(boss.plant+1)%4;}else if(boss.hp>0&&boss.until>elapsed)fleeDog(dt); }else if(!activeObject)elapsed+=dt;
     while(clouds.length&&elapsed-clouds[0].start>1.2)clouds.shift();
     if (!modal.classList.contains("open")) {
       let dx = Number(keys.has("d") || keys.has("ArrowRight")) - Number(keys.has("a") || keys.has("ArrowLeft"));
