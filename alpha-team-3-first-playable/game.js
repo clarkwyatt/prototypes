@@ -36,7 +36,7 @@
   panel18Art.addEventListener("error",()=>{if(!panel18Art.src.includes("(3)")&&!panel18Art.src.includes("%283%29"))panel18Art.src=new URL("art/team3_panel_18(3).webp",document.currentScript.src).href;});
   panel18Art.addEventListener("load",draw);
   const lateArt={};
-  for(const n of [16,21,22]){const im=lateArt[n]=new Image();im.src=new URL("art/team3_panel_"+n+".webp",document.currentScript.src).href;im.addEventListener("load",draw);}
+  for(const n of [16,21,22,23]){const im=lateArt[n]=new Image();im.src=new URL("art/team3_panel_"+n+".webp",document.currentScript.src).href;im.addEventListener("load",draw);}
   const questText = document.querySelector("#quest-text");
   const itemsText = document.querySelector("#items");
   const modal = document.querySelector("#modal");
@@ -257,10 +257,15 @@
       if(polygonBlocks(x,y,eighteenPath,15))return false;
       return eighteenScenery.some(o=>polygonBlocks(x,y,o[2],18))||(y<150&&(x<670||x>1110))||(x<150&&y>690)||(x>1450&&y<500);
     }
-    if(gameState.panel===16||gameState.panel===21||gameState.panel===22){
+    if(gameState.panel===16||gameState.panel===21||gameState.panel===22||gameState.panel===23){
       const n=gameState.panel;
       if(n===16&&((y<55)||(x<55)||(y>905&&(x<240||x>650))||(x>1577&&(y<405||y>880))))return true;
       if(n===21&&((y>905)||(x<55)||(y<55&&(x<330||x>690))||(x>1577&&(y<440||y>800))))return true;
+      if(n===23){
+        if(y<55||y>905||(x<55&&(y<360||y>620))||(x>1577&&(y<395||y>615)))return true;
+        if(polygonBlocks(x,y,latePaths[n],12))return false;
+        return y<175||y>900||lateScenery[n].some(o=>polygonBlocks(x,y,o[2],12))||[[[0,0],[280,0],[220,100],[160,180],[210,290],[90,260],[0,250]],[[320,0],[540,0],[480,180],[400,210],[350,150]],[[580,0],[850,0],[790,170],[710,210],[650,150]],[[1450,0],[1632,0],[1632,280],[1530,260],[1490,190]],[[0,740],[90,710],[180,900],[220,960],[0,960]],[[350,750],[560,700],[620,830],[560,960],[370,960]],[[630,750],[850,690],[970,820],[920,960],[630,960]],[[1450,740],[1560,620],[1632,740],[1632,960],[1430,960]]].some(p=>polygonBlocks(x,y,p,10));
+      }
       if(n===22){
         if(y<55||y>905||(x<55&&(y<400||y>860))||(x>1577&&(y<285||y>680)))return true;
         if(polygonBlocks(x,y,latePaths[n],12))return false;
@@ -288,7 +293,8 @@
     const sixteenTwentyOne=(gameState.panel===16&&exit.panel===21)||(gameState.panel===21&&exit.panel===16);
     const twentyOneTwentyTwo=(gameState.panel===21&&exit.panel===22)||(gameState.panel===22&&exit.panel===21);
     const twentyTwoTwentyThree=(gameState.panel===22&&exit.panel===23)||(gameState.panel===23&&exit.panel===22);
-    if(twentyTwoTwentyThree ? (gameState.panel===22?(along<285||along>680):Math.abs(along-WORLD_H*exit.fraction)>ROAD_WIDTH/2-24) : seventeenSixteen ? (gameState.panel===16?(along<405||along>880):Math.abs(along-WORLD_H*exit.fraction)>ROAD_WIDTH/2-24) : sixteenTwentyOne ? (gameState.panel===16?(along<240||along>650):(along<330||along>690)) : twentyOneTwentyTwo ? (gameState.panel===21?(along<440||along>800):(along<400||along>860)) : eighteenSeventeen ? (gameState.panel===18?(along<110||along>535):Math.abs(along-WORLD_H*exit.fraction)>ROAD_WIDTH/2-24) : thirteenEighteen ? (gameState.panel===13?(along<750||along>1140):(along<670||along>1110)) : eightThirteen ? (gameState.panel===8?(along<550||along>1050):(along<580||along>1050)) : sevenEight ? (gameState.panel===7?(along<335||along>785):(along<300||along>780)) : elevenTwelve ? (along<650||along>855) : twelveSeven ? (gameState.panel===7?(along<245||along>655):(along<285||along>600)) : panelOneLink ? (along<750 || along>1050) : sixEleven ? (along<35||along>480) : Math.abs(along - (direction === "east" || direction === "west" ? WORLD_H*exit.fraction : WORLD_W*exit.fraction)) > ROAD_WIDTH/2-24) return false;
+    const twentyThreeTwentyFour=(gameState.panel===23&&exit.panel===24)||(gameState.panel===24&&exit.panel===23);
+    if(twentyThreeTwentyFour ? (gameState.panel===23?(along<395||along>615):Math.abs(along-WORLD_H*exit.fraction)>ROAD_WIDTH/2-24) : twentyTwoTwentyThree ? (gameState.panel===22?(along<285||along>680):(along<360||along>620)) : seventeenSixteen ? (gameState.panel===16?(along<405||along>880):Math.abs(along-WORLD_H*exit.fraction)>ROAD_WIDTH/2-24) : sixteenTwentyOne ? (gameState.panel===16?(along<240||along>650):(along<330||along>690)) : twentyOneTwentyTwo ? (gameState.panel===21?(along<440||along>800):(along<400||along>860)) : eighteenSeventeen ? (gameState.panel===18?(along<110||along>535):Math.abs(along-WORLD_H*exit.fraction)>ROAD_WIDTH/2-24) : thirteenEighteen ? (gameState.panel===13?(along<750||along>1140):(along<670||along>1110)) : eightThirteen ? (gameState.panel===8?(along<550||along>1050):(along<580||along>1050)) : sevenEight ? (gameState.panel===7?(along<335||along>785):(along<300||along>780)) : elevenTwelve ? (along<650||along>855) : twelveSeven ? (gameState.panel===7?(along<245||along>655):(along<285||along>600)) : panelOneLink ? (along<750 || along>1050) : sixEleven ? (along<35||along>480) : Math.abs(along - (direction === "east" || direction === "west" ? WORLD_H*exit.fraction : WORLD_W*exit.fraction)) > ROAD_WIDTH/2-24) return false;
     if(gameState.panel===7&&direction==="east"&&!chameleonGift){sevenMessage("Something is hiding nearby. Perhaps you should take a closer look before continuing your adventure.");return false;}
     if(gameState.panel===8&&direction==="south"&&!campRested){sevenMessage("It's gotten really late, and the forest is looking rather spooky. You should rest at the campsite until morning.");return false;}
     const old = gameState.panel, ox=hero.x, oy=hero.y;
@@ -306,7 +312,8 @@
     if(seventeenSixteen)hero.y=gameState.panel===16?650:WORLD_H*exit.fraction;
     if(sixteenTwentyOne)hero.x=gameState.panel===16?450:510;
     if(twentyOneTwentyTwo)hero.y=620;
-    if(twentyTwoTwentyThree)hero.y=gameState.panel===22?480:WORLD_H*exit.fraction;
+    if(twentyTwoTwentyThree)hero.y=480;
+    if(twentyThreeTwentyFour)hero.y=gameState.panel===23?505:WORLD_H*exit.fraction;
     if (isSolid(hero.x,hero.y)) {gameState.panel=old;hero.x=ox;hero.y=oy;return false;}
     if(gameState.panel===7)enterSeven();
     return true;
@@ -422,10 +429,20 @@
   ];
   for(const [name,description,outline] of eighteenScenery)panels[17].objects.push({name,outline,highlight:{points:outline},edgeRange:95,actions:[{label:"EXAMINE",run:()=>description}]});
   const latePaths={
+  23:[[0,385],[160,385],[270,410],[380,455],[480,470],[560,445],[620,375],[680,300],[760,255],[850,240],[950,245],[1040,275],[1120,330],[1200,405],[1280,445],[1380,450],[1500,430],[1632,420],[1632,590],[1500,590],[1380,610],[1280,610],[1180,585],[1100,545],[1030,465],[970,405],[900,380],[840,385],[780,420],[730,490],[670,550],[590,590],[490,610],[390,590],[280,550],[210,550],[100,580],[0,595]],
   22:[[0,425],[110,390],[220,350],[330,310],[1632,310],[1632,655],[370,655],[270,685],[160,750],[0,835]],
   16:[[270,960],[290,850],[340,720],[430,570],[395,510],[340,430],[335,350],[375,290],[450,245],[570,220],[690,230],[850,270],[1050,285],[1250,320],[1450,380],[1632,435],[1632,850],[1450,810],[1250,745],[1050,675],[950,630],[850,605],[790,625],[730,690],[680,800],[620,960]],
   21:[[365,0],[660,0],[650,160],[650,260],[690,320],[770,375],[870,405],[1100,400],[1300,430],[1500,465],[1632,470],[1632,770],[1450,760],[1300,730],[1150,680],[1000,655],[850,680],[720,680],[570,650],[450,590],[350,500],[300,410],[280,320],[310,220],[350,110]]};
   const lateScenery={
+  23:[
+  ["Fallen Log","A hollow log fit for a mushroom kingdom.",[[295,218],[310,200],[320,185],[350,195],[385,211],[420,220],[465,233],[490,245],[501,264],[495,289],[480,308],[458,312],[430,293],[380,275],[340,258],[300,246]]],
+  ["Rune Stone","A blue spiral glimmers like a spell waiting to be spoken.",[[1319,210],[1332,197],[1355,178],[1378,183],[1395,204],[1411,220],[1420,245],[1418,309],[1403,324],[1365,329],[1320,311]]],
+  ["Ancient Ruins","These carved stones are all that remain of a forgotten kingdom.",[[110,660],[139,645],[165,639],[196,649],[219,661],[219,710],[250,714],[272,732],[270,781],[242,799],[204,800],[166,780],[166,753],[128,747],[111,725]]],
+  ["Blue Crystals","They sparkle with the colors of a wizard's midnight sky.",[[1345,735],[1354,696],[1372,715],[1376,674],[1396,649],[1414,677],[1415,712],[1431,690],[1441,708],[1433,739],[1449,729],[1443,751],[1424,768],[1390,766],[1364,751]]],
+  ["Mossy Boulder","A mighty stone wearing a little green crown.",[[1170,787],[1187,751],[1210,726],[1240,709],[1275,703],[1305,718],[1335,735],[1353,763],[1365,800],[1350,825],[1310,842],[1260,838],[1210,822]]],
+  ["Forest Boulder","A resting place for wandering forest spirits.",[[970,182],[986,155],[1010,138],[1040,127],[1075,134],[1104,146],[1120,174],[1125,195],[1100,209],[1050,215],[1000,205]]],
+  ["Old Oak","Its roots have guarded this trail for generations.",[[1090,0],[1280,0],[1250,80],[1210,120],[1200,175],[1245,220],[1210,228],[1170,210],[1140,245],[1110,240],[1140,195],[1150,135],[1110,95]]]
+  ],
   22:[
   ["Ancient Archway","An arch from a forgotten age. Its stones whisper of adventures long past.",[[961,110],[970,86],[994,65],[1020,53],[1050,51],[1080,61],[1105,83],[1125,112],[1138,116],[1139,142],[1130,144],[1130,227],[1110,239],[1078,230],[1076,145],[1070,119],[1054,96],[1034,91],[1016,105],[1011,133],[1010,226],[990,242],[967,231],[966,140],[960,130]]],
   ["Blue Crystals","These crystals shine like tiny stars that have fallen into the forest.",[[909,214],[918,195],[919,180],[929,163],[940,180],[944,200],[952,190],[959,208],[952,230],[931,228]]],
@@ -449,7 +466,7 @@
   ["Fallen Log","A mossy old log, home to a kingdom of tiny woodland creatures.",[[1060,780],[1080,750],[1130,730],[1210,750],[1300,790],[1340,820],[1335,860],[1300,890],[1230,870],[1140,830],[1070,810]]],
   ["Ancient Tree","This old tree has stood guard over the ruins for centuries.",[[760,0],[1040,0],[1010,90],[940,130],[935,175],[970,215],[930,230],[900,210],[865,235],[830,220],[855,185],[850,130],[790,100]]]
   ]};
-  for(const n of [16,21,22])for(const [name,description,outline] of lateScenery[n])panels[n-1].objects.push({name,outline,highlight:{points:outline},edgeRange:95,actions:[{label:"EXAMINE",run:()=>description}]});
+  for(const n of [16,21,22,23])for(const [name,description,outline] of lateScenery[n])panels[n-1].objects.push({name,outline,highlight:{points:outline},edgeRange:95,actions:[{label:"EXAMINE",run:()=>description}]});
   function near(o) {
     if(o.edgeRange && o.outline) return polygonBlocks(hero.x,hero.y,o.outline,o.edgeRange);
     const ix = o.interactX ?? o.x, iy = o.interactY ?? o.y;
@@ -766,7 +783,7 @@
     const target = Number(debugSelect.value);
     if (!Number.isInteger(target) || target < 1 || target > 25) return;
     gameState.panel = target;
-    const safe = target===1 ? [535,315] : target===6 ? [820,100] : target===11 ? [245,100] : target===7 ? [440,900] : target===8 ? [80,550] : target===13 ? [800,90] : target===18 ? [880,90] : target===16 ? [1450,620] : target===21 ? [510,90] : target===22 ? [90,620] : currentPanel().roads[0]?.[0] || [WORLD_W / 2, WORLD_H / 2];
+    const safe = target===1 ? [535,315] : target===6 ? [820,100] : target===11 ? [245,100] : target===7 ? [440,900] : target===8 ? [80,550] : target===13 ? [800,90] : target===18 ? [880,90] : target===16 ? [1450,620] : target===21 ? [510,90] : target===22 ? [90,620] : target===23 ? [90,480] : currentPanel().roads[0]?.[0] || [WORLD_W / 2, WORLD_H / 2];
     hero.x = safe[0] === 0 ? 32 : safe[0] === WORLD_W ? WORLD_W-32 : safe[0];
     hero.y = safe[1] === 0 ? 32 : safe[1] === WORLD_H ? WORLD_H-32 : safe[1];
     keys.clear();
