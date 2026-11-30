@@ -210,11 +210,22 @@
   function visibleObjects() {
     return currentPanel().objects.filter(o => !o.hidden && (!o.visibleWhen || o.visibleWhen(gameState)));
   }
+  // Panel 01 scenery interactions; artwork coordinates independent of collision.
+  const sceneryScale=([x,y])=>[x*WORLD_W/1440,y*WORLD_H/847];
+  for(const [name,description,outline,approach] of [["Home","Your cozy little cottage. This is where your adventure begins.",[[174,111],[193,82],[223,67],[224,36],[268,30],[280,55],[320,30],[370,40],[415,72],[480,125],[468,150],[446,155],[446,229],[405,239],[338,244],[276,250],[210,251],[190,225]],[365,263]],["Pine Tree","A tall evergreen with thick, green branches.",[[832,94],[847,124],[858,143],[850,148],[876,180],[866,184],[888,204],[875,220],[850,222],[848,238],[822,238],[820,223],[795,219],[789,205],[811,181],[801,177],[821,147],[814,144]],null],["Pine Tree","A tall evergreen with thick, green branches.",[[1151,153],[1168,188],[1181,206],[1172,211],[1198,242],[1190,247],[1214,268],[1198,286],[1168,288],[1164,305],[1145,305],[1140,289],[1111,286],[1090,270],[1113,244],[1105,239],[1130,207],[1122,204]],null],["Pine Tree","A tall evergreen with thick, green branches.",[[278,319],[296,352],[309,370],[299,375],[329,407],[319,412],[341,437],[332,456],[294,462],[290,479],[268,479],[263,462],[219,452],[217,437],[242,409],[232,404],[258,373],[249,368]],null],["Pine Tree","A tall evergreen with thick, green branches.",[[722,320],[738,350],[752,370],[744,375],[768,405],[759,409],[777,431],[762,451],[733,453],[731,466],[708,466],[705,451],[674,443],[660,430],[684,405],[676,400],[700,370],[691,365]],null],["Pine Tree","A young evergreen growing beside the path.",[[620,397],[636,426],[649,441],[642,446],[665,468],[676,481],[653,496],[635,496],[633,509],[610,512],[607,496],[580,489],[579,475],[599,451],[590,446],[610,425]],null],["Pine Tree","A tall evergreen with thick, green branches.",[[1389,181],[1407,213],[1420,230],[1412,236],[1440,265],[1440,346],[1394,346],[1385,329],[1355,316],[1333,291],[1355,263],[1348,258],[1373,230],[1364,225]],null],["Stream","Cool, clear water flows through the forest. A wooden bridge crosses the stream.",[[0,567],[75,587],[145,611],[220,628],[300,649],[380,670],[465,683],[550,693],[630,687],[688,674],[669,743],[604,759],[540,749],[475,730],[400,720],[320,704],[240,680],[160,654],[80,632],[0,614]],null],["Stream","Cool, clear water flows through the forest. A wooden bridge crosses the stream.",[[980,691],[1040,714],[1110,721],[1180,729],[1260,740],[1340,729],[1440,700],[1440,784],[1360,810],[1280,818],[1200,812],[1120,798],[1040,784],[945,772]],null],["Wooden Bridge","A sturdy wooden bridge leads across the stream.",[[750,572],[777,581],[782,610],[945,633],[950,607],[976,605],[988,626],[970,665],[932,744],[930,773],[904,788],[878,774],[880,757],[726,750],[715,765],[684,758],[674,735],[691,701],[711,650]],null]]) {
+    const points=outline.map(sceneryScale);
+    const point=approach && sceneryScale(approach);
+    panels[0].objects.push({name,highlight:{points},outline:points,
+      ...(point?{interactX:point[0],interactY:point[1],range:110}:{edgeRange:85}),
+      actions:[{label:"EXAMINE",secondary:true,run:()=>description}]});
+  }
   function near(o) {
+    if(o.edgeRange && o.outline) return polygonBlocks(hero.x,hero.y,o.outline,o.edgeRange);
     const ix = o.interactX ?? o.x, iy = o.interactY ?? o.y;
     return Math.hypot(hero.x - ix, hero.y - iy) <= (o.range || 115);
   }
   function hit(o, x, y) {
+    if(o.outline) return polygonBlocks(x,y,o.outline,1);
     const r = o.hitbox;
     return r && x >= r.x && y >= r.y && x <= r.x + r.w && y <= r.y + r.h;
   }
