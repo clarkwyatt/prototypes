@@ -313,8 +313,31 @@
     ["Forest Shrub","A leafy shrub grows south of the crossroads.",.478,.699,.103,.151],
     ["Wildflowers","Colorful flowers bloom beside the forest path.",.683,.803,.082,.095]
   ];
+  const panel19Hotspots=[
+    ["Old Tree Stump","An old stump has rings from many years of growth.",.201,.735,.119,.137],
+    ["Forest Tree","A leafy tree casts shade across the clearing.",.700,.449,.180,.310],
+    ["Rocky Outcrop","A cluster of mossy rocks rests beneath the tree.",.621,.559,.119,.112],
+    ["Mossy Boulder","A large moss-covered boulder sits among the flowers.",.834,.783,.116,.114],
+    ["Pink Wildflowers","Tall pink flowers brighten the forest floor.",.895,.685,.085,.145],
+    ["White Wildflowers","A patch of white daisies grows beside the trail.",.202,.541,.095,.102],
+    ["Forest Rocks","Weathered rocks nestle beside the old stump.",.132,.782,.089,.096]
+  ];
+  const panel19Outlines={
+    "Old Tree Stump":[[.151,.747],[.161,.690],[.180,.669],[.212,.668],[.230,.687],[.233,.738],[.255,.771],[.243,.793],[.211,.781],[.187,.802],[.177,.774],[.142,.781]],
+    "Forest Tree":[[.612,.413],[.620,.371],[.650,.323],[.686,.302],[.722,.311],[.758,.344],[.787,.397],[.784,.447],[.752,.478],[.724,.480],[.719,.547],[.748,.602],[.716,.590],[.696,.578],[.674,.599],[.682,.543],[.681,.478],[.640,.466]],
+    "Rocky Outcrop":[[.562,.582],[.574,.550],[.597,.545],[.610,.517],[.636,.505],[.661,.523],[.675,.558],[.664,.592],[.631,.590],[.608,.610],[.577,.601]],
+    "Mossy Boulder":[[.777,.795],[.786,.763],[.811,.733],[.836,.727],[.862,.747],[.879,.780],[.877,.814],[.850,.836],[.813,.829]],
+    "Pink Wildflowers":[[.854,.744],[.851,.692],[.864,.657],[.876,.687],[.889,.625],[.901,.648],[.907,.690],[.922,.657],[.932,.692],[.925,.739],[.898,.758],[.875,.750]],
+    "White Wildflowers":[[.158,.551],[.174,.511],[.191,.497],[.212,.501],[.232,.517],[.247,.544],[.236,.575],[.208,.588],[.181,.579]],
+    "Forest Rocks":[[.087,.804],[.097,.765],[.117,.741],[.145,.734],[.168,.758],[.177,.796],[.162,.829],[.121,.829]]
+  };
+  function tracePanel19Outline(t){
+    const pts=panel19Outlines[t.title];if(!pts)return false;
+    pts.forEach(([x,y],i)=>i?ctx.lineTo(x*width,y*height):ctx.moveTo(x*width,y*height));
+    ctx.closePath();return true;
+  }
   function villageTargets(){
-    const art=panel===11?panel11Hotspots:panel===16?panel16Hotspots:panel===21?panel21Hotspots:panel===12?panel12Hotspots:panel===17?panel17Hotspots:(villageHotspots[panel]||[]);
+    const art=panel===11?panel11Hotspots:panel===16?panel16Hotspots:panel===21?panel21Hotspots:panel===12?panel12Hotspots:panel===17?panel17Hotspots:panel===19?panel19Hotspots:(villageHotspots[panel]||[]);
     // Keep the wooden gate interactive after unlocking so it can be clicked to enter Panel 17.
     if(panel===6&&villageGateOpen)return art.filter(entry=>entry[0]!=="Village Gate").map(([title,description,x,y,w,h],i)=>({type:"VILLAGE_ART",title,description,x,y,w,h,id:i}));
     return art.map(([title,description,x,y,w,h],i)=>({
@@ -531,7 +554,7 @@
       const left=(t.x-t.w/2)*width-pad;
       const top=(t.y-t.h/2)*height-pad;
       const w=t.w*width+pad*2,h=t.h*height+pad*2;
-      if(!(panel===1&&tracePanel1Outline(t))&&!(panel===12&&tracePanel12Outline(t))&&!(panel===17&&tracePanel17Outline(t)))traceSceneryOutline(t);
+      if(!(panel===1&&tracePanel1Outline(t))&&!(panel===12&&tracePanel12Outline(t))&&!(panel===17&&tracePanel17Outline(t))&&!(panel===19&&tracePanel19Outline(t)))traceSceneryOutline(t);
     }else if(t.type==="H"||t.type==="HOME"){
       const w=unit*(t.type==="HOME"?.29:.255),h=unit*(t.type==="HOME"?.23:.205);
       // Trace the cottage's actual roof and walls, not a circle.
@@ -1075,7 +1098,7 @@
 
   // Illustrated village screens. Load each independently, retaining vector
   // fallback if an image is unavailable.
-  const illustratedPanels = new Set([1,2,6,7,11,12,16,17,18,21]);
+  const illustratedPanels = new Set([1,2,6,7,11,12,16,17,18,19,21]);
   const panelArt = new Map();
   for(const id of illustratedPanels){
     const img=new Image();
@@ -1550,6 +1573,20 @@
       if(y<.055||y>.95)return true;
       return false;
     }
+    if(panel===19){
+      // Solid footprints follow the forest art; the winding dirt trail stays clear.
+      if(x<.055&&(y<.35||y>.48))return true;
+      if(x>.945||y<.10)return true;
+      if(y>.91&&(x<.455||x>.55))return true;
+      const solid=[
+        [.095,.18,.09,.13],[.286,.17,.09,.13],[.735,.17,.09,.13],[.925,.20,.09,.14],
+        [.175,.245,.10,.10],[.601,.064,.08,.10],[.829,.267,.07,.07],
+        [.701,.548,.065,.095],[.620,.555,.105,.095],
+        [.202,.742,.105,.105],[.132,.785,.080,.080],[.270,.808,.052,.057],
+        [.834,.786,.104,.102],[.888,.815,.052,.065]
+      ];
+      return solid.some(([cx,cy,w,h])=>((x-cx)/(w/2+.005))**2+((y-cy)/(h/2+.009))**2<1);
+    }
     if(panel===17){
       // The western entrance is high on the left edge and bends down to
       // the middle trail. All scenery collision stays outside that route.
@@ -1908,24 +1945,10 @@
     ]
   },
   "19": {
-    "left": [
-      18,
-      0.5
-    ],
-    "right": [
-      20,
-      0.5
-    ],
-    "bottom": [
-      24,
-      0.52
-    ]
+    "left": [18,0.42],
+    "bottom": [24,0.50]
   },
   "20": {
-    "left": [
-      19,
-      0.5
-    ],
     "bottom": [
       25,
       0.5
@@ -1995,14 +2018,14 @@
         : Math.max(.045,Math.min(.085,48/width));
       // Story gates cannot be bypassed through screen transitions.
       if(exit && !((panel===2||panel===7)&&direction==="right") && !(panel===7&&direction==="bottom") && !(panel===6&&direction==="bottom"&&!villageGateOpen) && !(panel===11&&direction==="right"&&!forceFieldRemoved) && !(panel===16&&direction==="right"&&!doorOpen) &&
-          ((panel===11&&direction==="right"||panel===12&&direction==="left") ? Math.abs(coordinate-exit[1])<=tolerance : (villageLink || Math.abs(coordinate-exit[1])<=tolerance)) &&
+          ((panel===11&&direction==="right"||panel===12&&direction==="left") ? Math.abs(coordinate-exit[1])<=tolerance : ((panel===19||exit[0]===19)?Math.abs(coordinate-exit[1])<=tolerance:(villageLink || Math.abs(coordinate-exit[1])<=tolerance))) &&
           panels.has(exit[0])){
         const previousPanel=panel;
         const oldX=hero.x,oldY=hero.y;
         panel=exit[0];
         // Place arrivals on clear ground, not inside the new panel's
         // houses, trees, perimeter fence, or other solid scenery.
-        const preferred=(villageLink ? coordinate : exit[1]);
+        const preferred=panel===19&&previousPanel===18?.42:panel===19&&previousPanel===24?.50:previousPanel===19&&panel===18?.50:(villageLink ? coordinate : exit[1]);
         const offsets=[0,.035,-.035,.07,-.07,.11,-.11,.16,-.16,.22,-.22,.30,-.30];
         const depths=[.065,.09,.12,.16,.21,.28,.36];
         let landing=null;
