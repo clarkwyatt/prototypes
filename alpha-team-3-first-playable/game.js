@@ -245,7 +245,7 @@
       ...(point?{interactX:point[0],interactY:point[1],range:175}:{edgeRange:name==="Stream"?155:135}),
       actions:[{label:"EXAMINE",secondary:true,run:()=>description}]});
   }
-  const foxHints=["Beware, brave knight! A magical wiener dog guards the road ahead. He can vanish into thin air!","Strike one of the four pollen plants with your sword! Its golden dust can reveal a dog hiding nearby.","When he appears, strike quickly! You have only three seconds before he vanishes and hides by another plant."];
+  const foxHints=["Beware, brave knight! A magical wiener dog lurks ahead. He's rather good at disappearing when trouble comes his way.","Those golden flowers hold a little secret. A sharp blade might stir up more than just pollen!","When the golden dust reveals your foe, don't dawdle! That sneaky little sausage never hides in the same spot for long."];
   const foxHintAssignments=new Map();
   function foxHint(name){
     if(!foxHintAssignments.has(name))foxHintAssignments.set(name,foxHints[foxHintAssignments.size]);
