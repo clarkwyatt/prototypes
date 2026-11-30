@@ -251,6 +251,13 @@
         modalCopy.textContent = typeof result === "string" ? result : "";
         refreshUI();
         if (result === null) closePopup();
+        else if (action.label === "EXAMINE" && typeof result === "string") {
+          const ok = document.createElement("button");
+          ok.textContent = "OK";
+          ok.classList.add("secondary");
+          ok.addEventListener("click", closePopup);
+          modalButtons.replaceChildren(ok);
+        }
       });
       modalButtons.appendChild(button);
     }
