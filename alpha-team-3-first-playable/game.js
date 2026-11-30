@@ -19,6 +19,7 @@
   panelElevenArt.src=new URL("art/team3_panel_11_locked.webp",document.currentScript.src).href;
   panelElevenArt.addEventListener("load",draw);
   const openGateArt=new Image();openGateArt.src=new URL("art/team3_panel_11_unlocked.webp",document.currentScript.src).href;openGateArt.addEventListener("load",draw);
+  const panelTwelveArt=new Image();panelTwelveArt.src=new URL("art/team3_panel_12.webp",document.currentScript.src).href;panelTwelveArt.addEventListener("load",draw);
   const questText = document.querySelector("#quest-text");
   const itemsText = document.querySelector("#items");
   const modal = document.querySelector("#modal");
@@ -204,6 +205,12 @@
       const walk=[[125,0],[390,0],[390,135],[510,155],[740,185],[900,205],[1110,210],[1320,220],[1500,275],[1510,390],[1590,510],[1632,650],[1632,855],[1460,820],[1250,750],[980,740],[680,750],[420,720],[230,650],[130,510],[110,330]];
       return !polygonBlocks(x,y,walk,8);
     }
+    if(gameState.panel===12){
+      if(y<55&&(x<285||x>600))return true;
+      if(x<55&&(y<570||y>930))return true;
+      if(polygonBlocks(x,y,twelvePath,12))return false;
+      return twelveScenery.some(o=>polygonBlocks(x,y,o[2],12))||twelveBorder.some(p=>polygonBlocks(x,y,p,12));
+    }
     if (!onRoad(x,y)) return true;
     return currentPanel().solids.some(s => x+radius>s.x && x-radius<s.x+s.w && y+radius>s.y && y-radius<s.y+s.h);
   }
@@ -213,7 +220,9 @@
     const panelOneLink=gameState.panel===1 || exit.panel===1;
     const sixEleven=gameState.panel===6&&exit.panel===11||gameState.panel===11&&exit.panel===6;
     if(gameState.panel===11&&exit.panel===12&&!gateOpen)return false;
-    if(panelOneLink ? (along<750 || along>1050) : sixEleven ? (along<35||along>480) : Math.abs(along - (direction === "east" || direction === "west" ? WORLD_H*exit.fraction : WORLD_W*exit.fraction)) > ROAD_WIDTH/2-24) return false;
+    const elevenTwelve=(gameState.panel===11&&exit.panel===12)||(gameState.panel===12&&exit.panel===11);
+    const twelveSeven=(gameState.panel===12&&exit.panel===7)||(gameState.panel===7&&exit.panel===12);
+    if(elevenTwelve ? (along<650||along>855) : twelveSeven ? (along<285||along>600) : panelOneLink ? (along<750 || along>1050) : sixEleven ? (along<35||along>480) : Math.abs(along - (direction === "east" || direction === "west" ? WORLD_H*exit.fraction : WORLD_W*exit.fraction)) > ROAD_WIDTH/2-24) return false;
     const old = gameState.panel, ox=hero.x, oy=hero.y;
     gameState.panel=exit.panel;
     if (direction==="east") {hero.x=32;hero.y=along;}
@@ -221,6 +230,7 @@
     if (direction==="north") {hero.x=along;hero.y=WORLD_H-32;}
     if (direction==="south") {hero.x=along;hero.y=32;}
     if(sixEleven)hero.x=245;
+    if(twelveSeven)hero.x=440;
     if (isSolid(hero.x,hero.y)) {gameState.panel=old;hero.x=ox;hero.y=oy;return false;}
     return true;
   }
@@ -257,6 +267,17 @@
     panels[5].objects.push({name,outline,highlight:{points:outline},edgeRange:100,
       actions:[{label:name.startsWith("Fennec")?"TALK":"EXAMINE",secondary:true,run:()=>name.startsWith("Fennec")?foxHint(name):description}]});
   }
+  const twelvePath=[[310,0],[565,0],[580,130],[620,240],[665,350],[675,450],[650,530],[590,610],[490,680],[360,745],[220,815],[0,920],[0,595],[120,560],[250,515],[330,460],[365,390],[375,310],[350,190]];
+  const twelveScenery=[
+  ["Lily Pond","Pink lilies drift upon the sparkling water. A peaceful refuge for a weary knight.",[[850,480],[875,435],[920,400],[945,365],[980,360],[1000,310],[1040,280],[1080,286],[1110,318],[1140,310],[1160,290],[1200,290],[1235,330],[1260,330],[1280,350],[1290,280],[1335,250],[1390,270],[1425,310],[1400,370],[1440,380],[1470,415],[1470,445],[1490,470],[1475,500],[1420,530],[1370,550],[1280,575],[1200,590],[1130,575],[1080,580],[1030,560],[980,550],[920,520],[875,495]]],
+  ["Mossy Boulder","A giant stone wearing a coat of moss. It looks as though it has guarded this forest for centuries.",[[82,169],[104,145],[150,127],[190,137],[220,164],[240,207],[233,239],[205,255],[145,255],[105,232]]],
+  ["Ancient Oak","Its mighty roots have held fast through a thousand woodland storms.",[[1090,0],[1370,0],[1370,90],[1300,125],[1270,170],[1290,200],[1320,220],[1270,239],[1220,235],[1170,240],[1140,220],[1180,190],[1190,145],[1150,110]]],
+  ["Pine Tree","The evergreen branches whisper secrets to the passing breeze.",[[1575,516],[1595,560],[1632,590],[1632,960],[1490,960],[1490,920],[1460,895],[1480,850],[1450,825],[1485,780],[1470,750],[1510,710],[1490,690],[1530,650],[1515,630],[1550,590]]],
+  ["Mossy Boulder","Not even a mighty sword could persuade this old boulder to move.",[[1240,960],[1255,900],[1290,855],[1340,828],[1390,822],[1430,840],[1455,880],[1475,930],[1470,960]]],
+  ["Mossy Boulder","A sturdy resting place for a knight with tired paws.",[[300,960],[315,915],[350,880],[390,866],[430,880],[460,915],[470,960]]]
+  ];
+  const twelveBorder=[[[0,0],[310,0],[305,85],[270,110],[245,135],[80,125],[65,190],[80,260],[45,340],[0,385]],[[565,0],[1090,0],[1100,110],[1060,140],[970,155],[900,170],[820,155],[760,135],[690,150],[620,110]],[[1370,0],[1632,0],[1632,360],[1530,350],[1490,300],[1500,245],[1450,200],[1400,140]],[[0,920],[120,875],[180,850],[250,870],[300,960],[0,960]],[[470,960],[490,890],[540,850],[590,870],[640,900],[675,845],[710,900],[760,960]],[[1470,720],[1400,700],[1360,650],[1400,610],[1460,610],[1500,640],[1530,690]]];
+  for(const [name,description,outline] of twelveScenery)panels[11].objects.push({name,outline,highlight:{points:outline},edgeRange:100,actions:[{label:"EXAMINE",run:()=>description}]});
   function near(o) {
     if(o.edgeRange && o.outline) return polygonBlocks(hero.x,hero.y,o.outline,o.edgeRange);
     const ix = o.interactX ?? o.x, iy = o.interactY ?? o.y;
@@ -341,6 +362,8 @@
       ctx.drawImage(panelSixArt,0,0,WORLD_W,WORLD_H);
     } else if(gameState.panel===11 && panelElevenArt.complete && panelElevenArt.naturalWidth){
       ctx.drawImage(gateOpen&&openGateArt.naturalWidth?openGateArt:panelElevenArt,0,0,WORLD_W,WORLD_H);
+    } else if(gameState.panel===12&&panelTwelveArt.complete&&panelTwelveArt.naturalWidth){
+      ctx.drawImage(panelTwelveArt,0,0,WORLD_W,WORLD_H);
     } else {
     // A sandy, walkable corridor. The grass outside the road is impassable.
     ctx.lineCap="round";ctx.lineJoin="round";
