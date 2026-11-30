@@ -20,10 +20,10 @@
   panelElevenArt.addEventListener("load",draw);
   const openGateArt=new Image();openGateArt.src=new URL("art/team3_panel_11_unlocked.webp",document.currentScript.src).href;openGateArt.addEventListener("load",draw);
   const panelTwelveArt=new Image();panelTwelveArt.src=new URL("art/team3_panel_12.webp",document.currentScript.src).href;panelTwelveArt.addEventListener("load",draw);
-  const panel17Art=new Image(),panel17ChameleonArt=new Image();
-  panel17Art.src=new URL("art/team3_panel_17.webp",document.currentScript.src).href;
-  panel17ChameleonArt.src=new URL("art/team3_panel_17._chameleon.webp",document.currentScript.src).href;
-  panel17Art.addEventListener("load",draw);panel17ChameleonArt.addEventListener("load",draw);
+  const panel07Art=new Image(),panel07ChameleonArt=new Image();
+  panel07Art.src=new URL("art/team3_panel_07.webp",document.currentScript.src).href;
+  panel07ChameleonArt.src=new URL("art/team3_panel_07._chameleon.webp",document.currentScript.src).href;
+  panel07Art.addEventListener("load",draw);panel07ChameleonArt.addEventListener("load",draw);
   const questText = document.querySelector("#quest-text");
   const itemsText = document.querySelector("#items");
   const modal = document.querySelector("#modal");
@@ -215,28 +215,27 @@
       if(polygonBlocks(x,y,twelvePath,12))return false;
       return twelveScenery.some(o=>polygonBlocks(x,y,o[2],12))||twelveBorder.some(p=>polygonBlocks(x,y,p,12));
     }
-    if(gameState.panel===17){
+    if(gameState.panel===7){
       if(y>WORLD_H-55&&(x<245||x>655))return true;
       if(x>WORLD_W-55&&(y<335||y>785))return true;
-      if(polygonBlocks(x,y,seventeenPath,12))return false;
-      if(seventeenScenery.some(o=>polygonBlocks(x,y,o[2],12)))return true;
+      if(polygonBlocks(x,y,sevenPath,12))return false;
+      if(sevenScenery.some(o=>polygonBlocks(x,y,o[2],12)))return true;
       return y<100||x<105||(x<210&&y>560)||(x>1490&&y>790);
     }
     if (!onRoad(x,y)) return true;
     return currentPanel().solids.some(s => x+radius>s.x && x-radius<s.x+s.w && y+radius>s.y && y-radius<s.y+s.h);
   }
   function transition(direction, along) {
-    const exit = gameState.panel===17&&direction==="south"?currentPanel().exits.west:gameState.panel===17&&direction==="west"?null:currentPanel().exits[direction];
+    const exit = currentPanel().exits[direction];
     if (!exit) return false;
     const panelOneLink=gameState.panel===1 || exit.panel===1;
     const sixEleven=gameState.panel===6&&exit.panel===11||gameState.panel===11&&exit.panel===6;
     if(gameState.panel===11&&exit.panel===12&&!gateOpen)return false;
     const elevenTwelve=(gameState.panel===11&&exit.panel===12)||(gameState.panel===12&&exit.panel===11);
     const twelveSeven=(gameState.panel===12&&exit.panel===7)||(gameState.panel===7&&exit.panel===12);
-    const seventeenEighteen=(gameState.panel===17&&exit.panel===18)||(gameState.panel===18&&exit.panel===17);
-    const seventeenSixteen=(gameState.panel===17&&exit.panel===16)||(gameState.panel===16&&exit.panel===17);
-    if(seventeenEighteen ? (gameState.panel===17?(along<335||along>785):Math.abs(along-WORLD_H*exit.fraction)>ROAD_WIDTH/2-24) : seventeenSixteen ? (gameState.panel===17?(along<245||along>655):Math.abs(along-WORLD_H*exit.fraction)>ROAD_WIDTH/2-24) : elevenTwelve ? (along<650||along>855) : twelveSeven ? (along<285||along>600) : panelOneLink ? (along<750 || along>1050) : sixEleven ? (along<35||along>480) : Math.abs(along - (direction === "east" || direction === "west" ? WORLD_H*exit.fraction : WORLD_W*exit.fraction)) > ROAD_WIDTH/2-24) return false;
-    if(gameState.panel===17&&!chameleonGift){seventeenMessage("Something is hiding nearby. Perhaps you should take a closer look before continuing your adventure.");return false;}
+    const sevenEight=(gameState.panel===7&&exit.panel===8)||(gameState.panel===8&&exit.panel===7);
+    if(sevenEight ? (gameState.panel===7?(along<335||along>785):Math.abs(along-WORLD_H*exit.fraction)>ROAD_WIDTH/2-24) : elevenTwelve ? (along<650||along>855) : twelveSeven ? (gameState.panel===7?(along<245||along>655):(along<285||along>600)) : panelOneLink ? (along<750 || along>1050) : sixEleven ? (along<35||along>480) : Math.abs(along - (direction === "east" || direction === "west" ? WORLD_H*exit.fraction : WORLD_W*exit.fraction)) > ROAD_WIDTH/2-24) return false;
+    if(gameState.panel===7&&direction==="east"&&!chameleonGift){sevenMessage("Something is hiding nearby. Perhaps you should take a closer look before continuing your adventure.");return false;}
     const old = gameState.panel, ox=hero.x, oy=hero.y;
     gameState.panel=exit.panel;
     if (direction==="east") {hero.x=32;hero.y=along;}
@@ -245,10 +244,9 @@
     if (direction==="south") {hero.x=along;hero.y=32;}
     if(sixEleven)hero.x=245;
     if(twelveSeven)hero.x=440;
-    if(seventeenEighteen){hero.y=gameState.panel===17?550:WORLD_H*.36;}
-    if(seventeenSixteen){if(gameState.panel===17){hero.x=450;hero.y=WORLD_H-32;}else{hero.x=WORLD_W-32;hero.y=WORLD_H*.72;}}
+    if(sevenEight)hero.y=gameState.panel===7?550:WORLD_H*.62;
     if (isSolid(hero.x,hero.y)) {gameState.panel=old;hero.x=ox;hero.y=oy;return false;}
-    if(gameState.panel===17)enterSeventeen();
+    if(gameState.panel===7)enterSeven();
     return true;
   }
   function move(dx,dy) {
@@ -298,19 +296,19 @@
   let chameleonSeen=false,chameleonGift=false,chameleonIntro=false,chameleonPoof=-Infinity;
   const chameleonRock=[[432,150],[451,123],[478,104],[520,90],[555,96],[590,111],[619,136],[636,163],[612,181],[570,196],[514,201],[469,190],[443,175]];
   const chameleonOutline=[[416,140],[416,122],[431,110],[448,109],[460,121],[463,99],[466,75],[482,56],[506,47],[524,49],[528,33],[541,27],[553,36],[570,41],[590,58],[588,70],[573,82],[548,87],[541,101],[525,107],[514,96],[500,110],[483,119],[468,138],[451,145],[440,135],[430,145]];
-  const seventeenPath=[[275,960],[265,770],[248,610],[233,490],[245,400],[285,345],[350,310],[440,270],[550,225],[680,178],[790,143],[875,140],[990,165],[1110,207],[1250,250],[1400,295],[1530,337],[1632,365],[1632,755],[1500,718],[1360,680],[1200,630],[1050,580],[920,540],[820,510],[750,510],[680,535],[630,580],[605,630],[612,780],[625,960]];
-  const seventeenScenery=[
+  const sevenPath=[[275,960],[265,770],[248,610],[233,490],[245,400],[285,345],[350,310],[440,270],[550,225],[680,178],[790,143],[875,140],[990,165],[1110,207],[1250,250],[1400,295],[1530,337],[1632,365],[1632,755],[1500,718],[1360,680],[1200,630],[1050,580],[920,540],[820,510],[750,510],[680,535],[630,580],[605,630],[612,780],[625,960]];
+  const sevenScenery=[
   ["Mossy Rock","A sun-warmed rock. Something about it seems unusually interesting.",chameleonRock],
   ["Ancient Tree","Its roots curl through the earth like the claws of a sleeping dragon.",[[110,0],[250,0],[250,100],[220,155],[219,205],[245,245],[270,258],[240,267],[202,255],[182,286],[163,268],[150,240],[120,236],[110,200]]],
   ["Pine Tree","The branches sway gently, as if waving to a passing knight.",[[56,90],[72,145],[96,179],[85,188],[125,230],[109,237],[151,280],[130,290],[185,330],[152,351],[103,362],[85,405],[120,430],[72,439],[48,426],[17,443],[28,410],[0,405],[0,220]]],
   ["Mossy Boulders","Two old stones stand shoulder to shoulder, like loyal guards.",[[1150,820],[1160,790],[1190,760],[1230,744],[1260,751],[1290,777],[1325,785],[1360,810],[1385,850],[1370,890],[1320,920],[1260,920],[1210,890],[1180,850]]],
   ["Mossy Boulder","A great stone crowned with a tiny kingdom of moss.",[[1330,200],[1345,155],[1380,120],[1420,102],[1460,105],[1500,130],[1520,165],[1535,195],[1500,222],[1450,238],[1390,232],[1350,220]]]
   ];
-  for(const [name,description,outline] of seventeenScenery)panels[16].objects.push({name,outline,highlight:{points:outline},edgeRange:95,visibleWhen:()=>name!=="Mossy Rock"||!chameleonSeen,actions:[{label:"EXAMINE",run:()=>description}]});
-  panels[16].objects.unshift({name:"Chameleon",outline:chameleonOutline,highlight:{points:chameleonOutline},edgeRange:165,visibleWhen:()=>chameleonSeen,actions:[{label:"TALK",run:()=>{if(chameleonGift)return "A clever disguise can fool even the sharpest eyes. Good luck, brave knight!";chameleonGift=true;gameState.inventory.push("Detect Invisibility Potion");gameState.quest="Continue your adventure";return "Surprise! I'm rather good at hiding, aren't I? Not everyone can see through a clever disguise. Here, take this potion. It might come in handy when your eyes can't be trusted!\n\nYOU GOT A DETECT INVISIBILITY POTION!";}}]});
-  function seventeenMessage(copy){openPopup({name:"",actions:[{label:"OK",run:()=>null}]});modalCopy.textContent=copy;}
-  function enterSeventeen(){if(!chameleonIntro&&!chameleonGift){chameleonIntro=true;seventeenMessage("You have a strange feeling that someone is watching you...");}}
-  function drawChameleonPoof(){if(gameState.panel!==17)return;const p=(elapsed-chameleonPoof)/.8;if(p<0||p>=1)return;ctx.save();ctx.globalAlpha=1-p;for(let i=0;i<40;i++){const a=i*2.399,r=12+p*(45+i%8*9);ctx.fillStyle=["#fff7cb","#a8ff9c","#e2b5ff"][i%3];ctx.beginPath();ctx.arc(510+Math.cos(a)*r,90+Math.sin(a)*r-p*20,3+(i%5)*2,0,Math.PI*2);ctx.fill();}ctx.restore();}
+  for(const [name,description,outline] of sevenScenery)panels[6].objects.push({name,outline,highlight:{points:outline},edgeRange:95,visibleWhen:()=>name!=="Mossy Rock"||!chameleonSeen,actions:[{label:"EXAMINE",run:()=>description}]});
+  panels[6].objects.unshift({name:"Chameleon",outline:chameleonOutline,highlight:{points:chameleonOutline},edgeRange:165,visibleWhen:()=>chameleonSeen,actions:[{label:"TALK",run:()=>{if(chameleonGift)return "A clever disguise can fool even the sharpest eyes. Good luck, brave knight!";chameleonGift=true;gameState.inventory.push("Detect Invisibility Potion");gameState.quest="Continue your adventure";return "Surprise! I'm rather good at hiding, aren't I? Not everyone can see through a clever disguise. Here, take this potion. It might come in handy when your eyes can't be trusted!\n\nYOU GOT A DETECT INVISIBILITY POTION!";}}]});
+  function sevenMessage(copy){openPopup({name:"",actions:[{label:"OK",run:()=>null}]});modalCopy.textContent=copy;}
+  function enterSeven(){if(!chameleonIntro&&!chameleonGift){chameleonIntro=true;sevenMessage("You have a strange feeling that someone is watching you...");}}
+  function drawChameleonPoof(){if(gameState.panel!==7)return;const p=(elapsed-chameleonPoof)/.8;if(p<0||p>=1)return;ctx.save();ctx.globalAlpha=1-p;for(let i=0;i<40;i++){const a=i*2.399,r=12+p*(45+i%8*9);ctx.fillStyle=["#fff7cb","#a8ff9c","#e2b5ff"][i%3];ctx.beginPath();ctx.arc(510+Math.cos(a)*r,90+Math.sin(a)*r-p*20,3+(i%5)*2,0,Math.PI*2);ctx.fill();}ctx.restore();}
   function near(o) {
     if(o.edgeRange && o.outline) return polygonBlocks(hero.x,hero.y,o.outline,o.edgeRange);
     const ix = o.interactX ?? o.x, iy = o.interactY ?? o.y;
@@ -397,8 +395,8 @@
       ctx.drawImage(gateOpen&&openGateArt.naturalWidth?openGateArt:panelElevenArt,0,0,WORLD_W,WORLD_H);
     } else if(gameState.panel===12&&panelTwelveArt.complete&&panelTwelveArt.naturalWidth){
       ctx.drawImage(panelTwelveArt,0,0,WORLD_W,WORLD_H);
-    } else if(gameState.panel===17&&panel17Art.naturalWidth){
-      ctx.drawImage(chameleonSeen&&panel17ChameleonArt.naturalWidth?panel17ChameleonArt:panel17Art,0,0,WORLD_W,WORLD_H);
+    } else if(gameState.panel===7&&panel07Art.naturalWidth){
+      ctx.drawImage(chameleonSeen&&panel07ChameleonArt.naturalWidth?panel07ChameleonArt:panel07Art,0,0,WORLD_W,WORLD_H);
     } else {
     // A sandy, walkable corridor. The grass outside the road is impassable.
     ctx.lineCap="round";ctx.lineJoin="round";
@@ -582,7 +580,7 @@
       if(dx||dy)facing=Math.abs(dx)>Math.abs(dy)?(dx>0?"east":"west"):(dy>0?"south":"north");
       move(dx * hero.speed * dt, dy * hero.speed * dt);
     }
-    if(gameState.panel===17&&!chameleonSeen&&!activeObject&&polygonBlocks(hero.x,hero.y,chameleonRock,125)&&panel17ChameleonArt.naturalWidth){chameleonSeen=true;chameleonPoof=elapsed;playCombatSound("pollen");}
+    if(gameState.panel===7&&!chameleonSeen&&!activeObject&&polygonBlocks(hero.x,hero.y,chameleonRock,125)&&panel07ChameleonArt.naturalWidth){chameleonSeen=true;chameleonPoof=elapsed;playCombatSound("pollen");}
     draw();
     requestAnimationFrame(update);
   }
@@ -618,14 +616,14 @@
     const target = Number(debugSelect.value);
     if (!Number.isInteger(target) || target < 1 || target > 25) return;
     gameState.panel = target;
-    const safe = target===1 ? [535,315] : target===6 ? [820,100] : target===11 ? [245,100] : target===17 ? [1500,550] : currentPanel().roads[0]?.[0] || [WORLD_W / 2, WORLD_H / 2];
+    const safe = target===1 ? [535,315] : target===6 ? [820,100] : target===11 ? [245,100] : target===7 ? [440,900] : currentPanel().roads[0]?.[0] || [WORLD_W / 2, WORLD_H / 2];
     hero.x = safe[0] === 0 ? 32 : safe[0] === WORLD_W ? WORLD_W-32 : safe[0];
     hero.y = safe[1] === 0 ? 32 : safe[1] === WORLD_H ? WORLD_H-32 : safe[1];
     keys.clear();
     closePopup();
     debugPanel.hidden = true;
     debugToggle.setAttribute("aria-expanded", "false");
-    if(target===17)enterSeventeen();
+    if(target===7)enterSeven();
     draw();
   });
   // Show the actual latest Team 3 source commit rather than a stale hardcoded number.
