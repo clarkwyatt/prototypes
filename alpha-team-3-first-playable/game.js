@@ -9,6 +9,9 @@
   const heroImage = new Image();
   heroImage.src = new URL("bunny-knight.svg", document.currentScript.src).href;
   heroImage.addEventListener("load", draw);
+  const panelOneArt = new Image();
+  panelOneArt.src = new URL("art/team3_panel_01.webp", document.currentScript.src).href;
+  panelOneArt.addEventListener("load", draw);
   const questText = document.querySelector("#quest-text");
   const itemsText = document.querySelector("#items");
   const modal = document.querySelector("#modal");
@@ -252,6 +255,9 @@
     ctx.setTransform(canvas.width / WORLD_W, 0, 0, canvas.height / WORLD_H, 0, 0);
     if (!grassPattern) makeGrassPattern();
     ctx.fillStyle = grassPattern; ctx.fillRect(0, 0, WORLD_W, WORLD_H);
+    if (gameState.panel === 1 && panelOneArt.complete && panelOneArt.naturalWidth) {
+      ctx.drawImage(panelOneArt,0,0,WORLD_W,WORLD_H);
+    } else {
     // A sandy, walkable corridor. The grass outside the road is impassable.
     ctx.lineCap="round";ctx.lineJoin="round";
     // Stroke all outer edges first, then all sand. This prevents the brown
@@ -282,6 +288,7 @@
       ctx.fillStyle="#72513c";ctx.fillRect(-22,35,44,52);
       ctx.fillStyle="#d8eddb";ctx.fillRect(-58,13,28,27);ctx.fillRect(30,13,28,27);
       ctx.restore();
+    }
     }
     const now = performance.now();
     for (const o of visibleObjects()) {
