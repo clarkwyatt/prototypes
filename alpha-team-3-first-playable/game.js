@@ -171,12 +171,14 @@
     }
     return inside;
   }
+  const panelOneClearPath=[[320,266],[340,247],[395,242],[490,243],[600,251],[730,263],[850,280],[970,299],[1080,330],[1160,363],[1210,399],[1240,442],[1255,485],[1238,524],[1190,552],[1110,577],[1010,600],[950,626],[929,680],[902,750],[905,775],[927,847],[655,847],[685,778],[715,744],[735,684],[760,620],[805,571],[860,543],[930,522],[1010,504],[1065,477],[1090,450],[1085,425],[1050,399],[990,374],[900,353],[800,339],[700,325],[600,315],[490,316],[400,323],[350,313],[325,294]].map(([x,y])=>[x*WORLD_W/1440,y*WORLD_H/847]);
   function isSolid(x,y) {
     const radius = 24;
     if (x < radius || x > WORLD_W-radius || y < radius || y > WORLD_H-radius) return true;
     if (gameState.panel===1) {
       // Slightly generous south opening, centered on the actual bottom path.
       if(y>WORLD_H-55 && (x<750 || x>1050)) return true;
+      if (polygonBlocks(x,y,panelOneClearPath,8)) return false;
       return panelOneObstacles.some(poly=>polygonBlocks(x,y,poly,18));
     }
     if (!onRoad(x,y)) return true;
@@ -216,7 +218,7 @@
     const points=outline.map(sceneryScale);
     const point=approach && sceneryScale(approach);
     panels[0].objects.push({name,highlight:{points},outline:points,
-      ...(point?{interactX:point[0],interactY:point[1],range:110}:{edgeRange:85}),
+      ...(point?{interactX:point[0],interactY:point[1],range:175}:{edgeRange:name==="Stream"?155:135}),
       actions:[{label:"EXAMINE",secondary:true,run:()=>description}]});
   }
   function near(o) {
@@ -326,8 +328,8 @@
     for (const o of visibleObjects()) {
       if (!near(o) || !o.highlight) continue;
       ctx.save();
-      ctx.strokeStyle = "#55f37d";
-      ctx.lineWidth = 4 + Math.sin(now / 260) * 1.3;
+      ctx.strokeStyle = "#80ff91";
+      ctx.lineWidth = 6 + Math.sin(now / 260) * 1.5;
       ctx.shadowColor = "#3aff65"; ctx.shadowBlur = 14;
       const h = o.highlight;
       if (h.points?.length) {
