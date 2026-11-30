@@ -12,6 +12,9 @@
   const panelOneArt = new Image();
   panelOneArt.src = new URL("art/team3_panel_01.webp", document.currentScript.src).href;
   panelOneArt.addEventListener("load", draw);
+  const panelSixArt=new Image();
+  panelSixArt.src=new URL("art/team3_panel_06.webp",document.currentScript.src).href;
+  panelSixArt.addEventListener("load",draw);
   const questText = document.querySelector("#quest-text");
   const itemsText = document.querySelector("#items");
   const modal = document.querySelector("#modal");
@@ -32,7 +35,7 @@
   // Edge positions are shared by both neighboring panels so transitions align.
   const ROAD_WIDTH = 420;
   const edgePosition = {
-    "1-6":.55,"6-11":.24,"11-12":.78,"12-7":.32,
+    "1-6":.52,"6-11":.15,"11-12":.78,"12-7":.32,
     "7-8":.62,"8-13":.48,"13-18":.56,"18-17":.36,
     "17-16":.72,"16-21":.35,"21-22":.72,"22-23":.54,
     "23-24":.52,"24-19":.42,"19-14":.31,"14-9":.34,
@@ -58,7 +61,7 @@
   // is taken from the shared exit definition; no extra connections are created.
   const bends = {
     1:[[.31,.19],[.44,.26],[.59,.40],[.58,.56],[.43,.74],[.24,.88]],
-    6:[[.55,.20],[.42,.43],[.34,.67],[.24,.85]],
+    6:[[.51,.20],[.40,.43],[.24,.67],[.15,.85]],
     7:[[.30,.55],[.52,.37]],
     8:[[.31,.40],[.50,.55]],
     9:[[.28,.25],[.36,.65]],
@@ -119,7 +122,9 @@
   for(let i=1;i<panelOnePoints.length;i++) panels[0].roads.push([panelOnePoints[i-1],panelOnePoints[i]]);
 
   const wizardClearing = { x: WORLD_W*.48, y: WORLD_H*.54, rx: 390, ry: 280 };
+  const arena={x:790,y:490,rx:650,ry:370};
   function onRoad(x,y,panel=currentPanel()) {
+    if(panel.id===11 && Math.hypot((x-arena.x)/(arena.rx-24),(y-arena.y)/(arena.ry-24))<=1)return true;
     if (panel.id===13 && Math.hypot((x-wizardClearing.x)/(wizardClearing.rx-24),(y-wizardClearing.y)/(wizardClearing.ry-24))<=1) return true;
     const clearance=(panel.id===1 ? 250 : ROAD_WIDTH)/2-24;
     return panel.roads.some(([a,b])=>{
@@ -172,6 +177,8 @@
     return inside;
   }
   const panelOneClearPath=[[320,266],[340,247],[395,242],[490,243],[600,251],[730,263],[850,280],[970,299],[1080,330],[1160,363],[1210,399],[1240,442],[1255,485],[1238,524],[1190,552],[1110,577],[1010,600],[950,626],[929,680],[902,750],[905,775],[927,847],[655,847],[685,778],[715,744],[735,684],[760,620],[805,571],[860,543],[930,522],[1010,504],[1065,477],[1090,450],[1085,425],[1050,399],[990,374],[900,353],[800,339],[700,325],[600,315],[490,316],[400,323],[350,313],[325,294]].map(([x,y])=>[x*WORLD_W/1440,y*WORLD_H/847]);
+  const panelSixObstacles=[[[0,0],[260,0],[265,100],[229,161],[185,198],[177,269],[205,313],[170,335],[105,339],[64,315],[34,317],[52,270],[47,210],[0,190]],[[1130,0],[1500,0],[1495,100],[1435,150],[1400,181],[1398,251],[1430,285],[1400,303],[1330,302],[1290,282],[1314,243],[1308,182],[1210,170],[1160,130]],[[895,642],[909,680],[932,710],[921,718],[951,746],[939,755],[976,780],[963,790],[1002,816],[988,825],[1031,854],[1015,880],[969,903],[927,912],[919,959],[869,959],[860,916],[810,911],[764,892],[755,872],[792,840],[781,830],[821,801],[809,790],[847,760],[835,750],[870,714],[860,704]],[[1350,540],[1360,495],[1395,452],[1450,425],[1500,424],[1548,446],[1570,485],[1577,534],[1540,563],[1460,580],[1390,573]],[[8,586],[21,548],[51,520],[86,513],[115,529],[139,563],[143,591],[118,611],[51,610],[15,600]],[[560,753],[578,729],[606,718],[639,722],[662,741],[670,764],[645,780],[590,779]],[[1053,451],[1075,451],[1104,465],[1107,444],[1118,431],[1090,417],[1083,391],[1090,384],[1129,400],[1142,368],[1154,363],[1164,381],[1168,409],[1175,424],[1165,440],[1155,451],[1164,476],[1160,496],[1148,502],[1118,501],[1103,493],[1083,494],[1065,482]],[[1230,435],[1241,423],[1243,391],[1252,380],[1263,391],[1269,421],[1309,405],[1324,409],[1315,432],[1298,449],[1300,463],[1311,477],[1340,470],[1348,474],[1339,497],[1325,511],[1300,516],[1287,522],[1250,522],[1238,512],[1238,486],[1244,470],[1232,459]],[[1174,356],[1182,337],[1174,309],[1176,282],[1186,270],[1200,281],[1214,317],[1233,319],[1255,292],[1276,283],[1286,287],[1282,311],[1265,343],[1261,365],[1271,379],[1264,390],[1252,380],[1243,391],[1238,425],[1229,437],[1235,458],[1223,467],[1197,468],[1187,459],[1188,431],[1179,407],[1188,382],[1175,372]],[[265,0],[470,0],[450,78],[400,120],[370,174],[315,190],[280,168],[300,125]],[[1450,135],[1632,120],[1632,440],[1560,445],[1510,412],[1530,345],[1470,310]],[[1530,505],[1632,650],[1632,960],[1370,960],[1360,850],[1400,720]],[[1140,835],[1170,792],[1220,775],[1270,780],[1300,820],[1308,865],[1260,890],[1190,890]],[[260,350],[280,329],[315,318],[350,330],[375,365],[360,384],[290,383]],[[1130,270],[1150,236],[1190,218],[1240,225],[1270,250],[1280,280],[1250,307],[1160,310]],[[1030,330],[1050,302],[1090,292],[1120,310],[1135,340],[1110,354],[1050,351]],[[985,560],[1000,538],[1030,526],[1065,535],[1080,560],[1070,583],[1000,584]]];
+  const panelSixPath=[[650,0],[1040,0],[1030,160],[990,270],[920,365],[830,450],[730,520],[625,600],[550,690],[490,790],[475,880],[505,960],[0,960],[0,870],[60,730],[140,620],[240,510],[350,420],[470,340],[570,250],[630,150]];
   function isSolid(x,y) {
     const radius = 24;
     if (x < radius || x > WORLD_W-radius || y < radius || y > WORLD_H-radius) return true;
@@ -181,6 +188,12 @@
       if (polygonBlocks(x,y,panelOneClearPath,8)) return false;
       return panelOneObstacles.some(poly=>polygonBlocks(x,y,poly,18));
     }
+    if(gameState.panel===6){
+      if(y<55 && (x<640||x>1050))return true;
+      if(y>WORLD_H-55 && x>520)return true;
+      if(polygonBlocks(x,y,panelSixPath,12))return false;
+      return panelSixObstacles.some(poly=>polygonBlocks(x,y,poly,18));
+    }
     if (!onRoad(x,y)) return true;
     return currentPanel().solids.some(s => x+radius>s.x && x-radius<s.x+s.w && y+radius>s.y && y-radius<s.y+s.h);
   }
@@ -188,13 +201,16 @@
     const exit = currentPanel().exits[direction];
     if (!exit) return false;
     const panelOneLink=gameState.panel===1 || exit.panel===1;
-    if(panelOneLink ? (along<750 || along>1050) : Math.abs(along - (direction === "east" || direction === "west" ? WORLD_H*exit.fraction : WORLD_W*exit.fraction)) > ROAD_WIDTH/2-24) return false;
+    const sixEleven=gameState.panel===6&&exit.panel===11||gameState.panel===11&&exit.panel===6;
+    if(gameState.panel===11&&exit.panel===12&&boss.hp>0)return false;
+    if(panelOneLink ? (along<750 || along>1050) : sixEleven ? (along<35||along>480) : Math.abs(along - (direction === "east" || direction === "west" ? WORLD_H*exit.fraction : WORLD_W*exit.fraction)) > ROAD_WIDTH/2-24) return false;
     const old = gameState.panel, ox=hero.x, oy=hero.y;
     gameState.panel=exit.panel;
     if (direction==="east") {hero.x=32;hero.y=along;}
     if (direction==="west") {hero.x=WORLD_W-32;hero.y=along;}
     if (direction==="north") {hero.x=along;hero.y=WORLD_H-32;}
     if (direction==="south") {hero.x=along;hero.y=32;}
+    if(sixEleven)hero.x=245;
     if (isSolid(hero.x,hero.y)) {gameState.panel=old;hero.x=ox;hero.y=oy;return false;}
     return true;
   }
@@ -220,6 +236,10 @@
     panels[0].objects.push({name,highlight:{points},outline:points,
       ...(point?{interactX:point[0],interactY:point[1],range:175}:{edgeRange:name==="Stream"?155:135}),
       actions:[{label:"EXAMINE",secondary:true,run:()=>description}]});
+  }
+  for(const [name,description,outline] of [["Fennec Fox (Blue)","Strike one of the four pollen plants with your sword! Its golden dust can reveal a dog hiding nearby.",[[1053,451],[1075,451],[1104,465],[1107,444],[1118,431],[1090,417],[1083,391],[1090,384],[1129,400],[1142,368],[1154,363],[1164,381],[1168,409],[1175,424],[1165,440],[1155,451],[1164,476],[1160,496],[1148,502],[1118,501],[1103,493],[1083,494],[1065,482]]],["Fennec Fox (Green)","When he appears, strike quickly! You have only three seconds before he vanishes and hides by another plant.",[[1230,435],[1241,423],[1243,391],[1252,380],[1263,391],[1269,421],[1309,405],[1324,409],[1315,432],[1298,449],[1300,463],[1311,477],[1340,470],[1348,474],[1339,497],[1325,511],[1300,516],[1287,522],[1250,522],[1238,512],[1238,486],[1244,470],[1232,459]]],["Fennec Fox (Red)","Beware, brave knight! A magical wiener dog guards the road ahead. He can vanish into thin air!",[[1174,356],[1182,337],[1174,309],[1176,282],[1186,270],[1200,281],[1214,317],[1233,319],[1255,292],[1276,283],[1286,287],[1282,311],[1265,343],[1261,365],[1271,379],[1264,390],[1252,380],[1243,391],[1238,425],[1229,437],[1235,458],[1223,467],[1197,468],[1187,459],[1188,431],[1179,407],[1188,382],[1175,372]]],["Oak Tree","An ancient oak with roots fit to trip a careless giant.",[[0,0],[260,0],[265,100],[229,161],[185,198],[177,269],[205,313],[170,335],[105,339],[64,315],[34,317],[52,270],[47,210],[0,190]]],["Oak Tree","A leafy guardian of the woodland road.",[[1130,0],[1500,0],[1495,100],[1435,150],[1400,181],[1398,251],[1430,285],[1400,303],[1330,302],[1290,282],[1314,243],[1308,182],[1210,170],[1160,130]]],["Pine Tree","Its pointed crown could almost be a wizard's hat.",[[895,642],[909,680],[932,710],[921,718],[951,746],[939,755],[976,780],[963,790],[1002,816],[988,825],[1031,854],[1015,880],[969,903],[927,912],[919,959],[869,959],[860,916],[810,911],[764,892],[755,872],[792,840],[781,830],[821,801],[809,790],[847,760],[835,750],[870,714],[860,704]]],["Boulder","A stone as stubborn as a sleeping troll.",[[1350,540],[1360,495],[1395,452],[1450,425],[1500,424],[1548,446],[1570,485],[1577,534],[1540,563],[1460,580],[1390,573]]],["Boulder","A mossy stone, warmed by the afternoon sun.",[[8,586],[21,548],[51,520],[86,513],[115,529],[139,563],[143,591],[118,611],[51,610],[15,600]]],["Boulder","A tiny mountain for a very ambitious ant.",[[560,753],[578,729],[606,718],[639,722],[662,741],[670,764],[645,780],[590,779]]]]){
+    panels[5].objects.push({name,outline,highlight:{points:outline},edgeRange:100,
+      actions:[{label:name.startsWith("Fennec")?"TALK":"EXAMINE",secondary:true,run:()=>description}]});
   }
   function near(o) {
     if(o.edgeRange && o.outline) return polygonBlocks(hero.x,hero.y,o.outline,o.edgeRange);
@@ -251,7 +271,7 @@
         modalCopy.textContent = typeof result === "string" ? result : "";
         refreshUI();
         if (result === null) closePopup();
-        else if (action.label === "EXAMINE" && typeof result === "string") {
+        else if ((action.label === "EXAMINE" || action.label === "TALK") && typeof result === "string") {
           const ok = document.createElement("button");
           ok.textContent = "OK";
           ok.classList.add("secondary");
@@ -269,6 +289,7 @@
     itemsText.textContent = gameState.inventory.length ? gameState.inventory.join(", ") : "Empty";
   }
   canvas.addEventListener("pointerdown", event => {
+    if(event.button===2){event.preventDefault();swingSword();return;}
     if (modal.classList.contains("open")) return;
     const bounds = canvas.getBoundingClientRect();
     const x = (event.clientX - bounds.left) * WORLD_W / bounds.width;
@@ -276,12 +297,14 @@
     const object = visibleObjects().find(o => near(o) && hit(o, x, y));
     if (object) openPopup(object);
   });
+  canvas.addEventListener("contextmenu",e=>e.preventDefault());
   modal.addEventListener("pointerdown", event => { if (event.target === modal) closePopup(); });
   document.querySelector("#modal-close").addEventListener("click", closePopup);
   document.addEventListener("keydown", event => {
     if (event.key === "Escape") closePopup();
     const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
     if (key.startsWith("Arrow")) event.preventDefault();
+    if(key===" "){event.preventDefault();if(!event.repeat)swingSword();}
     if (!modal.classList.contains("open")) keys.add(key);
   });
   document.addEventListener("keyup", event => keys.delete(event.key.length === 1 ? event.key.toLowerCase() : event.key));
@@ -298,6 +321,8 @@
     ctx.fillStyle = grassPattern; ctx.fillRect(0, 0, WORLD_W, WORLD_H);
     if (gameState.panel === 1 && panelOneArt.complete && panelOneArt.naturalWidth) {
       ctx.drawImage(panelOneArt,0,0,WORLD_W,WORLD_H);
+    } else if(gameState.panel===6 && panelSixArt.complete && panelSixArt.naturalWidth){
+      ctx.drawImage(panelSixArt,0,0,WORLD_W,WORLD_H);
     } else {
     // A sandy, walkable corridor. The grass outside the road is impassable.
     ctx.lineCap="round";ctx.lineJoin="round";
@@ -306,11 +331,12 @@
     const roadWidth=currentPanel().id===1 ? 250 : ROAD_WIDTH;
     for (const [color,width] of [["#ad8b5e",roadWidth+16],["#dfc394",roadWidth]]) {
       ctx.strokeStyle=color;ctx.lineWidth=width;
-      if (gameState.panel===13) {
+      if (gameState.panel===13 || gameState.panel===11) {
         const extra=(width-roadWidth)/2;
         ctx.fillStyle=color;
         ctx.beginPath();
-        ctx.ellipse(wizardClearing.x,wizardClearing.y,wizardClearing.rx+extra,wizardClearing.ry+extra,0,0,Math.PI*2);
+        const c=gameState.panel===11?arena:wizardClearing;
+        ctx.ellipse(c.x,c.y,c.rx+extra,c.ry+extra,0,0,Math.PI*2);
         ctx.fill();
       }
       for (const [a,b] of currentPanel().roads) {
@@ -331,6 +357,7 @@
       ctx.restore();
     }
     }
+    drawBoss();
     const now = performance.now();
     for (const o of visibleObjects()) {
       if (!near(o) || !o.highlight) continue;
@@ -350,14 +377,92 @@
       const w = heroSize * heroImage.naturalWidth / heroImage.naturalHeight;
       ctx.drawImage(heroImage, hero.x - w / 2, hero.y - heroSize / 2, w, heroSize);
     }
+    drawSwing();
+  }
+  let facing="south",swingUntil=0,lastSwing=-Infinity,elapsed=0;
+  const plants=[[400,320],[1030,280],[1190,620],[510,680]];
+  const boss={hp:100,plant:0,until:0};
+  const clouds=[];
+  const vectors={north:[0,-1],south:[0,1],west:[-1,0],east:[1,0]};
+  function drawCombatSword(c,length=53,enemy=false){
+ c.save();
+ c.fillStyle=enemy?'#6c4330':'#9a6d2d';
+ c.strokeStyle='#2a2830';c.lineWidth=2;
+ c.beginPath();c.roundRect(-4,-3,8,23,2);c.fill();c.stroke();
+ c.fillStyle=enemy?'#a1a7ad':'#f1bd43';
+ c.beginPath();c.roundRect(-15,-6,30,7,2);c.fill();c.stroke();
+ c.fillStyle=enemy?'#b8c1c7':'#eaf8ff';
+ c.beginPath();c.moveTo(-7,-7);c.lineTo(-6,-length+13);c.lineTo(0,-length);c.lineTo(6,-length+13);c.lineTo(7,-7);c.closePath();c.fill();c.stroke();
+ c.strokeStyle=enemy?'#e5edf0':'#ffffff';c.lineWidth=2;c.beginPath();c.moveTo(-2,-11);c.lineTo(-1,-length+12);c.stroke();
+ c.fillStyle=enemy?'#747e87':'#f6d36b';c.beginPath();c.arc(0,20,5,0,Math.PI*2);c.fill();c.stroke();
+ c.restore();
+}
+
+  function inSwing(x,y,reach=95){
+    const [vx,vy]=vectors[facing],dx=x-hero.x,dy=y-hero.y;
+    return dx*vx+dy*vy>=0 && dx*vx+dy*vy<=reach && Math.abs(dx*vy-dy*vx)<=45;
+  }
+  function dogPosition(){const [x,y]=plants[boss.plant];return [x+55,y];}
+  function swingSword(){
+    if(activeObject||elapsed-lastSwing<.35)return;
+    lastSwing=elapsed;swingUntil=elapsed+.32;
+    if(gameState.panel!==11||boss.hp<=0)return;
+    const visible=boss.until>elapsed;
+    if(visible&&inSwing(...dogPosition(),115)){
+      boss.hp=Math.max(0,boss.hp-10);
+      if(!boss.hp){gameState.quest="Continue your adventure";if(!gameState.inventory.includes("Key"))gameState.inventory.push("Key");refreshUI();}
+    }
+    for(let i=0;i<plants.length;i++){
+      const [x,y]=plants[i];
+      if(!inSwing(x,y,110))continue;
+      clouds.push({x,y,start:elapsed});
+      if(!visible&&i===boss.plant&&boss.hp>0)boss.until=elapsed+3;
+    }
+  }
+  function drawSwing(){
+    if(elapsed>=swingUntil)return;
+    const progress=1-(swingUntil-elapsed)/.32;
+    const [vx,vy]=vectors[facing];
+    ctx.save();ctx.translate(hero.x,hero.y-12);
+    ctx.rotate(Math.atan2(vy,vx)+Math.PI/2-1.35+progress*2.7);
+    ctx.translate(0,-13);drawCombatSword(ctx,38,false);
+    ctx.strokeStyle="rgba(205,242,255,.65)";ctx.lineWidth=3;
+    ctx.beginPath();ctx.arc(0,12,48,-Math.PI*.78,-Math.PI*.2);ctx.stroke();ctx.restore();
+  }
+  function drawBoss(){
+    if(gameState.panel!==11)return;
+    for(const [x,y] of plants){
+      ctx.save();ctx.translate(x,y);ctx.strokeStyle="#387e39";ctx.lineWidth=8;
+      ctx.beginPath();ctx.moveTo(0,20);ctx.lineTo(0,-25);ctx.stroke();
+      ctx.fillStyle="#66a84b";ctx.beginPath();ctx.ellipse(-14,3,19,8,.5,0,Math.PI*2);ctx.ellipse(14,-5,19,8,-.5,0,Math.PI*2);ctx.fill();
+      for(let i=0;i<6;i++){ctx.fillStyle="#ffd34e";ctx.beginPath();ctx.arc(Math.cos(i*Math.PI/3)*13,-28+Math.sin(i*Math.PI/3)*13,11,0,Math.PI*2);ctx.fill();}
+      ctx.fillStyle="#a96a26";ctx.beginPath();ctx.arc(0,-28,9,0,Math.PI*2);ctx.fill();ctx.restore();
+    }
+    for(const c of clouds){const age=elapsed-c.start;ctx.save();ctx.globalAlpha=Math.max(0,1-age/1.2);ctx.fillStyle="#ffd85b";for(let i=0;i<34;i++){const a=i*2.4;const d=12+age*(35+i%7*8);ctx.beginPath();ctx.arc(c.x+Math.cos(a)*d,c.y-15+Math.sin(a)*d,3+i%4,0,Math.PI*2);ctx.fill();}ctx.restore();}
+    if(boss.hp>0&&boss.until<=elapsed)return;
+    const [x,y]=dogPosition();ctx.save();ctx.translate(x,y);
+    if(!boss.hp)ctx.rotate(-.2);
+    ctx.fillStyle="#a65d32";ctx.strokeStyle="#633c27";ctx.lineWidth=3;
+    ctx.beginPath();ctx.ellipse(0,0,43,19,0,0,Math.PI*2);ctx.fill();ctx.stroke();
+    ctx.fillRect(-28,8,10,19);ctx.fillRect(23,8,10,19);
+    ctx.beginPath();ctx.ellipse(40,-12,20,22,0,0,Math.PI*2);ctx.fill();ctx.stroke();
+    ctx.fillStyle="#754126";ctx.beginPath();ctx.ellipse(29,-5,9,22,.2,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle="#25211c";ctx.beginPath();ctx.arc(56,-9,5,0,Math.PI*2);ctx.arc(45,-18,3,0,Math.PI*2);ctx.fill();
+    ctx.strokeStyle="#a65d32";ctx.lineWidth=6;ctx.beginPath();ctx.moveTo(-40,0);ctx.quadraticCurveTo(-59,-8,-60,-25);ctx.stroke();
+    if(boss.hp){ctx.fillStyle="#352b2b";ctx.fillRect(-50,-56,100,10);ctx.fillStyle="#e45a54";ctx.fillRect(-50,-56,boss.hp,10);}
+    else {ctx.fillStyle="#ffd85b";ctx.font="bold 23px sans-serif";ctx.fillText("★ ★ ★",-35,-35);}
+    ctx.restore();
   }
   function update(now) {
     const dt = Math.min((now - lastTime) / 1000, .04);
     lastTime = now;
+    if(gameState.panel===11&&!activeObject){elapsed+=dt;if(boss.hp>0&&boss.until&&elapsed>=boss.until){boss.until=0;boss.plant=(boss.plant+1)%4;} }else if(!activeObject)elapsed+=dt;
+    while(clouds.length&&elapsed-clouds[0].start>1.2)clouds.shift();
     if (!modal.classList.contains("open")) {
       let dx = Number(keys.has("d") || keys.has("ArrowRight")) - Number(keys.has("a") || keys.has("ArrowLeft"));
       let dy = Number(keys.has("s") || keys.has("ArrowDown")) - Number(keys.has("w") || keys.has("ArrowUp"));
       if (dx && dy) { dx *= Math.SQRT1_2; dy *= Math.SQRT1_2; }
+      if(dx||dy)facing=Math.abs(dx)>Math.abs(dy)?(dx>0?"east":"west"):(dy>0?"south":"north");
       move(dx * hero.speed * dt, dy * hero.speed * dt);
     }
     draw();
@@ -395,7 +500,7 @@
     const target = Number(debugSelect.value);
     if (!Number.isInteger(target) || target < 1 || target > 25) return;
     gameState.panel = target;
-    const safe = target===1 ? [535,315] : currentPanel().roads[0]?.[0] || [WORLD_W / 2, WORLD_H / 2];
+    const safe = target===1 ? [535,315] : target===6 ? [820,100] : target===11 ? [400,220] : currentPanel().roads[0]?.[0] || [WORLD_W / 2, WORLD_H / 2];
     hero.x = safe[0] === 0 ? 32 : safe[0] === WORLD_W ? WORLD_W-32 : safe[0];
     hero.y = safe[1] === 0 ? 32 : safe[1] === WORLD_H ? WORLD_H-32 : safe[1];
     keys.clear();
