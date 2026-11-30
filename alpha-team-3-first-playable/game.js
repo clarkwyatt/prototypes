@@ -423,7 +423,7 @@
   ["Mossy Boulder","A great stone crowned with a tiny kingdom of moss.",[[1330,200],[1345,155],[1380,120],[1420,102],[1460,105],[1500,130],[1520,165],[1535,195],[1500,222],[1450,238],[1390,232],[1350,220]]]
   ];
   for(const [name,description,outline] of sevenScenery)panels[6].objects.push({name,outline,highlight:{points:outline},edgeRange:95,visibleWhen:()=>name!=="Mossy Rock"||!chameleonSeen,actions:[{label:"EXAMINE",run:()=>description}]});
-  panels[6].objects.unshift({name:"Chameleon",outline:chameleonOutline,highlight:{points:chameleonOutline},edgeRange:165,visibleWhen:()=>chameleonSeen,actions:[{label:"TALK",run:()=>{if(chameleonGift)return "A clever disguise can fool even the sharpest eyes. Good luck, brave knight!";chameleonGift=true;gameState.inventory.push("Detect Invisibility Potion");gameState.quest="Continue your adventure";return "Surprise! I'm rather good at hiding, aren't I? Not everyone can see through a clever disguise. Here, take this potion. It might come in handy when your eyes can't be trusted!\n\nYOU GOT A DETECT INVISIBILITY POTION!";}}]});
+  panels[6].objects.unshift({name:"Chameleon",outline:chameleonOutline,highlight:{points:chameleonOutline},edgeRange:165,visibleWhen:()=>chameleonSeen,actions:[{label:"TALK",run:()=>{if(chameleonGift)return "A clever disguise can fool even the sharpest eyes. Good luck, brave knight!";chameleonGift=true;gameState.inventory.push("Detect Invisibility Potion");gameState.quest="Continue your adventure";return "Surprise! I'm rather good at hiding, aren't I? Not everyone can see through a clever disguise. Here, take this potion. It might come in handy when your eyes can't be trusted!";}}]});
   function sevenMessage(copy){openPopup({name:"",actions:[{label:"OK",run:()=>null}]});modalCopy.textContent=copy;}
   function enterSeven(){if(!chameleonIntro&&!chameleonGift){chameleonIntro=true;sevenMessage("You have a strange feeling that someone is watching you...");}}
   function drawChameleonPoof(){if(gameState.panel!==7)return;const p=(elapsed-chameleonPoof)/.8;if(p<0||p>=1)return;ctx.save();ctx.globalAlpha=1-p;for(let i=0;i<40;i++){const a=i*2.399,r=12+p*(45+i%8*9);ctx.fillStyle=["#fff7cb","#a8ff9c","#e2b5ff"][i%3];ctx.beginPath();ctx.arc(510+Math.cos(a)*r,90+Math.sin(a)*r-p*20,3+(i%5)*2,0,Math.PI*2);ctx.fill();}ctx.restore();}
@@ -626,6 +626,19 @@
     activeObject = null;
     keys.clear();
   }
+  function showItemReward(copy,items) {
+    modalCopy.textContent=copy;
+    for(const item of items){
+      const reward=document.createElement("div");
+      reward.textContent="YOU GOT "+(/^[aeiou]/i.test(item)?"AN ":"A ")+item.toUpperCase()+"!";
+      reward.style.cssText="margin-top:18px;font-weight:900;font-size:1.12em;color:#30483d;letter-spacing:.02em";
+      modalCopy.appendChild(reward);
+    }
+    const ok=document.createElement("button");
+    ok.textContent="Got it!";
+    ok.addEventListener("click",closePopup);
+    modalButtons.replaceChildren(ok);
+  }
   function openPopup(o) {
     activeObject = o;
     modalTitle.textContent = o.name || "";
@@ -637,10 +650,14 @@
       button.textContent = action.label;
       if (action.secondary || action.label === "EXAMINE" || action.label === "TALK") button.classList.add("secondary");
       button.addEventListener("click", () => {
+        const before=gameState.inventory.slice();
         const result = action.run?.(gameState, o);
+        const remaining=before.slice();
+        const acquired=gameState.inventory.filter(item=>{const i=remaining.indexOf(item);if(i<0)return true;remaining.splice(i,1);return false;});
         modalCopy.textContent = typeof result === "string" ? result : "";
         refreshUI();
-        if (result === null) closePopup();
+        if(acquired.length)showItemReward(typeof result==="string"?result:"",acquired);
+        else if (result === null) closePopup();
         else if ((action.label === "EXAMINE" || action.label === "TALK") && typeof result === "string") {
           const ok = document.createElement("button");
           ok.textContent = "OK";
@@ -881,7 +898,7 @@
     const dt = Math.min((now - lastTime) / 1000, .04);
     lastTime = now;
     if(gameState.panel===11&&!activeObject){elapsed+=dt;if(boss.hp>0&&boss.until&&elapsed>=boss.until){boss.until=0;boss.plant=(boss.plant+1+Math.floor(Math.random()*3))%4;}else if(boss.hp>0&&boss.until>elapsed)fleeDog(dt); }else if(!activeObject)elapsed+=dt;
-    if(rewardPending&&elapsed-defeatAt>=.65&&gameState.panel===11){rewardPending=false;gameState.inventory.push("Key");gameState.quest="Unlock the gate";refreshUI();openPopup({name:"Victory!",actions:[{label:"OK",run:()=>null}]});modalCopy.textContent="The magical wiener dog dropped a key!";}
+    if(rewardPending&&elapsed-defeatAt>=.65&&gameState.panel===11){rewardPending=false;gameState.inventory.push("Key");gameState.quest="Unlock the gate";refreshUI();openPopup({name:"Victory!",actions:[{label:"OK",run:()=>null}]});showItemReward("The magical wiener dog dropped a key!",["Key"]);}
     while(clouds.length&&elapsed-clouds[0].start>1.2)clouds.shift();
     updateRest(now);
     if (restStart===null&&!modal.classList.contains("open")) {
