@@ -3,7 +3,7 @@
   const canvas = document.querySelector("#world");
   const ctx = canvas.getContext("2d");
   const keys = new Set();
-  const hero = { x: 355, y: 265, speed: 235 };
+  const hero = { x: 535, y: 315, speed: 235 };
   const heroSize = 120;
   const WORLD_W = 1632, WORLD_H = 960;
   const heroImage = new Image();
@@ -32,7 +32,7 @@
   // Edge positions are shared by both neighboring panels so transitions align.
   const ROAD_WIDTH = 420;
   const edgePosition = {
-    "1-6":.50,"6-11":.24,"11-12":.78,"12-7":.32,
+    "1-6":.55,"6-11":.24,"11-12":.78,"12-7":.32,
     "7-8":.62,"8-13":.48,"13-18":.56,"18-17":.36,
     "17-16":.72,"16-21":.35,"21-22":.72,"22-23":.54,
     "23-24":.52,"24-19":.42,"19-14":.31,"14-9":.34,
@@ -58,7 +58,7 @@
   // is taken from the shared exit definition; no extra connections are created.
   const bends = {
     1:[[.31,.19],[.44,.26],[.59,.40],[.58,.56],[.43,.74],[.24,.88]],
-    6:[[.50,.20],[.42,.43],[.34,.67],[.24,.85]],
+    6:[[.55,.20],[.42,.43],[.34,.67],[.24,.85]],
     7:[[.30,.55],[.52,.37]],
     8:[[.31,.40],[.50,.55]],
     9:[[.28,.25],[.36,.65]],
@@ -157,15 +157,36 @@
     grassPattern = ctx.createPattern(tile, "repeat");
   }
   function currentPanel() { return panels[gameState.panel - 1]; }
+  // Panel 01 final-art obstacles, traced in normalized screenshot coordinates.
+  // Grass and sand are both walkable; the bridge deck is left open.
+  const panelOneObstacles = [[[0,0],[221,0],[205,57],[173,99],[157,152],[169,204],[145,248],[100,263],[92,314],[65,355],[0,389]],[[174,111],[211,75],[255,45],[319,27],[379,45],[436,81],[480,125],[468,164],[446,177],[446,229],[404,239],[338,244],[276,250],[210,251],[190,225]],[[475,0],[702,0],[704,76],[665,121],[638,177],[594,180],[552,151],[506,159],[473,132]],[[801,94],[833,103],[862,151],[888,195],[875,224],[838,238],[802,222],[789,192],[807,156]],[[1098,153],[1150,151],[1181,206],[1214,258],[1198,291],[1155,305],[1111,286],[1090,251]],[[1340,180],[1382,171],[1440,202],[1440,346],[1394,346],[1355,316],[1333,274]],[[1170,0],[1300,0],[1293,60],[1255,100],[1197,98],[1166,60]],[[217,381],[248,335],[278,319],[307,356],[341,413],[332,456],[303,479],[254,477],[219,452]],[[660,373],[693,335],[722,320],[752,357],[777,408],[762,451],[716,466],[674,443]],[[579,449],[610,397],[635,396],[659,439],[676,481],[653,509],[610,512],[580,489]],[[710,154],[754,150],[763,180],[751,193],[716,190]],[[1324,429],[1365,420],[1394,440],[1390,476],[1355,490],[1325,473]],[[0,412],[41,417],[78,470],[110,495],[139,537],[191,545],[245,570],[290,569],[340,588],[395,605],[444,602],[489,614],[542,629],[594,624],[641,639],[688,645],[720,615],[751,572],[771,582],[745,635],[720,697],[690,759],[655,783],[630,847],[0,847]],[[972,604],[1000,604],[1012,634],[1051,650],[1093,644],[1145,655],[1187,673],[1229,671],[1275,680],[1314,689],[1360,678],[1403,658],[1440,650],[1440,847],[917,847],[906,786],[931,744],[950,690]]].map(poly=>poly.map(([x,y])=>[x*WORLD_W/1440,y*WORLD_H/847]));
+  function polygonBlocks(x,y,poly,radius) {
+    let inside=false;
+    for(let i=0,j=poly.length-1;i<poly.length;j=i++) {
+      const [ax,ay]=poly[j], [bx,by]=poly[i];
+      if ((ay>y)!==(by>y) && x<(bx-ax)*(y-ay)/(by-ay)+ax) inside=!inside;
+      const vx=bx-ax,vy=by-ay;
+      const t=Math.max(0,Math.min(1,((x-ax)*vx+(y-ay)*vy)/(vx*vx+vy*vy||1)));
+      if(Math.hypot(x-ax-t*vx,y-ay-t*vy)<radius) return true;
+    }
+    return inside;
+  }
   function isSolid(x,y) {
     const radius = 24;
     if (x < radius || x > WORLD_W-radius || y < radius || y > WORLD_H-radius) return true;
+    if (gameState.panel===1) {
+      // Slightly generous south opening, centered on the actual bottom path.
+      if(y>WORLD_H-55 && (x<750 || x>1050)) return true;
+      return panelOneObstacles.some(poly=>polygonBlocks(x,y,poly,18));
+    }
     if (!onRoad(x,y)) return true;
     return currentPanel().solids.some(s => x+radius>s.x && x-radius<s.x+s.w && y+radius>s.y && y-radius<s.y+s.h);
   }
   function transition(direction, along) {
     const exit = currentPanel().exits[direction];
-    if (!exit || Math.abs(along - (direction === "east" || direction === "west" ? WORLD_H*exit.fraction : WORLD_W*exit.fraction)) > ROAD_WIDTH/2-24) return false;
+    if (!exit) return false;
+    const panelOneLink=gameState.panel===1 || exit.panel===1;
+    if(panelOneLink ? (along<750 || along>1050) : Math.abs(along - (direction === "east" || direction === "west" ? WORLD_H*exit.fraction : WORLD_W*exit.fraction)) > ROAD_WIDTH/2-24) return false;
     const old = gameState.panel, ox=hero.x, oy=hero.y;
     gameState.panel=exit.panel;
     if (direction==="east") {hero.x=32;hero.y=along;}
@@ -354,7 +375,7 @@
     const target = Number(debugSelect.value);
     if (!Number.isInteger(target) || target < 1 || target > 25) return;
     gameState.panel = target;
-    const safe = currentPanel().roads[0]?.[0] || [WORLD_W / 2, WORLD_H / 2];
+    const safe = target===1 ? [535,315] : currentPanel().roads[0]?.[0] || [WORLD_W / 2, WORLD_H / 2];
     hero.x = safe[0] === 0 ? 32 : safe[0] === WORLD_W ? WORLD_W-32 : safe[0];
     hero.y = safe[1] === 0 ? 32 : safe[1] === WORLD_H ? WORLD_H-32 : safe[1];
     keys.clear();
