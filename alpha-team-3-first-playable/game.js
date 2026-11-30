@@ -420,9 +420,28 @@
     const [vx,vy]=vectors[facing],dx=x-hero.x,dy=y-hero.y;
     return dx*vx+dy*vy>=0 && dx*vx+dy*vy<=reach && Math.abs(dx*vy-dy*vx)<=45;
   }
+  const plantOutlines=[[[540,270],[560,240],[580,230],[576,218],[600,208],[590,191],[606,176],[625,188],[627,171],[642,156],[657,171],[656,205],[672,179],[691,183],[697,200],[680,217],[704,228],[735,252],[746,272],[722,277],[735,298],[688,298],[670,314],[625,310],[600,300],[552,299]],[[1108,337],[1130,313],[1150,303],[1149,289],[1174,280],[1164,263],[1178,249],[1194,259],[1200,242],[1215,228],[1230,242],[1228,277],[1240,252],[1257,250],[1268,267],[1252,286],[1278,299],[1300,318],[1320,342],[1300,349],[1310,368],[1260,369],[1240,385],[1190,380],[1160,365],[1125,365]],[[1335,464],[1354,445],[1372,432],[1375,415],[1376,400],[1390,395],[1405,408],[1406,392],[1418,380],[1430,392],[1430,417],[1440,398],[1455,400],[1462,415],[1450,430],[1475,446],[1498,474],[1480,480],[1488,496],[1445,495],[1420,508],[1380,500],[1350,492]],[[510,635],[532,610],[550,598],[553,580],[569,575],[568,558],[582,545],[597,556],[603,540],[617,526],[632,540],[631,575],[644,550],[659,550],[669,565],[650,584],[680,598],[700,620],[716,640],[697,647],[705,666],[660,670],[635,681],[590,677],[560,666],[530,667]]];
+  function plantHit(i){
+    const [vx,vy]=vectors[facing];
+    const poly=plantOutlines[i].map(([x,y])=>[(x-hero.x)*vx+(y-hero.y)*vy,(x-hero.x)*vy-(y-hero.y)*vx]);
+    // Clip the full plant silhouette against the directional sword hit area.
+    let points=poly;
+    for(const [axis,limit,sign] of [[0,0,1],[0,165,-1],[1,-45,1],[1,45,-1]]){
+      const next=[];
+      for(let j=0;j<points.length;j++){
+        const a=points[j],b=points[(j+1)%points.length],da=(a[axis]-limit)*sign,db=(b[axis]-limit)*sign;
+        if(da>=0)next.push(a);
+        if((da>=0)!==(db>=0)){const t=da/(da-db);next.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t]);}
+      }
+      points=next;
+    }
+    return points.length>0;
+  }
+  const controlsText=document.querySelector(".controls span");
+  if(controlsText)controlsText.textContent="Move: WASD / Arrow Keys | Attack: Right-click / Spacebar";
   function dogPosition(){return [boss.x,boss.y];}
   function fleeDog(dt){
-    const dx=boss.x-hero.x,dy=boss.y-hero.y,a=Math.atan2(dy,dx),step=hero.speed*.82*dt;
+    const dx=boss.x-hero.x,dy=boss.y-hero.y,a=Math.atan2(dy,dx),step=hero.speed*.656*dt;
     for(const offset of [0,.45,-.45,.9,-.9,1.4,-1.4,2,-2,Math.PI]){
       const x=boss.x+Math.cos(a+offset)*step,y=boss.y+Math.sin(a+offset)*step;
       if(x<65||x>WORLD_W-65||y<65||y>WORLD_H-65||isSolid(x,y))continue;
@@ -441,7 +460,7 @@
     }
     for(let i=0;i<plants.length;i++){
       const [x,y]=plants[i];
-      if(!inSwing(x,y,165))continue;
+      if(!plantHit(i))continue;
       clouds.push({x,y:y-55,start:elapsed});playCombatSound("pollen");
       if(!visible&&i===boss.plant&&boss.hp>0){boss.x=x+55;boss.y=y;boss.until=elapsed+3;playCombatSound("reveal");}
     }
