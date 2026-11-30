@@ -15,6 +15,9 @@
   const panelSixArt=new Image();
   panelSixArt.src=new URL("art/team3_panel_06.webp",document.currentScript.src).href;
   panelSixArt.addEventListener("load",draw);
+  const panelElevenArt=new Image();
+  panelElevenArt.src=new URL("art/team3_panel_11.webp",document.currentScript.src).href;
+  panelElevenArt.addEventListener("load",draw);
   const questText = document.querySelector("#quest-text");
   const itemsText = document.querySelector("#items");
   const modal = document.querySelector("#modal");
@@ -194,6 +197,11 @@
       if(polygonBlocks(x,y,panelSixPath,12))return false;
       return panelSixObstacles.some(poly=>polygonBlocks(x,y,poly,18));
     }
+    if(gameState.panel===11){
+      const clear=[[125,0],[400,0],[400,300],[480,390],[800,430],[1200,470],[1632,540],[1632,835],[1200,770],[800,750],[480,720],[250,650],[130,510],[110,330]];
+      if(polygonBlocks(x,y,clear,8))return false;
+      return !polygonBlocks(x,y,[[420,190],[560,140],[760,195],[930,205],[1130,205],[1330,250],[1490,390],[1510,530],[900,540],[420,420]],0);
+    }
     if (!onRoad(x,y)) return true;
     return currentPanel().solids.some(s => x+radius>s.x && x-radius<s.x+s.w && y+radius>s.y && y-radius<s.y+s.h);
   }
@@ -329,6 +337,8 @@
       ctx.drawImage(panelOneArt,0,0,WORLD_W,WORLD_H);
     } else if(gameState.panel===6 && panelSixArt.complete && panelSixArt.naturalWidth){
       ctx.drawImage(panelSixArt,0,0,WORLD_W,WORLD_H);
+    } else if(gameState.panel===11 && panelElevenArt.complete && panelElevenArt.naturalWidth){
+      ctx.drawImage(panelElevenArt,0,0,WORLD_W,WORLD_H);
     } else {
     // A sandy, walkable corridor. The grass outside the road is impassable.
     ctx.lineCap="round";ctx.lineJoin="round";
@@ -381,12 +391,14 @@
     }
     if (heroImage.complete && heroImage.naturalWidth) {
       const w = heroSize * heroImage.naturalWidth / heroImage.naturalHeight;
-      ctx.drawImage(heroImage, hero.x - w / 2, hero.y - heroSize / 2, w, heroSize);
+      const attack=elapsed<swingUntil?Math.sin(Math.PI*(1-(swingUntil-elapsed)/.32)):0;
+      const [ax,ay]=vectors[attackFacing];
+      ctx.save();ctx.translate(hero.x+ax*attack*15,hero.y+ay*attack*15);ctx.rotate(ax*attack*.13);ctx.drawImage(heroImage,-w/2,-heroSize/2,w,heroSize);ctx.restore();
     }
     drawSwing();
   }
-  let facing="south",swingUntil=0,lastSwing=-Infinity,elapsed=0;
-  const plants=[[400,320],[1030,280],[1190,620],[510,680]];
+  let attackFacing="south",facing="south",swingUntil=0,lastSwing=-Infinity,elapsed=0;
+  const plants=[[642,270],[1215,335],[1418,465],[617,635]];
   const boss={hp:100,plant:0,until:0};
   const clouds=[];
   const vectors={north:[0,-1],south:[0,1],west:[-1,0],east:[1,0]};
@@ -411,7 +423,7 @@
   function dogPosition(){const [x,y]=plants[boss.plant];return [x+55,y];}
   function swingSword(){
     if(activeObject||elapsed-lastSwing<.35)return;
-    lastSwing=elapsed;swingUntil=elapsed+.32;
+    lastSwing=elapsed;swingUntil=elapsed+.32;attackFacing=facing;playCombatSound("swing");
     if(gameState.panel!==11||boss.hp<=0)return;
     const visible=boss.until>elapsed;
     if(visible&&inSwing(...dogPosition(),115)){
@@ -420,33 +432,41 @@
     }
     for(let i=0;i<plants.length;i++){
       const [x,y]=plants[i];
-      if(!inSwing(x,y,110))continue;
-      clouds.push({x,y,start:elapsed});
-      if(!visible&&i===boss.plant&&boss.hp>0)boss.until=elapsed+3;
+      if(!inSwing(x,y,165))continue;
+      clouds.push({x,y:y-55,start:elapsed});playCombatSound("pollen");
+      if(!visible&&i===boss.plant&&boss.hp>0){boss.until=elapsed+3;playCombatSound("reveal");}
     }
+  }
+  let combatAudio;
+  function playCombatSound(kind){
+    try{
+      const Audio=window.AudioContext||window.webkitAudioContext;if(!Audio)return;
+      combatAudio ||= new Audio();const a=combatAudio;if(a.state==="suspended")a.resume().catch(()=>{});
+      const t=a.currentTime,d=kind==="pollen"?.48:kind==="swing"?.19:.3;
+      const b=a.createBuffer(1,Math.ceil(a.sampleRate*d),a.sampleRate),data=b.getChannelData(0);
+      for(let i=0;i<data.length;i++)data[i]=(Math.random()*2-1)*Math.sin(Math.PI*i/data.length)**2;
+      const n=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain();n.buffer=b;f.type="bandpass";f.frequency.setValueAtTime(kind==="swing"?2200:1000,t);f.frequency.exponentialRampToValueAtTime(350,t+d);g.gain.value=.19;n.connect(f).connect(g).connect(a.destination);n.start();
+      if(kind!=="swing"){for(let i=0;i<3;i++){const o=a.createOscillator(),v=a.createGain(),st=t+i*.055;o.type="sine";o.frequency.value=(kind==="reveal"?660:440)*[1,1.25,1.5][i];v.gain.setValueAtTime(.001,st);v.gain.exponentialRampToValueAtTime(.055,st+.025);v.gain.exponentialRampToValueAtTime(.001,st+.2);o.connect(v).connect(a.destination);o.start(st);o.stop(st+.21);}}
+    }catch(e){}
   }
   function drawSwing(){
     if(elapsed>=swingUntil)return;
-    const progress=1-(swingUntil-elapsed)/.32;
-    const [vx,vy]=vectors[facing];
-    ctx.save();ctx.translate(hero.x,hero.y-12);
-    ctx.rotate(Math.atan2(vy,vx)+Math.PI/2-1.35+progress*2.7);
-    ctx.translate(0,-13);drawCombatSword(ctx,38,false);
-    ctx.strokeStyle="rgba(205,242,255,.65)";ctx.lineWidth=3;
-    ctx.beginPath();ctx.arc(0,12,48,-Math.PI*.78,-Math.PI*.2);ctx.stroke();ctx.restore();
+    const p=1-(swingUntil-elapsed)/.32,[vx,vy]=vectors[attackFacing],a=Math.atan2(vy,vx),tip=a-1.4+p*2.8;
+    ctx.save();ctx.translate(hero.x,hero.y);ctx.globalAlpha=Math.sin(Math.PI*p);
+    for(const [width,color,r] of [[18,"rgba(100,210,255,.35)",78],[7,"#e1faff",78],[2,"#ffffff",85]]){
+      ctx.strokeStyle=color;ctx.lineWidth=width;ctx.beginPath();ctx.arc(0,0,r,tip-.95,tip+.1);ctx.stroke();
+    }ctx.restore();
   }
   function drawBoss(){
     if(gameState.panel!==11)return;
-    for(const [x,y] of plants){
-      ctx.save();ctx.translate(x,y);ctx.strokeStyle="#387e39";ctx.lineWidth=8;
-      ctx.beginPath();ctx.moveTo(0,20);ctx.lineTo(0,-25);ctx.stroke();
-      ctx.fillStyle="#66a84b";ctx.beginPath();ctx.ellipse(-14,3,19,8,.5,0,Math.PI*2);ctx.ellipse(14,-5,19,8,-.5,0,Math.PI*2);ctx.fill();
-      for(let i=0;i<6;i++){ctx.fillStyle="#ffd34e";ctx.beginPath();ctx.arc(Math.cos(i*Math.PI/3)*13,-28+Math.sin(i*Math.PI/3)*13,11,0,Math.PI*2);ctx.fill();}
-      ctx.fillStyle="#a96a26";ctx.beginPath();ctx.arc(0,-28,9,0,Math.PI*2);ctx.fill();ctx.restore();
+    for(const c of clouds){
+      const age=elapsed-c.start,p=Math.min(1,age/1.2);
+      ctx.save();ctx.globalAlpha=(1-p)*.65;
+      const glow=ctx.createRadialGradient(c.x,c.y,4,c.x,c.y,35+p*125);glow.addColorStop(0,"#fff4a0");glow.addColorStop(.4,"#efc34b88");glow.addColorStop(1,"#efc34b00");ctx.fillStyle=glow;ctx.fillRect(c.x-165,c.y-165,330,330);
+      for(let i=0;i<65;i++){const a=i*2.399,d=12+p*(50+i%11*10);ctx.fillStyle=i%3?"#ffdc62":"#fffbd4";ctx.beginPath();ctx.arc(c.x+Math.cos(a)*d,c.y+Math.sin(a)*d-p*35,2+i%5,0,Math.PI*2);ctx.fill();}ctx.restore();
     }
-    for(const c of clouds){const age=elapsed-c.start;ctx.save();ctx.globalAlpha=Math.max(0,1-age/1.2);ctx.fillStyle="#ffd85b";for(let i=0;i<34;i++){const a=i*2.4;const d=12+age*(35+i%7*8);ctx.beginPath();ctx.arc(c.x+Math.cos(a)*d,c.y-15+Math.sin(a)*d,3+i%4,0,Math.PI*2);ctx.fill();}ctx.restore();}
     if(boss.hp>0&&boss.until<=elapsed)return;
-    const [x,y]=dogPosition();ctx.save();ctx.translate(x,y);
+    const [x,y]=dogPosition();ctx.save();ctx.translate(x,y);if(boss.hp){ctx.globalAlpha=Math.min(1,(3-(boss.until-elapsed))/.18,(boss.until-elapsed)/.15);ctx.shadowColor="#ffe68a";ctx.shadowBlur=18*Math.max(0,1-(3-(boss.until-elapsed))/.5);}
     if(!boss.hp)ctx.rotate(-.2);
     ctx.fillStyle="#a65d32";ctx.strokeStyle="#633c27";ctx.lineWidth=3;
     ctx.beginPath();ctx.ellipse(0,0,43,19,0,0,Math.PI*2);ctx.fill();ctx.stroke();
@@ -506,7 +526,7 @@
     const target = Number(debugSelect.value);
     if (!Number.isInteger(target) || target < 1 || target > 25) return;
     gameState.panel = target;
-    const safe = target===1 ? [535,315] : target===6 ? [820,100] : target===11 ? [400,220] : currentPanel().roads[0]?.[0] || [WORLD_W / 2, WORLD_H / 2];
+    const safe = target===1 ? [535,315] : target===6 ? [820,100] : target===11 ? [245,100] : currentPanel().roads[0]?.[0] || [WORLD_W / 2, WORLD_H / 2];
     hero.x = safe[0] === 0 ? 32 : safe[0] === WORLD_W ? WORLD_W-32 : safe[0];
     hero.y = safe[1] === 0 ? 32 : safe[1] === WORLD_H ? WORLD_H-32 : safe[1];
     keys.clear();
