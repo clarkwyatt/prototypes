@@ -17,9 +17,10 @@
  const backgrounds={};
  for(const p of route){
    const img=new Image();
-   img.src="art/team2_panel_"+String(p).padStart(2,"0")+".webp";
+   img.src="art/team2_panel_"+String(p).padStart(2,"0")+(p===7?"_locked":"")+".webp";
    backgrounds[p]=img;
  }
+ const unlocked7=new Image();unlocked7.src="art/team2_panel_07_unlocked.webp";
  canvas.setAttribute("aria-label","Team Candy Bar adventure");
  const state={inventory:[],quest:"",world:{},encounters:{}};
  const objects=[];
@@ -79,7 +80,34 @@
  scenery21("Giant Cupcake","A cupcake with colorful sprinkles and a cherry on top.",polygon([[1418,633],[1432,609],[1461,592],[1475,583],[1477,569],[1491,563],[1507,565],[1521,581],[1524,593],[1552,606],[1576,628],[1588,650],[1585,672],[1571,690],[1560,731],[1540,749],[1485,750],[1455,732],[1443,692],[1423,674]]),oval(1505,716,73,40),1505,744);
  scenery21("Chocolate Rock","A giant chocolate rock drizzled with icing.",polygon([[1292,744],[1307,710],[1334,687],[1373,671],[1414,670],[1453,686],[1481,713],[1496,754],[1494,789],[1472,817],[1421,836],[1367,831],[1321,812],[1294,782]]),oval(1396,778,99,56),1396,816);
  footprints[21].push(oval(65,280,75,48),oval(415,132,44,30),oval(1155,183,72,44),oval(1417,123,42,31),oval(1570,224,38,27),oval(627,711,16,23),oval(680,751,16,22),oval(1475,914,17,22),polygon([[0,0],[625,0],[625,65],[0,65]]),polygon([[950,0],[1632,0],[1632,65],[950,65]]),polygon([[0,0],[35,0],[35,960],[0,960]]),polygon([[1597,0],[1632,0],[1632,260],[1597,260]]),polygon([[1597,500],[1632,500],[1632,960],[1597,960]]));
- function blocked(x,y){const shapes=footprints[panel]||[];return shapes.some(p=>ctx.isPointInPath(p,x,y)||ctx.isPointInPath(p,x-17,y)||ctx.isPointInPath(p,x+17,y)||ctx.isPointInPath(p,x,y+15)||ctx.isPointInPath(p,x,y-15));}
+
+ // Candy wall corridor: separate scenery outlines and solid footprints.
+ function corridor(p,top,bottom,wall){
+   footprints[p]=[polygon(wall),polygon([[0,0],[top[0],0],[top[0],45],[0,45]]),polygon([[top[1],0],[1632,0],[1632,45],[top[1],45]]),polygon([[0,0],[35,0],[35,960],[0,960]]),polygon([[0,925],[bottom[0],925],[bottom[0],960],[0,960]]),polygon([[bottom[1],925],[1632,925],[1632,960],[bottom[1],960]])];
+   objects.push({panel:p,name:"Candy Rock Wall",description:"A towering wall of colorful rock candy.",shape:polygon(wall),x:wall[3][0]-35,y:wall[3][1],range:180});
+ }
+ function candy(p,name,description,pts,ground,x,y){
+   objects.push({panel:p,name,description,shape:polygon(pts),x,y,range:145});footprints[p].push(ground);
+ }
+ corridor(17,[750,1030],[440,1015],[[1330,0],[1280,200],[1250,380],[1250,520],[1290,720],[1280,840],[1200,910],[1360,960],[1632,960],[1632,0]]);
+ candy(17,"Chocolate Waterfall","Melted chocolate cascades into a pool.",[[30,480],[40,360],[120,325],[130,240],[180,190],[260,180],[320,220],[390,230],[440,280],[445,410],[505,475],[505,530],[420,570],[230,575],[90,550]],polygon([[30,480],[40,360],[120,325],[130,240],[180,190],[260,180],[320,220],[390,230],[440,280],[445,410],[505,475],[505,530],[420,570],[230,575],[90,550]]),465,530);
+ candy(17,"Giant Cupcake","A cupcake topped with a cherry.",[[390,140],[420,100],[455,88],[455,65],[480,60],[501,88],[530,105],[555,145],[540,200],[520,230],[430,230],[400,190]],oval(477,195,73,35),477,225);
+ candy(17,"Chocolate Heart","A heart-shaped chocolate decorated with pink icing.",[[205,745],[220,710],[260,693],[300,710],[340,693],[380,710],[405,750],[390,790],[310,850],[250,812],[215,780]],oval(305,782,92,62),305,825);
+ footprints[17].push(oval(80,280,80,50),oval(385,120,40,30),oval(610,102,45,30),oval(1200,130,45,35),oval(680,180,45,28),oval(110,610,100,75),oval(200,685,90,70),oval(350,670,65,45),oval(70,902,65,45),oval(1250,807,18,25));
+ corridor(12,[740,1030],[590,1090],[[1180,0],[1180,200],[1210,320],[1110,500],[1150,590],[1300,700],[1220,850],[1270,960],[1632,960],[1632,0]]);
+ candy(12,"Peppermint Table","A peppermint table surrounded by little candy stools.",[[423,220],[435,203],[480,200],[486,154],[510,132],[570,126],[615,140],[633,163],[632,195],[650,193],[680,197],[692,220],[687,250],[630,254],[610,235],[570,255],[510,251],[503,275],[445,274],[423,255]],polygon([[425,226],[505,217],[520,188],[609,188],[630,216],[690,218],[690,250],[630,255],[610,242],[550,257],[505,250],[500,275],[425,275]]),555,260);
+ candy(12,"Chocolate Stump","A chocolate stump topped with icing and a candy swirl.",[[40,450],[55,405],[110,385],[145,380],[145,355],[170,333],[205,330],[240,350],[255,385],[290,400],[305,435],[310,480],[295,550],[255,590],[120,596],[55,560]],oval(173,522,132,73),173,580);
+ candy(12,"Giant Cupcake","A giant cupcake with a cherry on top.",[[88,730],[110,690],[145,655],[170,646],[170,620],[190,608],[215,616],[230,650],[260,667],[288,701],[306,740],[292,780],[275,840],[240,865],[150,865],[120,830],[100,780]],oval(200,805,98,62),200,850);
+ footprints[12].push(oval(115,295,85,46),oval(447,150,50,35),oval(630,135,40,28),oval(295,365,17,24),oval(350,373,15,22),oval(465,395,34,23),oval(355,540,69,52),oval(270,590,70,45),oval(60,605,58,50),oval(420,795,35,30),oval(485,825,25,22),oval(330,826,65,49),oval(275,878,65,45),oval(1215,665,93,80));
+ corridor(7,[650,1050],[445,905],[[1300,0],[1240,200],[1240,350],[1170,510],[1200,610],[1280,740],[1270,850],[1300,960],[1632,960],[1632,0]]);
+ candy(7,"Chocolate Roll","A chocolate roll topped with cream and a cherry.",[[240,275],[250,225],[290,200],[350,183],[355,155],[385,142],[390,125],[410,122],[433,140],[450,163],[495,177],[530,210],[544,260],[530,305],[490,330],[400,350],[300,357],[260,335]],oval(390,290,145,60),390,340);
+ candy(7,"Chocolate Squares","A stack of giant chocolate squares.",[[980,620],[1010,585],[1020,570],[1100,540],[1180,575],[1200,615],[1195,640],[1225,660],[1230,700],[1200,740],[1100,745],[1060,710],[990,700]],polygon([[980,625],[1020,600],[1100,575],[1195,610],[1195,640],[1230,670],[1225,710],[1195,745],[1100,745],[1060,710],[990,700]]),1100,720);
+ candy(7,"Chocolate Heart","A giant chocolate heart drizzled with icing.",[[1080,790],[1100,765],[1140,750],[1180,770],[1210,750],[1250,755],[1270,790],[1270,830],[1240,865],[1190,900],[1130,870],[1090,830]],oval(1175,830,95,58),1175,875);
+ candy(7,"Candy Mushroom","A mushroom with icing and sprinkles.",[[120,790],[135,755],[175,720],[220,705],[270,710],[310,735],[340,770],[350,800],[325,825],[280,840],[280,890],[300,915],[270,935],[205,935],[185,910],[200,840],[145,830]],oval(240,900,50,32),240,915);
+ footprints[7].push(oval(65,280,75,48),oval(320,130,40,30),oval(540,320,50,40),oval(600,295,45,35),oval(220,380,45,50),oval(280,400,50,40),oval(125,730,18,25),oval(210,710,16,20),oval(340,905,28,25),oval(960,690,45,38),oval(1010,755,50,40));
+ const vines=polygon([[540,0],[1140,0],[1120,65],[1080,110],[1080,150],[1035,170],[990,135],[930,130],[870,115],[800,130],[740,140],[680,170],[640,185],[610,150],[580,100]]);
+ objects.push({panel:7,name:"Licorice Vines",description:"Thick licorice vines block the path.",shape:vines,x:835,y:155,range:230,visible:s=>!s.world.vinesEaten,actions:[{label:"EAT",primary:true,run:s=>{s.world.vinesEaten=true;}}]});
+ function blocked(x,y){const shapes=[...(footprints[panel]||[]),...(panel===7&&!state.world.vinesEaten?[vines]:[])];return shapes.some(p=>ctx.isPointInPath(p,x,y)||ctx.isPointInPath(p,x-17,y)||ctx.isPointInPath(p,x+17,y)||ctx.isPointInPath(p,x,y+15)||ctx.isPointInPath(p,x,y-15));}
 
  const stage=document.createElement("main");
  stage.style.cssText="position:relative;overflow:hidden;flex:none";
@@ -315,7 +343,7 @@
 
  function drawHero(){if(!catAssetsReady||!selectedCat)return;ctx.save();ctx.translate(hero.x,hero.y);drawPixelCat();ctx.restore();}
  function draw(){
-   const img=backgrounds[panel];
+   const img=panel===7&&state.world.vinesEaten?unlocked7:backgrounds[panel];
    if(img.complete&&img.naturalWidth)ctx.drawImage(img,0,0,width,height);
    else{
      ctx.drawImage(grass(panel),0,0);
@@ -343,8 +371,8 @@
    let x=hero.x+dx,y=hero.y+dy;
    const dir=x<radius?"left":x>width-radius?"right":y<radius?"top":y>height-radius?"bottom":null;
    if(dir){
-     const aligned=(dir==="left"||dir==="right")?(panel===21&&dir==="right"?y>=310&&y<=450:Math.abs(y-480)<=half-radius):(panel===1&&dir==="bottom"?x>=610&&x<=930:panel===6&&dir==="top"?x>=665&&x<=980:panel===6&&dir==="bottom"?x>=665&&x<=960:panel===11&&dir==="top"?x>=680&&x<=955:panel===11&&dir==="bottom"?x>=640&&x<=950:panel===16&&dir==="top"?x>=680&&x<=945:panel===16&&dir==="bottom"?x>=620&&x<=900:panel===21&&dir==="top"?x>=670&&x<=885:Math.abs(x-816)<=half-radius);
-     if(aligned&&links[panel][dir]){
+     const aligned=(dir==="left"||dir==="right")?(panel===21&&dir==="right"?y>=310&&y<=450:Math.abs(y-480)<=half-radius):(panel===1&&dir==="bottom"?x>=610&&x<=930:panel===6&&dir==="top"?x>=665&&x<=980:panel===6&&dir==="bottom"?x>=665&&x<=960:panel===11&&dir==="top"?x>=680&&x<=955:panel===11&&dir==="bottom"?x>=640&&x<=950:panel===16&&dir==="top"?x>=680&&x<=945:panel===16&&dir==="bottom"?x>=620&&x<=900:panel===21&&dir==="top"?x>=670&&x<=885:panel===17? (dir==="top"?x>=795&&x<=970:x>=490&&x<=960):panel===12?(dir==="top"?x>=790&&x<=980:x>=640&&x<=1040):panel===7?(dir==="top"?x>=700&&x<=990:x>=500&&x<=850):Math.abs(x-816)<=half-radius);
+     if(aligned&&links[panel][dir]&&!(panel===7&&dir==="top"&&!state.world.vinesEaten)){
        panel=links[panel][dir];
        hero.x=dir==="left"?width-radius-48:dir==="right"?radius+48:x;
        hero.y=dir==="top"?height-radius-48:dir==="bottom"?radius+48:y;
@@ -355,6 +383,9 @@
        if(panel===21&&dir==="bottom")hero.x=Math.max(690,Math.min(880,hero.x));
        if(panel===21&&dir==="left")hero.y=Math.max(315,Math.min(445,hero.y));
        if(panel===22&&dir==="right")hero.y=Math.max(380,Math.min(580,hero.y));
+       if(panel===17)hero.x=Math.max(dir==="top"?520:800,Math.min(dir==="top"?950:970,hero.x));
+       if(panel===12)hero.x=Math.max(dir==="top"?650:800,Math.min(dir==="top"?1030:980,hero.x));
+       if(panel===7)hero.x=Math.max(dir==="top"?510:710,Math.min(dir==="top"?840:980,hero.x));
        // Kidnapping will be triggered by the actual encounter, not by entering panel 06.
        return;
      }
@@ -380,7 +411,7 @@
  window.addEventListener("keyup",e=>keys.delete(e.key.length===1?e.key.toLowerCase():e.key));
  window.addEventListener("blur",()=>{keys.clear();});
  // Development-only console navigation, including the kidnapping panel.
- window.team2Debug={go(p){if(!links[p])return false;closePopup();kidnapAt=0;panel=p;hero.x=816;hero.y=480;draw();return true;},kidnap(){if(panel!==6)return false;kidnapAt=performance.now()+900;return true;},get panel(){return panel;},links,state,objects,refreshUI};
+ window.team2Debug={go(p){if(!links[p])return false;closePopup();kidnapAt=0;panel=p;hero.x=p===7?600:816;hero.y=480;draw();return true;},kidnap(){if(panel!==6)return false;kidnapAt=performance.now()+900;return true;},get panel(){return panel;},links,state,objects,refreshUI};
 
  const debug=document.createElement("div");
  debug.id="debug-nav";debug.style.cssText="position:absolute;right:12px;bottom:12px;z-index:12;font:700 12px system-ui,sans-serif;color:#385342";
