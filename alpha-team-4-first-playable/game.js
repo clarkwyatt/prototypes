@@ -433,6 +433,17 @@ const goblins=[
 ];
 // Reusable, fully drawn sword with blade, crossguard, grip and pommel.
 // Tip points toward local negative Y; rotate the whole weapon to swing.
+const campGateOutline=new Path2D('M -52 -95 L 53 -65 L 53 95 L -52 45 Z');
+panels[20].objects.push({
+ id:'campGate',name:'Goblin Camp Gate',x:975,y:260,outline:campGateOutline,reach:55,
+ isVisible:()=>!flags.has('campGateOpen'),solid:true,
+ description:'The heavy wooden gate is locked.',
+ draw(){},
+ actions:[{label:'USE GOBLIN CAMP KEY',primary:true,available:()=>inventory.has('Goblin Camp Key'),run:()=>{
+  flags.add('campGateOpen');removeItem('Goblin Camp Key');
+  setQuest('Explore Beyond the Goblin Camp');closePopup();
+ }}]
+});
 function drawCombatSword(c,length=53,enemy=false){
  c.save();
  c.fillStyle=enemy?'#6c4330':'#9a6d2d';
@@ -540,6 +551,12 @@ function swingSword(){
   g.hp=Math.max(0,g.hp-10);
   g.x=clamp(g.x+v[0]*25,35,W-35);
   g.y=clamp(g.y+v[1]*25,65,H-35);
+ }
+ if(goblins.every(g=>g.hp<=0)&&!flags.has('campKeyAwarded')){
+  flags.add('campKeyAwarded');addItem('Goblin Camp Key');setQuest('Unlock the Goblin Camp Gate');
+  activeObject={id:'campKeyReward'};titleEl.textContent='Goblins Defeated!';
+  copyEl.textContent='The last goblin drops a key to the camp gate.';
+  appendItemReward('Goblin Camp Key');showDialogueCard();
  }
 }
 function knockout(){
@@ -909,8 +926,10 @@ const panelSixteenArt=new Image();
 panelSixteenArt.src='./art/team4_panel_16.webp';
 const panelSeventeenArt=new Image();
 panelSeventeenArt.src='./art/team4_panel_17.webp';
-const panelTwentyOneArt=new Image();
-panelTwentyOneArt.src='./art/team4_panel_21.webp';
+const panelTwentyOneLockedArt=new Image(),panelTwentyOneUnlockedArt=new Image();
+panelTwentyOneLockedArt.src='./art/team4_panel_21_locked.webp';
+panelTwentyOneUnlockedArt.src='./art/team4_panel_21_unlocked.webp';
+const campGateArt=()=>flags.has('campGateOpen')?panelTwentyOneUnlockedArt:panelTwentyOneLockedArt;
 const panelEighteenArt=new Image();
 panelEighteenArt.src='./art/team4_panel_18.webp';
 const panelThirteenArt=new Image();
@@ -945,8 +964,8 @@ function draw(){
   ctx.drawImage(panelSixteenArt,0,0,W,H);
  }else if(panel===17&&panelSeventeenArt.complete&&panelSeventeenArt.naturalWidth>0){
   ctx.drawImage(panelSeventeenArt,0,0,W,H);
- }else if(panel===21&&panelTwentyOneArt.complete&&panelTwentyOneArt.naturalWidth>0){
-  ctx.drawImage(panelTwentyOneArt,0,0,W,H);
+ }else if(panel===21&&campGateArt().complete&&campGateArt().naturalWidth>0){
+  ctx.drawImage(campGateArt(),0,0,W,H);
  }else if(panel===18&&panelEighteenArt.complete&&panelEighteenArt.naturalWidth>0){
   ctx.drawImage(panelEighteenArt,0,0,W,H);
  }else if(panel===14&&panelFourteenArt.complete&&panelFourteenArt.naturalWidth>0){
@@ -1065,9 +1084,11 @@ function forestFoliageBlocked(x,y){
  // approach it from the open side. Preserve the full interaction radius.
  const armor=armorPieces.find(p=>p.panel===panel);
  if(armor&&Math.hypot(x-armor.x,y-armor.y)<112)return false;
+ // Clear the painted eastern gate approach only after unlocking it.
+ if(panel===21&&flags.has('campGateOpen')&&x>850&&y>265&&y<365)return false;
  // Keep all intended screen transitions free of foliage collision.
  if(x<95&&passage('west',y))return false;
- if(x>W-95&&passage('east',y))return false;
+ if(x>W-95&&passage('east',y)&&!(panel===21&&!flags.has('campGateOpen')))return false;
  if(y<95&&passage('north',x))return false;
  if(y>H-95&&passage('south',x))return false;
  // Panel 16's painted southbound trail curves across the lower screen.
@@ -1086,7 +1107,7 @@ function forestFoliageBlocked(x,y){
  if((x<corner||x>W-corner)&&(y<corner||y>H-corner))return true;
  // Each side is solid except where a painted trail actually exits.
  if(x<70&&!passage('west',y))return true;
- if(x>W-70&&!passage('east',y))return true;
+ if(x>W-70&&(!passage('east',y)||(panel===21&&!flags.has('campGateOpen'))))return true;
  if(y<80&&!passage('north',x))return true;
  if(y>H-80&&!passage('south',x))return true;
  // Detailed interior tree-line masks for the forest junction and sword glade.
@@ -1129,6 +1150,7 @@ function tryExit(side,axis){
  if(!exit||Math.abs(axis-exit.at)>exit.halfWidth||!exit.canExit())return false;
  // The village gate is a clickable doorway, not an edge-of-screen exit.
  if(panel===2&&side==='east')return false;
+ if(panel===21&&side==='east'&&!flags.has('campGateOpen'))return false;
  if(panel===8&&side==='south'&&!flags.has('southBramblesCleared'))return false;
  if(panel===13&&side==='north'&&!flags.has('southBramblesCleared'))return false;
  if(panel===14&&side==='west'&&!flags.has('westBramblesCleared'))return false;
