@@ -8,7 +8,7 @@
  for(const p of route) links[p]={};
  for(let i=0;i<route.length-1;i++){
    const a=route[i],b=route[i+1],d=b-a;
-   if(a===6) continue;
+
    const dir=({1:"right","-1":"left",5:"bottom","-5":"top"})[d];
    const opp={right:"left",left:"right",top:"bottom",bottom:"top"}[dir];
    links[a][dir]=b;links[b][opp]=a;
@@ -311,7 +311,7 @@
    let x=hero.x+dx,y=hero.y+dy;
    const dir=x<radius?"left":x>width-radius?"right":y<radius?"top":y>height-radius?"bottom":null;
    if(dir){
-     const aligned=(dir==="left"||dir==="right")?Math.abs(y-480)<=half-radius:(panel===1&&dir==="bottom"?x>=610&&x<=930:panel===6&&dir==="top"?x>=665&&x<=980:Math.abs(x-816)<=half-radius);
+     const aligned=(dir==="left"||dir==="right")?Math.abs(y-480)<=half-radius:(panel===1&&dir==="bottom"?x>=610&&x<=930:panel===6&&dir==="top"?x>=665&&x<=980:panel===6&&dir==="bottom"?x>=625&&x<=985:Math.abs(x-816)<=half-radius);
      if(aligned&&links[panel][dir]){
        panel=links[panel][dir];
        hero.x=dir==="left"?width-radius-48:dir==="right"?radius+48:x;
