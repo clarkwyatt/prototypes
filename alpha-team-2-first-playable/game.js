@@ -68,6 +68,17 @@
  scenery16("Giant Cupcake","A giant cupcake topped with frosting and a cherry.",polygon([[1338,730],[1352,701],[1366,679],[1383,665],[1402,651],[1420,646],[1422,624],[1438,610],[1459,612],[1474,628],[1471,649],[1494,665],[1509,688],[1522,708],[1536,741],[1532,770],[1512,802],[1495,839],[1454,851],[1393,844],[1361,813],[1346,778]]),oval(1437,805,83,48),1437,835);
  scenery16("Macarons","Giant colorful macarons sit in the grass.",polygon([[10,754],[30,728],[83,707],[120,706],[119,681],[139,654],[185,638],[236,641],[269,658],[283,686],[279,723],[259,748],[219,759],[180,758],[174,786],[146,812],[174,794],[209,778],[262,775],[301,790],[325,816],[327,853],[305,884],[270,902],[214,910],[172,899],[147,879],[145,840],[116,832],[63,835],[26,818],[12,794]]),polygon([[12,765],[60,736],[123,730],[130,699],[181,680],[250,684],[278,710],[260,746],[180,760],[172,795],[151,812],[190,794],[264,790],[318,818],[324,865],[292,895],[218,910],[169,893],[146,861],[144,832],[67,835],[17,808]]),235,895);
  footprints[16].push(oval(57,274,68,47),oval(403,131,37,31),oval(1280,189,65,37),oval(1585,210,46,39),oval(1595,921,43,36),oval(335,772,74,63),oval(418,827,65,52),oval(1253,818,93,67),oval(1551,711,19,28),polygon([[0,0],[630,0],[630,65],[0,65]]),polygon([[1010,0],[1632,0],[1632,65],[1010,65]]),polygon([[0,0],[35,0],[35,960],[0,960]]),polygon([[1597,0],[1632,0],[1632,960],[1597,960]]),polygon([[0,925],[570,925],[570,960],[0,960]]),polygon([[980,925],[1632,925],[1632,960],[980,960]]));
+ footprints[21]=[];
+ function scenery21(name,description,shape,ground,x,y,range=145){
+   objects.push({panel:21,name,description,shape,x,y,range});footprints[21].push(ground);
+ }
+ scenery21("Chocolate Roll","A chocolate roll topped with icing and strawberries.",polygon([[205,207],[213,180],[242,161],[281,151],[290,125],[314,113],[340,115],[365,133],[390,146],[436,148],[470,164],[485,190],[489,221],[471,244],[410,263],[320,276],[268,280],[230,265],[209,240]]),oval(347,236,140,43),347,270);
+ const river=polygon([[0,437],[35,447],[75,437],[139,445],[160,431],[213,434],[260,456],[282,498],[321,496],[371,501],[414,522],[445,568],[450,615],[492,625],[545,620],[579,641],[604,700],[655,729],[710,757],[773,766],[836,779],[895,794],[951,816],[1024,824],[1090,824],[1160,835],[1230,847],[1290,866],[1350,888],[1410,897],[1460,918],[1500,960],[0,960]]);
+ scenery21("Chocolate River","Melted chocolate tumbles over rocks into a winding river.",river,river,450,600,170);
+ scenery21("Candy Mushrooms","Colorful mushrooms grow beneath the candy trees.",polygon([[1195,211],[1206,192],[1229,183],[1221,161],[1230,136],[1260,110],[1294,98],[1323,97],[1353,112],[1380,139],[1389,157],[1381,174],[1352,179],[1381,179],[1405,188],[1421,206],[1416,219],[1392,222],[1383,242],[1362,245],[1352,222],[1338,249],[1311,258],[1282,252],[1272,230],[1258,225],[1251,257],[1224,260],[1217,224]]),polygon([[1215,220],[1255,214],[1278,199],[1339,199],[1350,222],[1398,218],[1393,245],[1341,254],[1280,257],[1221,260]]),1305,255);
+ scenery21("Giant Cupcake","A cupcake with colorful sprinkles and a cherry on top.",polygon([[1418,633],[1432,609],[1461,592],[1475,583],[1477,569],[1491,563],[1507,565],[1521,581],[1524,593],[1552,606],[1576,628],[1588,650],[1585,672],[1571,690],[1560,731],[1540,749],[1485,750],[1455,732],[1443,692],[1423,674]]),oval(1505,716,73,40),1505,744);
+ scenery21("Chocolate Rock","A giant chocolate rock drizzled with icing.",polygon([[1292,744],[1307,710],[1334,687],[1373,671],[1414,670],[1453,686],[1481,713],[1496,754],[1494,789],[1472,817],[1421,836],[1367,831],[1321,812],[1294,782]]),oval(1396,778,99,56),1396,816);
+ footprints[21].push(oval(65,280,75,48),oval(415,132,44,30),oval(1155,183,72,44),oval(1417,123,42,31),oval(1570,224,38,27),oval(627,711,16,23),oval(680,751,16,22),oval(1475,914,17,22),polygon([[0,0],[625,0],[625,65],[0,65]]),polygon([[950,0],[1632,0],[1632,65],[950,65]]),polygon([[0,0],[35,0],[35,960],[0,960]]),polygon([[1597,0],[1632,0],[1632,260],[1597,260]]),polygon([[1597,500],[1632,500],[1632,960],[1597,960]]));
  function blocked(x,y){const shapes=footprints[panel]||[];return shapes.some(p=>ctx.isPointInPath(p,x,y)||ctx.isPointInPath(p,x-17,y)||ctx.isPointInPath(p,x+17,y)||ctx.isPointInPath(p,x,y+15)||ctx.isPointInPath(p,x,y-15));}
 
  const stage=document.createElement("main");
@@ -332,7 +343,7 @@
    let x=hero.x+dx,y=hero.y+dy;
    const dir=x<radius?"left":x>width-radius?"right":y<radius?"top":y>height-radius?"bottom":null;
    if(dir){
-     const aligned=(dir==="left"||dir==="right")?Math.abs(y-480)<=half-radius:(panel===1&&dir==="bottom"?x>=610&&x<=930:panel===6&&dir==="top"?x>=665&&x<=980:panel===6&&dir==="bottom"?x>=665&&x<=960:panel===11&&dir==="top"?x>=680&&x<=955:panel===11&&dir==="bottom"?x>=640&&x<=950:panel===16&&dir==="top"?x>=680&&x<=945:panel===16&&dir==="bottom"?x>=620&&x<=925:Math.abs(x-816)<=half-radius);
+     const aligned=(dir==="left"||dir==="right")?(panel===21&&dir==="right"?y>=310&&y<=450:Math.abs(y-480)<=half-radius):(panel===1&&dir==="bottom"?x>=610&&x<=930:panel===6&&dir==="top"?x>=665&&x<=980:panel===6&&dir==="bottom"?x>=665&&x<=960:panel===11&&dir==="top"?x>=680&&x<=955:panel===11&&dir==="bottom"?x>=640&&x<=950:panel===16&&dir==="top"?x>=680&&x<=945:panel===16&&dir==="bottom"?x>=620&&x<=900:panel===21&&dir==="top"?x>=670&&x<=885:Math.abs(x-816)<=half-radius);
      if(aligned&&links[panel][dir]){
        panel=links[panel][dir];
        hero.x=dir==="left"?width-radius-48:dir==="right"?radius+48:x;
@@ -341,6 +352,9 @@
        if(panel===6&&dir==="bottom")hero.x=Math.max(665,Math.min(930,hero.x));
        if(panel===11)hero.x=Math.max(680,Math.min(955,hero.x));
        if(panel===16)hero.x=Math.max(dir==="bottom"?700:630,Math.min(dir==="bottom"?945:925,hero.x));
+       if(panel===21&&dir==="bottom")hero.x=Math.max(690,Math.min(880,hero.x));
+       if(panel===21&&dir==="left")hero.y=Math.max(315,Math.min(445,hero.y));
+       if(panel===22&&dir==="right")hero.y=Math.max(380,Math.min(580,hero.y));
        // Kidnapping will be triggered by the actual encounter, not by entering panel 06.
        return;
      }
