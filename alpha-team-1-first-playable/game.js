@@ -55,11 +55,11 @@
   let hasPotion=false, forceFieldRemoved=false;
   let hasGateKey=false; // Temporary pickup at the cat\'s home
   let villageGateOpen=false;
-  let hasDogHouseKey=false, rescueStarted=false;
+  let hasDogHouseKey=false, rescueStarted=false, mazeGateOpen=false;
   const rescuedKittens=[false,false,false];
   const questEl=document.querySelector("#quest"),itemsEl=document.querySelector("#items");
   function updateHud(){
-    questEl.textContent=rescueStarted?(rescuedKittens.every(Boolean)?"• Unlock the northern maze gate":"• Rescue the kittens ("+rescuedKittens.filter(Boolean).length+"/3)"):hasKey&&!doorOpen?"• Unlock the old wooden door":doorOpen?"• Explore beyond the door":"• Explore the Village";
+    questEl.textContent=rescueStarted?(rescuedKittens.every(Boolean)?(mazeGateOpen?"• Explore beyond the maze":"• Unlock the northern maze gate"):"• Rescue the kittens ("+rescuedKittens.filter(Boolean).length+"/3)"):hasKey&&!doorOpen?"• Unlock the old wooden door":doorOpen?"• Explore beyond the door":"• Explore the Village";
     itemsEl.textContent=[hasRod?"Fishing Rod":"",fish?"Fish":"",hasKey?"Silver Key":"",hasPotion?"Magic Potion":"",hasGateKey?"Gate Key":"",hasDogHouseKey?"Dog House Key":""].filter(Boolean).join(" · ")||"Empty";
   }
   const modal=document.createElement("section");
@@ -130,6 +130,7 @@
     p.hidden=true;p.textContent=description;actions.replaceChildren();
     const look=button("EXAMINE",()=>{p.hidden=false;actions.replaceChildren(button("OK",closeInteraction));});
     const options=[look];
+    if(panel===18&&target.title==='Northern Gate'&&!mazeGateOpen&&hasDogHouseKey&&rescuedKittens.every(Boolean))options.push(button('USE DOG HOUSE KEY',()=>{mazeGateOpen=true;playGateUnlockSfx();updateHud();p.textContent='The northern gate is unlocked!';p.hidden=false;actions.replaceChildren(button('OK',closeInteraction));}));
     if(panel===22&&target.title==="Dog House"&&!hasDogHouseKey){
       options.push(button("GET KEY",()=>{
         hasDogHouseKey=true;rescueStarted=true;updateHud();
@@ -436,6 +437,7 @@
     return false;
   }
   function villageTargets(){
+    if(panel===18)return [{type:'VILLAGE_ART',title:'Northern Gate',description:mazeGateOpen?'The gate is open.':'The gate is locked. The Dog House Key will open it.',x:.5,y:.065,w:.145,h:.13,id:180}];
     const art=panel===11?panel11Hotspots:panel===16?panel16Hotspots:panel===21?panel21Hotspots:panel===12?panel12Hotspots:panel===17?panel17Hotspots:panel===19?panel19Hotspots:panel===24?panel24Hotspots:panel===23?panel23Hotspots:panel===22?panel22Hotspots:(villageHotspots[panel]||[]);
     // Keep the wooden gate interactive after unlocking so it can be clicked to enter Panel 17.
     if(panel===6&&villageGateOpen)return art.filter(entry=>entry[0]!=="Village Gate").map(([title,description,x,y,w,h],i)=>({type:"VILLAGE_ART",title,description,x,y,w,h,id:i}));
@@ -637,6 +639,12 @@
     }
     return false;
   }
+  function traceMazeGate(t){
+    if(t.title!=='Northern Gate')return false;
+    const shapes=mazeGateOpen?[[[.414,0],[.465,0],[.468,.105],[.433,.15],[.414,.12]],[[.532,0],[.585,0],[.585,.12],[.567,.15],[.532,.105]]]:[[[.429,.13],[.429,.012],[.451,.012],[.451,.036],[.474,.006],[.5,0],[.526,.006],[.549,.036],[.549,.012],[.57,.012],[.57,.13]]];
+    for(const pts of shapes){pts.forEach(([x,y],i)=>i?ctx.lineTo(x*width,y*height):ctx.moveTo(x*width,y*height));ctx.closePath();}
+    return true;
+  }
   function highlight(){
     nearby=nearestTarget();
     if(!nearby)return;
@@ -653,7 +661,7 @@
       const left=(t.x-t.w/2)*width-pad;
       const top=(t.y-t.h/2)*height-pad;
       const w=t.w*width+pad*2,h=t.h*height+pad*2;
-      if(!(panel===1&&tracePanel1Outline(t))&&!(panel===12&&tracePanel12Outline(t))&&!(panel===17&&tracePanel17Outline(t))&&!(panel===19&&tracePanel19Outline(t))&&!(panel===24&&tracePanel24Outline(t))&&!(panel===23&&tracePanel23Outline(t))&&!(panel===22&&tracePanel22Outline(t)))traceSceneryOutline(t);
+      if(!(panel===18&&traceMazeGate(t))&&!(panel===1&&tracePanel1Outline(t))&&!(panel===12&&tracePanel12Outline(t))&&!(panel===17&&tracePanel17Outline(t))&&!(panel===19&&tracePanel19Outline(t))&&!(panel===24&&tracePanel24Outline(t))&&!(panel===23&&tracePanel23Outline(t))&&!(panel===22&&tracePanel22Outline(t)))traceSceneryOutline(t);
     }else if(t.type==="H"||t.type==="HOME"){
       const w=unit*(t.type==="HOME"?.29:.255),h=unit*(t.type==="HOME"?.23:.205);
       // Trace the cottage's actual roof and walls, not a circle.
@@ -711,6 +719,8 @@
     if(panel===18){
       const bounds=canvas.getBoundingClientRect();
       const x=(e.clientX-bounds.left)/bounds.width,y=(e.clientY-bounds.top)/bounds.height;
+      const gate=nearestTarget();
+      if(gate&&gate.title==='Northern Gate'&&clickedTarget(gate,x*width,y*height)){interact(gate);return;}
       if(!carrying){
         const unit=Math.min(width,height);
         // Click a previously placed piece to recover it before a dog eats it.
@@ -786,7 +796,6 @@
     [[.743,.205],[.743,1]],
     [[.038,.135],[.145,.135]],[[.145,.135],[.145,.255]],
     [[.205,.775],[.205,1]],[[.205,.775],[.268,.775]],
-    [[.443,.135],[.51,.135]],
     [[.557,.775],[.557,1]],[[.557,.775],[.625,.775]],
     [[.844,.135],[.925,.135]],[[.925,.135],[.925,.255]]
   ];
@@ -1201,9 +1210,11 @@
   const panelArt = new Map();
   for(const id of illustratedPanels){
     const img=new Image();
-    img.src="art/team1_panel_"+String(id).padStart(2,"0")+([6,11,16].includes(id)?"_locked":"")+".webp";
+    img.src="art/team1_panel_"+String(id).padStart(2,"0")+([6,11,16,18].includes(id)?"_locked":"")+".webp";
     panelArt.set(id,img);
   }
+  const panel18Unlocked=new Image();
+  panel18Unlocked.src='art/team1_panel_18_unlocked.webp';
   const panel6Unlocked=new Image();
   panel6Unlocked.src="art/team1_panel_06_unlocked.webp";
   let gateVfxStart=0;
@@ -1250,7 +1261,7 @@
   }
   function drawIllustratedPanel(){
     const fallback=panelArt.get(panel);
-    const img=panel===16&&doorOpen&&panel16Unlocked.complete&&panel16Unlocked.naturalWidth?panel16Unlocked:
+    const img=panel===18&&mazeGateOpen&&panel18Unlocked.complete&&panel18Unlocked.naturalWidth?panel18Unlocked:panel===16&&doorOpen&&panel16Unlocked.complete&&panel16Unlocked.naturalWidth?panel16Unlocked:
       panel===6&&villageGateOpen&&panel6Unlocked.complete&&panel6Unlocked.naturalWidth?panel6Unlocked:
       panel===11&&forceFieldRemoved&&panel11Unlocked.complete&&panel11Unlocked.naturalWidth?panel11Unlocked:fallback;
     if(!img||!img.complete||!img.naturalWidth)return false;
@@ -1705,7 +1716,10 @@
         if(Math.hypot(px-(ax+t*vx),py-(ay+t*vy))<thickness)return true;
       }
       // Dense tree border on the top and bottom, away from the open maze.
-      if(y<.055||y>.95)return true;
+      if(y>.95)return true;
+      if(y<.055&&(!mazeGateOpen||x<.468||x>.532))return true;
+      if(!mazeGateOpen&&y<.135&&x>.425&&x<.575)return true;
+      if(mazeGateOpen&&y<.15&&((x>.405&&x<.468)||(x>.532&&x<.59)))return true;
       return false;
     }
     if(panel===22){
@@ -2048,6 +2062,7 @@
     ]
   },
   "13": {
+    "bottom":[18,0.5],
     "right": [
       14,
       0.52
@@ -2103,6 +2118,7 @@
     
   },
   "18": {
+    "top":[13,0.5],
     "left": [
       17,
       0.5
@@ -2157,7 +2173,7 @@
         ? Math.max(.045,Math.min(.085,48/height))
         : Math.max(.045,Math.min(.085,48/width));
       // Story gates cannot be bypassed through screen transitions.
-      if(exit && !((panel===2||panel===7)&&direction==="right") && !(panel===7&&direction==="bottom") && !(panel===6&&direction==="bottom"&&!villageGateOpen) && !(panel===11&&direction==="right"&&!forceFieldRemoved) && !(panel===16&&direction==="right"&&!doorOpen) &&
+      if(exit && !((panel===18&&direction==='top'||panel===13&&direction==='bottom')&&!mazeGateOpen) && !((panel===2||panel===7)&&direction==="right") && !(panel===7&&direction==="bottom") && !(panel===6&&direction==="bottom"&&!villageGateOpen) && !(panel===11&&direction==="right"&&!forceFieldRemoved) && !(panel===16&&direction==="right"&&!doorOpen) &&
           ((panel===11&&direction==="right"||panel===12&&direction==="left") ? Math.abs(coordinate-exit[1])<=tolerance : ((panel===19||exit[0]===19||panel===24||exit[0]===24||panel===23||exit[0]===23)?Math.abs(coordinate-exit[1])<=tolerance:(villageLink || Math.abs(coordinate-exit[1])<=tolerance))) &&
           panels.has(exit[0])){
         if(panel===22&&!rescuedKittens.every(Boolean)){
@@ -2173,7 +2189,7 @@
         panel=exit[0];
         // Place arrivals on clear ground, not inside the new panel's
         // houses, trees, perimeter fence, or other solid scenery.
-        const preferred=panel===23?.52:previousPanel===23&&panel===22?.51:panel===24&&previousPanel===19?.505:panel===24&&previousPanel===23?.57:previousPanel===24&&panel===23?.52:panel===19&&previousPanel===18?.42:panel===19&&previousPanel===24?.50:previousPanel===19&&panel===18?.50:(villageLink ? coordinate : exit[1]);
+        const preferred=(panel===18&&previousPanel===13||panel===13&&previousPanel===18)?.5:panel===23?.52:previousPanel===23&&panel===22?.51:panel===24&&previousPanel===19?.505:panel===24&&previousPanel===23?.57:previousPanel===24&&panel===23?.52:panel===19&&previousPanel===18?.42:panel===19&&previousPanel===24?.50:previousPanel===19&&panel===18?.50:(villageLink ? coordinate : exit[1]);
         const offsets=[0,.035,-.035,.07,-.07,.11,-.11,.16,-.16,.22,-.22,.30,-.30];
         const depths=[.065,.09,.12,.16,.21,.28,.36];
         let landing=null;
