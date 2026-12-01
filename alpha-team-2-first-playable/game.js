@@ -17,12 +17,30 @@
  const backgrounds={};
  for(const p of route){
    const img=new Image();
-   img.src="assets/backgrounds/team2_panel_"+String(p).padStart(2,"0")+".webp";
+   img.src="art/team2_panel_"+String(p).padStart(2,"0")+".webp";
    backgrounds[p]=img;
  }
  canvas.setAttribute("aria-label","Team Candy Bar adventure");
  const state={inventory:[],quest:"",world:{},encounters:{}};
  const objects=[];
+ // Panel 01: artwork-traced outlines and separate ground footprints.
+ const polygon=pts=>{const p=new Path2D();p.moveTo(...pts[0]);for(const v of pts.slice(1))p.lineTo(...v);p.closePath();return p;};
+ const oval=(x,y,rx,ry)=>{const p=new Path2D();p.ellipse(x,y,rx,ry,0,0,Math.PI*2);return p;};
+ const footprints={1:[]};
+ function scenery(name,description,shape,ground,x,y){
+   objects.push({panel:1,name,description,shape,x,y,range:145});
+   footprints[1].push(ground);
+ }
+ scenery("Candy House","A cozy house made of gingerbread and candy.",polygon([[620,145],[700,75],[815,0],[877,45],[880,0],[961,0],[974,92],[1009,151],[995,181],[985,267],[964,300],[870,305],[778,310],[646,297],[636,180]]),polygon([[635,170],[987,170],[987,288],[871,304],[775,304],[641,291]]),816,300);
+ scenery("Chocolate Fountain","Warm chocolate flows over the fountain.",polygon([[310,146],[375,146],[379,184],[399,196],[402,243],[425,260],[427,296],[461,313],[474,347],[466,409],[436,434],[342,446],[248,430],[213,408],[212,337],[236,311],[269,299],[268,259],[288,244],[289,203],[310,187]]),oval(344,384,130,58),344,410);
+ scenery("Cookie Bench","A bench made from cookies and candy canes.",polygon([[105,481],[127,449],[168,441],[214,437],[241,453],[253,477],[282,481],[300,506],[302,551],[277,562],[263,540],[184,590],[162,591],[151,564],[107,567]]),polygon([[108,495],[240,477],[296,511],[298,552],[185,590],[110,567]]),204,555);
+ scenery("Chocolate Bunny","A chocolate bunny statue wearing a pink bow.",polygon([[1264,249],[1292,210],[1311,176],[1334,168],[1346,184],[1375,179],[1398,190],[1393,216],[1360,252],[1387,279],[1413,349],[1421,374],[1441,392],[1435,424],[1395,447],[1305,451],[1240,430],[1226,407],[1244,380],[1263,365],[1273,300]]),oval(1335,409,105,43),1335,425);
+ scenery("Candy Lantern","A glowing lantern hangs from a candy cane.",polygon([[1063,437],[1087,420],[1096,389],[1121,363],[1154,354],[1183,366],[1202,393],[1201,455],[1184,590],[1212,607],[1208,622],[1148,626],[1071,608],[1070,578],[1101,547],[1147,541],[1168,408],[1155,385],[1128,386],[1114,418],[1155,439],[1149,478],[1124,505],[1090,503],[1070,480]]),oval(1144,586,74,37),1144,587);
+ scenery("Cupcake","A giant cupcake covered in pink frosting.",polygon([[243,620],[260,590],[285,582],[307,565],[330,586],[363,591],[385,620],[391,646],[374,674],[362,704],[286,711],[261,687],[251,659]]),oval(317,670,70,42),317,680);
+ scenery("Candy Tree","Colorful candy grows on this tree.",polygon([[1102,165],[1118,126],[1156,106],[1198,104],[1240,129],[1259,164],[1251,207],[1211,232],[1195,261],[1205,283],[1171,294],[1146,284],[1158,239],[1120,222]]),oval(1180,270,36,25),1180,275);
+ footprints[1].push(oval(1380,662,112,57),oval(115,389,70,39),oval(1204,810,75,46),oval(1351,868,88,62),oval(302,875,65,52),polygon([[0,0],[1632,0],[1632,105],[0,105]]),polygon([[0,0],[60,0],[60,960],[0,960]]),polygon([[1570,0],[1632,0],[1632,960],[1570,960]]),polygon([[0,879],[570,879],[570,960],[0,960]]),polygon([[968,879],[1632,879],[1632,960],[968,960]]));
+ function blocked(x,y){const shapes=footprints[panel]||[];return shapes.some(p=>ctx.isPointInPath(p,x,y)||ctx.isPointInPath(p,x-17,y)||ctx.isPointInPath(p,x+17,y)||ctx.isPointInPath(p,x,y+15)||ctx.isPointInPath(p,x,y-15));}
+
  const stage=document.createElement("main");
  stage.style.cssText="position:relative;overflow:hidden;flex:none";
  canvas.before(stage);stage.append(canvas);
@@ -50,7 +68,7 @@
  function refreshUI(){el("t2objective").textContent=state.quest;el("t2items").textContent=state.inventory.join(", ")||"Empty";}
  function closePopup(){overlay.hidden=true;keys.clear();}
  el("t2close").onclick=closePopup;overlay.addEventListener("pointerdown",e=>{if(e.target===overlay)closePopup();});
- function nearby(o){return o.panel===panel&&(!o.visible||o.visible(state))&&Math.hypot(hero.x-o.x,hero.y-o.y)<=(o.range||100);}
+ function nearby(o){return o.panel===panel&&(!o.visible||o.visible(state))&&(Math.hypot(hero.x-o.x,hero.y-o.y)<=(o.range||100));}
  function outline(o){return typeof o.shape==="function"?o.shape(state):o.shape;}
  function highlights(){for(const o of objects){if(!nearby(o))continue;const shape=outline(o);if(!shape)continue;ctx.save();ctx.strokeStyle="rgba(79,255,96,"+(.7+.25*Math.sin(performance.now()/180))+")";ctx.lineWidth=4;ctx.shadowColor="#45ef62";ctx.shadowBlur=12;ctx.stroke(shape);ctx.restore();}}
  function openPopup(o){
@@ -285,17 +303,19 @@
    let x=hero.x+dx,y=hero.y+dy;
    const dir=x<radius?"left":x>width-radius?"right":y<radius?"top":y>height-radius?"bottom":null;
    if(dir){
-     const aligned=(dir==="left"||dir==="right")?Math.abs(y-480)<=half-radius:Math.abs(x-816)<=half-radius;
+     const aligned=(dir==="left"||dir==="right")?Math.abs(y-480)<=half-radius:(panel===1&&dir==="bottom"?x>=610&&x<=930:Math.abs(x-816)<=half-radius);
      if(aligned&&links[panel][dir]){
        panel=links[panel][dir];
        hero.x=dir==="left"?width-radius-48:dir==="right"?radius+48:x;
        hero.y=dir==="top"?height-radius-48:dir==="bottom"?radius+48:y;
+       if(panel===1&&dir==="top")hero.x=Math.max(610,Math.min(930,hero.x));
        // Kidnapping will be triggered by the actual encounter, not by entering panel 06.
        return;
      }
    }
-   hero.x=Math.max(radius,Math.min(width-radius,x));
-   hero.y=Math.max(radius,Math.min(height-radius,y));
+   x=Math.max(radius,Math.min(width-radius,x));y=Math.max(radius,Math.min(height-radius,y));
+   if(!blocked(x,hero.y))hero.x=x;
+   if(!blocked(hero.x,y))hero.y=y;
  }
  function update(now){
    const dt=Math.min((now-lastTime)/1000,.04);lastTime=now;
