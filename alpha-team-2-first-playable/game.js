@@ -95,83 +95,167 @@
    if(dir==="left")ctx.fillRect(0,330,35,300);
    if(dir==="right")ctx.fillRect(1597,330,35,300);
  }
-  function drawHero() {
-    // An alien pilot inside a glass-domed flying saucer.
-    ctx.save();
-    ctx.translate(hero.x, hero.y);
-    ctx.lineCap = "round";
-    ctx.lineJoin = "round";
-
-    // Hovering shadow.
-    ctx.fillStyle = "rgba(0,0,0,.18)";
-    ctx.beginPath();
-    ctx.ellipse(0, 22, 23, 6, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Glass cockpit.
-    ctx.fillStyle = "#b9eff5";
-    ctx.strokeStyle = "#417b97";
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.ellipse(0, -10, 21, 23, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-
-    // Alien shoulders and head.
-    ctx.fillStyle = "#70d94a";
-    ctx.beginPath();
-    ctx.ellipse(0, -3, 12, 10, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.beginPath();
-    ctx.ellipse(0, -18, 12, 13, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Big dark eyes and a small smile.
-    ctx.fillStyle = "#172634";
-    ctx.beginPath();
-    ctx.ellipse(-5, -20, 3.5, 5, -.35, 0, Math.PI * 2);
-    ctx.ellipse(5, -20, 3.5, 5, .35, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = "#285a24";
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.arc(0, -13, 3, .2, Math.PI - .2);
-    ctx.stroke();
-
-    // Cockpit shine.
-    ctx.strokeStyle = "rgba(255,255,255,.8)";
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.moveTo(-15, -19);
-    ctx.quadraticCurveTo(-16, -26, -10, -28);
-    ctx.stroke();
-
-    // Silver saucer and its raised rim.
-    ctx.fillStyle = "#72899e";
-    ctx.strokeStyle = "#34495e";
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.ellipse(0, 7, 24, 11, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = "#cbd9e5";
-    ctx.beginPath();
-    ctx.ellipse(0, 1, 30, 10, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-
-    // Saucer lights.
-    ctx.fillStyle = "#ffe36b";
-    for (const x of [-19, 0, 19]) {
-      ctx.beginPath();
-      ctx.ellipse(x, x === 0 ? 7 : 4, 3, 2, 0, 0, Math.PI * 2);
-      ctx.fill();
+ let facing="down",walking=false,walkTime=0;
+  const catKinds = [
+    ["tuxedo","Tuxedo"],["gray_tabby","Gray Tabby"],
+    ["calico","Calico"],["black","Black"]
+  ];
+  const catFrames = {};
+  const catBounds = {};
+  let selectedCat = null, catAssetsReady = false;
+  const catScreen = document.createElement("section");
+  catScreen.id = "choose-cat";
+  catScreen.style.cssText = "position:absolute;inset:0;z-index:100;display:grid;place-items:center;background:linear-gradient(155deg,#1a4438,#32644a);padding:20px;overflow:auto";
+  catScreen.innerHTML = '<div style="width:min(690px,100%);padding:12px;border:3px solid #e9d9aa;border-radius:24px;background:#fff9e8;box-shadow:0 20px 60px #102e2566;text-align:center"><h1 style="margin:0 0 20px;color:#286348;font-size:clamp(26px,4vw,38px)">Choose Your Cat</h1><div id="cat-choices" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px"></div><p id="cat-loading" role="status" style="min-height:24px;font-weight:800;color:#53705c">Loading cats…</p><button id="cat-play" type="button" disabled style="background:#2b9257;color:white;border:0;border-radius:14px;padding:14px 34px;font:900 18px Nunito,system-ui,sans-serif;cursor:pointer;opacity:.5">LET\'S PLAY!</button></div>';
+  stage.appendChild(catScreen);
+  const catChoices = catScreen.querySelector("#cat-choices");
+  const catPlay = catScreen.querySelector("#cat-play");
+  const catStatus = catScreen.querySelector("#cat-loading");
+  const catCards = new Map();
+  function chooseCat(id) {
+    selectedCat = id;
+    for (const [key,card] of catCards) {
+      const active = key === id;
+      card.style.borderColor = active ? "#2b9257" : "#e7d7ad";
+      card.style.background = active ? "#d8f3df" : "#fffdf6";
+      card.setAttribute("aria-pressed",String(active));
     }
-
+    catPlay.disabled = !catAssetsReady;
+    catPlay.style.opacity = catAssetsReady ? "1" : ".5";
+  }
+  for (const [id,name] of catKinds) {
+    const card = document.createElement("button");
+    card.type = "button";
+    card.style.cssText = "display:flex;flex-direction:column;align-items:center;gap:5px;min-width:0;padding:10px;border:3px solid #e7d7ad;border-radius:16px;background:#fffdf6;color:#254a37;font:900 16px Nunito,system-ui,sans-serif;cursor:pointer";
+    const portrait = document.createElement("img");
+    portrait.alt = ""; portrait.width = 64; portrait.height = 64;
+    portrait.style.cssText = "width:64px;height:64px;object-fit:contain;image-rendering:pixelated";
+    card.append(portrait,document.createTextNode(name));
+    card.addEventListener("click",()=>chooseCat(id));
+    catChoices.appendChild(card); catCards.set(id,card);
+  }
+  catPlay.addEventListener("click",()=>{
+    if (!catAssetsReady || !selectedCat) return;
+    try { localStorage.setItem("alpha-team2-cat",selectedCat); } catch (_) {}
+    catScreen.remove(); keys.clear();
+  });
+  async function loadCatSprites() {
+    const response = await fetch("assets/cats/team1_cat_sprites_v1.zip");
+    if (!response.ok) throw Error("Sprite archive HTTP "+response.status);
+    const data = new Uint8Array(await response.arrayBuffer());
+    const view = new DataView(data.buffer);
+    const decoder = new TextDecoder();
+    const files = new Map();
+    // Read the ZIP central directory, which supplies the authoritative sizes/offsets.
+    for(let p=0;p+46<=data.length;p++){
+      if(view.getUint32(p,true)!==0x02014b50)continue;
+      const method=view.getUint16(p+10,true), compressed=view.getUint32(p+20,true);
+      const nameLen=view.getUint16(p+28,true),extra=view.getUint16(p+30,true),comment=view.getUint16(p+32,true);
+      const name=decoder.decode(data.subarray(p+46,p+46+nameLen));
+      const local=view.getUint32(p+42,true);
+      if(view.getUint32(local,true)!==0x04034b50)throw Error("Invalid ZIP entry");
+      const start=local+30+view.getUint16(local+26,true)+view.getUint16(local+28,true);
+      files.set(name,{start,compressed,method});
+      p+=45+nameLen+extra+comment;
+    }
+    const expected=catKinds.length*4*4;
+    if([...files.keys()].filter(n=>/_(up|down|left|right)_[0-3]\.png$/.test(n)).length!==expected)throw Error("Expected 64 directional cat frames");
+    async function unpack(name){
+      const f=files.get(name);
+      if(!f)throw Error("Missing sprite: "+name);
+      const bytes=data.slice(f.start,f.start+f.compressed);
+      let raw;
+      if(f.method===0)raw=bytes;
+      else if(f.method===8){
+        const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+        raw=new Uint8Array(await new Response(stream).arrayBuffer());
+      } else throw Error("Unsupported ZIP compression");
+      if(raw.length<26||raw[0]!==137||raw[1]!==80||raw[2]!==78||raw[3]!==71)throw Error("Invalid PNG "+name);
+      // PNG color type 6 is RGBA, 4 is grayscale+alpha, 3 can use tRNS.
+      if(![3,4,6].includes(raw[25]))throw Error("Sprite missing transparency: "+name);
+      const url=URL.createObjectURL(new Blob([raw],{type:"image/png"}));
+      const img=new Image();
+      try {img.src=url;await img.decode();return img;}
+      finally {URL.revokeObjectURL(url);}
+    }
+    for(const [id] of catKinds){
+      catFrames[id]={};
+      for(const direction of ["up","down","left","right"]){
+        catFrames[id][direction]=await Promise.all([0,1,2,3].map(i=>unpack(id+"_"+direction+"_"+i+".png")));
+      }
+      // Find one consistent visible bounding box for every frame of this cat.
+      // Cropping transparent padding prevents the cat from hovering above its shadow.
+      let minX=Infinity,minY=Infinity,maxX=0,maxY=0;
+      for(const direction of ["up","down","left","right"]){
+        for(const img of catFrames[id][direction]){
+          const scan=document.createElement("canvas");
+          scan.width=img.naturalWidth;scan.height=img.naturalHeight;
+          const scanCtx=scan.getContext("2d",{willReadFrequently:true});
+          scanCtx.drawImage(img,0,0);
+          const pixels=scanCtx.getImageData(0,0,scan.width,scan.height).data;
+          for(let y=0;y<scan.height;y++)for(let x=0;x<scan.width;x++){
+            if(pixels[(y*scan.width+x)*4+3]>16){
+              minX=Math.min(minX,x);minY=Math.min(minY,y);
+              maxX=Math.max(maxX,x+1);maxY=Math.max(maxY,y+1);
+            }
+          }
+        }
+      }
+      catBounds[id]=Number.isFinite(minX)?{x:minX,y:minY,w:maxX-minX,h:maxY-minY}:null;
+      const portrait=catCards.get(id).querySelector("img");
+      const img=await unpack(id+"_portrait.png");
+      const portraitCanvas=document.createElement("canvas");
+      portraitCanvas.width=img.naturalWidth;portraitCanvas.height=img.naturalHeight;
+      portraitCanvas.getContext("2d").drawImage(img,0,0);
+      portrait.src=portraitCanvas.toDataURL("image/png");
+    }
+    catAssetsReady=true;
+    catStatus.textContent="";
+    let saved=null;try{saved=localStorage.getItem("alpha-team2-cat");}catch(_){}
+    // Always show character selection at launch. Remember the last choice
+    // only as the highlighted default, never auto-start the adventure.
+    chooseCat(catKinds.some(([id])=>id===saved) ? saved : "tuxedo");
+  }
+  loadCatSprites().catch(error=>{
+    console.error("Cat sprite loading failed:",error);
+    catStatus.textContent="Unable to load cat sprites. Refresh to try again.";
+  });
+  function drawPixelCat(){
+    const sprites=catFrames[selectedCat];
+    const frames=sprites && sprites[facing];
+    if(!frames)return;
+    // New sprite package supplies four complete directional walking frames.
+    // Keep their shared source-canvas registration stable across frames.
+    // Gentle idle breathing and an occasional small pose change.
+    // Reuse the approved frames without disturbing the grounded feet.
+    const idleSeconds=performance.now()/1000;
+    const idleCycle=idleSeconds%5.5;
+    const frame=walking ? Math.floor(walkTime*9)%4
+      : (idleCycle>4.75&&idleCycle<5.05 ? 1 : 0);
+    const img=frames[frame];
+    const bounds=catBounds[selectedCat];
+    const h=64;
+    const scale=h/(bounds?.h||img.naturalHeight);
+    const w=img.naturalWidth*scale;
+    // Align the bottom of the full frame with the ground point; no frame-by-
+    // frame cropping or simulated hopping that makes paws float.
+    const bottom=(bounds?.y||0)+(bounds?.h||img.naturalHeight);
+    ctx.save();ctx.imageSmoothingEnabled=false;
+    ctx.fillStyle="rgba(35,55,36,.24)";ctx.beginPath();ctx.ellipse(0,22,18,5,0,0,Math.PI*2);ctx.fill();
+    if(!walking){
+      // About one screen pixel of slow breathing; feet stay planted.
+      const breathe=1+Math.sin(idleSeconds*2.2)*.012;
+      const groundedY=22;
+      ctx.translate(0,groundedY);
+      ctx.scale(breathe,breathe);
+      ctx.translate(0,-groundedY);
+    }
+    ctx.drawImage(img,-w/2,22-bottom*scale,w,img.naturalHeight*scale);
     ctx.restore();
   }
 
 
+ function drawHero(){if(!catAssetsReady||!selectedCat)return;ctx.save();ctx.translate(hero.x,hero.y);drawPixelCat();ctx.restore();}
  function draw(){
    const img=backgrounds[panel];
    if(img.complete&&img.naturalWidth)ctx.drawImage(img,0,0,width,height);
@@ -219,7 +303,7 @@
    let dx=Number(keys.has("ArrowRight")||keys.has("d"))-Number(keys.has("ArrowLeft")||keys.has("a"));
    let dy=Number(keys.has("ArrowDown")||keys.has("s"))-Number(keys.has("ArrowUp")||keys.has("w"));
 
-   const len=Math.hypot(dx,dy);if(!overlay.hidden){}else if(kidnapAt){if(now>=kidnapAt){panel=11;hero.x=816;hero.y=480;kidnapAt=0;}}else if(len)move(dx/len*hero.speed*dt,dy/len*hero.speed*dt);
+   const len=Math.hypot(dx,dy);walking=!!len&&overlay.hidden&&!catScreen.isConnected&&!kidnapAt;if(walking){facing=Math.abs(dx)>Math.abs(dy)?(dx>0?"right":"left"):(dy>0?"down":"up");walkTime+=dt;}if(catScreen.isConnected||!overlay.hidden){}else if(kidnapAt){if(now>=kidnapAt){panel=11;hero.x=816;hero.y=480;kidnapAt=0;}}else if(len)move(dx/len*hero.speed*dt,dy/len*hero.speed*dt);
    draw();requestAnimationFrame(update);
  }
 
@@ -227,7 +311,7 @@
 
 
  window.addEventListener("resize",resize);
- window.addEventListener("keydown",e=>{if(!overlay.hidden){if(e.key==="Escape")closePopup();return;}keys.add(e.key.length===1?e.key.toLowerCase():e.key);if(e.key.startsWith("Arrow"))e.preventDefault();});
+ window.addEventListener("keydown",e=>{if(catScreen.isConnected)return;if(!overlay.hidden){if(e.key==="Escape")closePopup();return;}keys.add(e.key.length===1?e.key.toLowerCase():e.key);if(e.key.startsWith("Arrow"))e.preventDefault();});
  window.addEventListener("keyup",e=>keys.delete(e.key.length===1?e.key.toLowerCase():e.key));
  window.addEventListener("blur",()=>{keys.clear();});
  // Development-only console navigation, including the kidnapping panel.
