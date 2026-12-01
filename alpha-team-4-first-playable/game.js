@@ -176,7 +176,7 @@ if(campExit){campExit.at=W/2;campExit.halfWidth=155;}
 const campEntrance=panels[20].exits.north;
 if(campEntrance){campEntrance.at=W/2;campEntrance.halfWidth=155;}
 // Match each end to its painted path, including the offset camp gate.
-for(const [id,side,at,halfWidth] of [[21,'east',315,70],[22,'west',445,60],[22,'east',315,60],[23,'west',315,60]]){
+for(const [id,side,at,halfWidth] of [[21,'east',315,70],[22,'west',445,60],[22,'east',315,60],[23,'west',315,60],[23,'east',340,65],[24,'west',340,65]]){
  const e=panels[id-1].exits[side];if(e){e.at=at;e.halfWidth=halfWidth;}
 }
 const forestSeamX=W*0.595;
@@ -936,6 +936,8 @@ const panelSixteenArt=new Image();
 panelSixteenArt.src='./art/team4_panel_16.webp';
 const panelSeventeenArt=new Image();
 panelSeventeenArt.src='./art/team4_panel_17.webp';
+const panelTwentyThreeArt=new Image();
+panelTwentyThreeArt.src='./art/team4_panel_23.webp';
 const panelTwentyTwoArt=new Image();
 panelTwentyTwoArt.src='./art/team4_panel_22.webp';
 const panelTwentyOneLockedArt=new Image(),panelTwentyOneUnlockedArt=new Image();
@@ -978,6 +980,8 @@ function draw(){
   ctx.drawImage(panelSeventeenArt,0,0,W,H);
  }else if(panel===21&&campGateArt().complete&&campGateArt().naturalWidth>0){
   ctx.drawImage(campGateArt(),0,0,W,H);
+ }else if(panel===23&&panelTwentyThreeArt.complete&&panelTwentyThreeArt.naturalWidth>0){
+  ctx.drawImage(panelTwentyThreeArt,0,0,W,H);
  }else if(panel===22&&panelTwentyTwoArt.complete&&panelTwentyTwoArt.naturalWidth>0){
   ctx.drawImage(panelTwentyTwoArt,0,0,W,H);
  }else if(panel===18&&panelEighteenArt.complete&&panelEighteenArt.naturalWidth>0){
@@ -1047,11 +1051,15 @@ function panelTwoBlocked(x,y){
 // Forest scenery: solid outer foliage, with openings only at approved exits.
 // Keep a walkable approach to every hidden armor search hotspot. This protects
 // the painted forest boundaries without putting invisible walls across trails.
-const forestPanels=new Set([3,8,9,13,14,15,16,17,18,21,22]);
+const forestPanels=new Set([3,8,9,13,14,15,16,17,18,21,22,23]);
 // Painted forest walls extend far inside the screen; a thin 48px border
 // leaves the character walking through trees. These masks follow the major
 // tree/rock masses while keeping the trail openings and armor searches open.
 const forestFoliageShapes={
+ 23:[
+  [[0,0],[1120,0],[1120,290],[1050,330],[980,335],[900,315],[810,305],[735,315],[670,355],[610,395],[550,410],[460,415],[390,400],[330,380],[280,330],[220,300],[130,285],[0,270]],
+  [[0,365],[100,365],[165,380],[215,430],[280,475],[350,495],[450,505],[550,500],[620,480],[690,440],[750,400],[820,390],[900,410],[980,420],[1050,410],[1120,375],[1120,720],[0,720]]
+ ],
  22:[
   [[0,0],[1120,0],[1120,255],[1030,285],[950,290],[850,270],[760,260],[680,285],[625,330],[585,390],[530,400],[430,390],[350,375],[260,390],[180,420],[100,415],[0,400]],
   [[0,490],[100,505],[200,505],[300,470],[375,455],[470,485],[550,485],[620,465],[680,425],[720,365],[770,350],[850,365],[940,385],[1030,385],[1120,365],[1120,720],[0,720]]
@@ -1184,6 +1192,8 @@ function tryExit(side,axis){
  if(fromPanel===22&&panel===21)hero.y=315;
  if(fromPanel===22&&panel===23)hero.y=315;
  if(fromPanel===23&&panel===22)hero.y=315;
+ if(fromPanel===23&&panel===24)hero.y=340;
+ if(fromPanel===24&&panel===23)hero.y=340;
  placeHeroSafely(hero.x,hero.y);
  return true;
 }
