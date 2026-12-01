@@ -13,7 +13,7 @@
    const opp={right:"left",left:"right",top:"bottom",bottom:"top"}[dir];
    links[a][dir]=b;links[b][opp]=a;
  }
- let panel=1,lastTime=performance.now(),touch=null,kidnapAt=0;
+ let panel=1,lastTime=performance.now(),kidnapAt=0;
  const backgrounds={};
  for(const p of route){
    const img=new Image();
@@ -48,13 +48,13 @@
  stage.insertAdjacentHTML("beforeend",`<div id="team2hud"><div id="t2quest" class="t2panel"><span class="t2label">QUEST</span><span id="t2objective"></span></div><div id="t2inventory" class="t2panel"><span class="t2label">INVENTORY</span><span id="t2items">Empty</span></div><div id="t2compass" class="t2panel" role="img" aria-label="Compass, north is up"><b class="n">N</b><b class="s">S</b><b class="e">E</b><b class="w">W</b><i></i></div></div><div id="t2controls" class="t2panel"><span class="t2label">CONTROLS</span>Move: WASD / Arrow Keys</div><div id="t2overlay" hidden><section id="t2popup" class="t2panel" role="dialog" aria-modal="true" aria-labelledby="t2title"><button id="t2close" aria-label="Close">×</button><h2 id="t2title"></h2><div id="t2copy"></div><div id="t2actions"></div></section></div>`);
  const el=id=>document.getElementById(id),overlay=el("t2overlay");
  function refreshUI(){el("t2objective").textContent=state.quest;el("t2items").textContent=state.inventory.join(", ")||"Empty";}
- function closePopup(){overlay.hidden=true;keys.clear();touch=null;}
+ function closePopup(){overlay.hidden=true;keys.clear();}
  el("t2close").onclick=closePopup;overlay.addEventListener("pointerdown",e=>{if(e.target===overlay)closePopup();});
  function nearby(o){return o.panel===panel&&(!o.visible||o.visible(state))&&Math.hypot(hero.x-o.x,hero.y-o.y)<=(o.range||100);}
  function outline(o){return typeof o.shape==="function"?o.shape(state):o.shape;}
  function highlights(){for(const o of objects){if(!nearby(o))continue;const shape=outline(o);if(!shape)continue;ctx.save();ctx.strokeStyle="rgba(79,255,96,"+(.7+.25*Math.sin(performance.now()/180))+")";ctx.lineWidth=4;ctx.shadowColor="#45ef62";ctx.shadowBlur=12;ctx.stroke(shape);ctx.restore();}}
  function openPopup(o){
-   keys.clear();touch=null;overlay.hidden=false;el("t2title").textContent=o.name;el("t2copy").textContent="";const actions=el("t2actions");actions.replaceChildren();
+   keys.clear();overlay.hidden=false;el("t2title").textContent=o.name;el("t2copy").textContent="";const actions=el("t2actions");actions.replaceChildren();
    const available=[];
    if(o.description)available.push({label:"EXAMINE",run:()=>typeof o.description==="function"?o.description(state):o.description});
    if(o.dialogue)available.push({label:"TALK",run:()=>typeof o.dialogue==="function"?o.dialogue(state):o.dialogue});
@@ -218,18 +218,18 @@
    const dt=Math.min((now-lastTime)/1000,.04);lastTime=now;
    let dx=Number(keys.has("ArrowRight")||keys.has("d"))-Number(keys.has("ArrowLeft")||keys.has("a"));
    let dy=Number(keys.has("ArrowDown")||keys.has("s"))-Number(keys.has("ArrowUp")||keys.has("w"));
-   if(touch&&!dx&&!dy){dx=touch.x-hero.x;dy=touch.y-hero.y;if(Math.hypot(dx,dy)<12)dx=dy=0;}
+
    const len=Math.hypot(dx,dy);if(!overlay.hidden){}else if(kidnapAt){if(now>=kidnapAt){panel=11;hero.x=816;hero.y=480;kidnapAt=0;}}else if(len)move(dx/len*hero.speed*dt,dy/len*hero.speed*dt);
    draw();requestAnimationFrame(update);
  }
- function pointer(e){const r=canvas.getBoundingClientRect();touch={x:(e.clientX-r.left)*width/r.width,y:(e.clientY-r.top)*height/r.height};}
- canvas.addEventListener("pointerdown",e=>{if(select(e))return;canvas.setPointerCapture(e.pointerId);pointer(e);});
- canvas.addEventListener("pointermove",e=>{if(touch)pointer(e);});
- for(const ev of ["pointerup","pointercancel","lostpointercapture"])canvas.addEventListener(ev,()=>touch=null);
+
+ canvas.addEventListener("pointerdown",e=>{if(e.button===0)select(e);});
+
+
  window.addEventListener("resize",resize);
  window.addEventListener("keydown",e=>{if(!overlay.hidden){if(e.key==="Escape")closePopup();return;}keys.add(e.key.length===1?e.key.toLowerCase():e.key);if(e.key.startsWith("Arrow"))e.preventDefault();});
  window.addEventListener("keyup",e=>keys.delete(e.key.length===1?e.key.toLowerCase():e.key));
- window.addEventListener("blur",()=>{keys.clear();touch=null;});
+ window.addEventListener("blur",()=>{keys.clear();});
  // Development-only console navigation, including the kidnapping panel.
  window.team2Debug={go(p){if(!links[p])return false;closePopup();kidnapAt=0;panel=p;hero.x=816;hero.y=480;draw();return true;},get panel(){return panel;},links,state,objects,refreshUI};
  resize();requestAnimationFrame(update);
