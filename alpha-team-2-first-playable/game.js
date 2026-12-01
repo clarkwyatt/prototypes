@@ -122,6 +122,14 @@
  candy(24,"Chocolate Stump","A chocolate stump covered in icing and sprinkles.",[[1275,190],[1290,165],[1325,150],[1380,150],[1420,165],[1440,190],[1440,225],[1425,270],[1440,300],[1390,315],[1320,315],[1275,290]],oval(1355,270,78,45),1355,310);
  candy(24,"Chocolate Squares","A stack of giant chocolate squares.",[[1245,725],[1280,695],[1290,660],[1370,625],[1450,660],[1470,705],[1510,730],[1525,765],[1510,805],[1430,835],[1360,805],[1300,785],[1245,765]],polygon([[1245,725],[1290,700],[1300,675],[1370,650],[1450,680],[1470,710],[1510,735],[1525,765],[1510,805],[1430,835],[1360,805],[1300,785],[1245,765]]),1380,810);
  footprints[24].push(oval(1260,298,52,40),oval(1395,310,44,32),oval(1535,280,76,55),oval(1300,120,44,35),oval(1250,790,55,45),oval(1320,850,60,48),oval(1515,680,20,25),oval(1480,680,18,24),oval(525,210,15,22),oval(560,195,15,20),oval(245,845,55,65),oval(345,850,55,60),oval(300,905,50,50),polygon([[0,0],[675,0],[675,40],[0,40]]),polygon([[1045,0],[1632,0],[1632,40],[1045,40]]),polygon([[1597,0],[1632,0],[1632,960],[1597,960]]),polygon([[0,925],[1632,925],[1632,960],[0,960]]));
+
+ footprints[19]=[];
+ candy(19,"Candy Rock Wall","A towering wall of colorful rock candy.",[[0,0],[230,0],[310,130],[315,300],[230,400],[280,520],[160,600],[145,690],[235,800],[280,960],[0,960]],polygon([[0,0],[230,0],[310,130],[315,300],[230,400],[280,520],[160,600],[145,690],[235,800],[280,960],[0,960]]),290,500);
+ candy(19,"Chocolate Bunny","A chocolate bunny statue with a red bow.",[[380,65],[405,54],[435,75],[450,52],[475,72],[488,115],[514,145],[520,175],[505,205],[510,255],[550,260],[580,290],[590,350],[610,410],[580,450],[440,465],[320,425],[310,360],[320,300],[360,265],[365,230],[390,190],[425,155],[400,120]],oval(460,390,143,65),460,445);
+ candy(19,"Chocolate Egg","A giant chocolate egg decorated with icing.",[[1300,345],[1310,285],[1340,240],[1380,210],[1420,215],[1455,245],[1480,290],[1490,350],[1480,400],[1450,435],[1390,450],[1340,430],[1310,400]],oval(1395,393,90,54),1395,440);
+ candy(19,"Chocolate Shell","A hollow chocolate shell filled with colorful candies.",[[1165,170],[1175,115],[1210,80],[1260,55],[1310,55],[1350,80],[1360,125],[1340,175],[1320,205],[1270,225],[1200,225],[1160,210]],oval(1260,180,100,48),1260,220);
+ candy(19,"Chocolate Bars","Chocolate bars rest on a large candy rock.",[[1140,710],[1165,670],[1230,645],[1240,610],[1280,590],[1330,595],[1340,560],[1390,535],[1450,520],[1510,530],[1550,555],[1560,610],[1580,640],[1590,700],[1540,740],[1460,765],[1320,775],[1200,750]],polygon([[1140,710],[1165,670],[1230,645],[1340,620],[1450,610],[1550,610],[1580,640],[1590,700],[1540,740],[1460,765],[1320,775],[1200,750]]),1280,735);
+ footprints[19].push(oval(360,515,110,65),oval(220,675,75,65),oval(320,690,55,65),oval(520,130,55,40),oval(625,160,30,23),oval(1530,320,80,55),oval(1510,425,35,40),oval(1450,445,35,38),oval(1290,420,32,35),polygon([[0,0],[805,0],[805,40],[0,40]]),polygon([[1060,0],[1632,0],[1632,40],[1060,40]]),polygon([[1597,0],[1632,0],[1632,960],[1597,960]]),polygon([[0,925],[480,925],[480,960],[0,960]]),polygon([[935,925],[1632,925],[1632,960],[935,960]]));
  function blocked(x,y){const shapes=[...(footprints[panel]||[]),...(panel===7&&!state.world.vinesEaten?[vines]:[])];return shapes.some(p=>ctx.isPointInPath(p,x,y)||ctx.isPointInPath(p,x-17,y)||ctx.isPointInPath(p,x+17,y)||ctx.isPointInPath(p,x,y+15)||ctx.isPointInPath(p,x,y-15));}
 
  const stage=document.createElement("main");
@@ -386,11 +394,12 @@
    let x=hero.x+dx,y=hero.y+dy;
    const dir=x<radius?"left":x>width-radius?"right":y<radius?"top":y>height-radius?"bottom":null;
    if(dir){
-     const aligned=(dir==="left"||dir==="right")?(panel===21&&dir==="right"?y>=310&&y<=450:Math.abs(y-480)<=half-radius):(panel===24&&dir==="top"?x>=730&&x<=980:panel===2&&dir==="bottom"?x>=620&&x<=950:panel===1&&dir==="bottom"?x>=610&&x<=930:panel===6&&dir==="top"?x>=665&&x<=980:panel===6&&dir==="bottom"?x>=665&&x<=960:panel===11&&dir==="top"?x>=680&&x<=955:panel===11&&dir==="bottom"?x>=640&&x<=950:panel===16&&dir==="top"?x>=680&&x<=945:panel===16&&dir==="bottom"?x>=620&&x<=900:panel===21&&dir==="top"?x>=670&&x<=885:panel===17? (dir==="top"?x>=795&&x<=970:x>=490&&x<=960):panel===12?(dir==="top"?x>=790&&x<=980:x>=640&&x<=1040):panel===7?(dir==="top"?x>=700&&x<=990:x>=500&&x<=850):Math.abs(x-816)<=half-radius);
+     const aligned=(dir==="left"||dir==="right")?(panel===21&&dir==="right"?y>=310&&y<=450:Math.abs(y-480)<=half-radius):(panel===19?(dir==="top"?x>=850&&x<=1010:x>=540&&x<=865):panel===24&&dir==="top"?x>=730&&x<=980:panel===2&&dir==="bottom"?x>=620&&x<=950:panel===1&&dir==="bottom"?x>=610&&x<=930:panel===6&&dir==="top"?x>=665&&x<=980:panel===6&&dir==="bottom"?x>=665&&x<=960:panel===11&&dir==="top"?x>=680&&x<=955:panel===11&&dir==="bottom"?x>=640&&x<=950:panel===16&&dir==="top"?x>=680&&x<=945:panel===16&&dir==="bottom"?x>=620&&x<=900:panel===21&&dir==="top"?x>=670&&x<=885:panel===17? (dir==="top"?x>=795&&x<=970:x>=490&&x<=960):panel===12?(dir==="top"?x>=790&&x<=980:x>=640&&x<=1040):panel===7?(dir==="top"?x>=700&&x<=990:x>=500&&x<=850):Math.abs(x-816)<=half-radius);
      if(aligned&&links[panel][dir]&&!(panel===2&&dir==="right")&&!(panel===7&&dir==="top"&&!state.world.vinesEaten)){
        panel=links[panel][dir];
        hero.x=dir==="left"?width-radius-48:dir==="right"?radius+48:x;
        hero.y=dir==="top"?height-radius-48:dir==="bottom"?radius+48:y;
+       if(panel===19)hero.x=Math.max(dir==="top"?550:850,Math.min(dir==="top"?865:1010,hero.x));
        if(panel===24&&dir==="right"){hero.x=240;hero.y=450;}
        if(panel===24&&dir==="bottom")hero.x=Math.max(740,Math.min(980,hero.x));
        if(panel===2&&dir==="top")hero.x=Math.max(620,Math.min(950,hero.x));
