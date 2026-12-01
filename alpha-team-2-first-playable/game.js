@@ -1,34 +1,48 @@
-// Alpha Workshop first-playable starter
-// One empty moon-gray screen. The alien in a UFO begins in the center and can move with WASD or arrow keys.
-// Add your team's world, story, obstacles, and interactions here.
-
+// Team 2: temporary navigation foundation.
 (() => {
-  const canvas = document.querySelector("#game");
-  const ctx = canvas.getContext("2d");
-  canvas.setAttribute("aria-label", "An alien riding in a UFO on a moon-gray background");
-  const keys = new Set();
-  const hero = { x: 0, y: 0, speed: 220 };
-  let width = 0;
-  let height = 0;
-  let lastTime = performance.now();
-
-  function resize() {
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    width = window.innerWidth;
-    height = window.innerHeight;
-    canvas.width = Math.round(width * dpr);
-    canvas.height = Math.round(height * dpr);
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    if (hero.x === 0 && hero.y === 0) {
-      hero.x = width / 2;
-      hero.y = height / 2;
-    } else {
-      hero.x = Math.min(Math.max(hero.x, 32), width - 32);
-      hero.y = Math.min(Math.max(hero.y, 42), height - 28);
-    }
-    draw();
-  }
-
+ const canvas=document.querySelector("#game"),ctx=canvas.getContext("2d");
+ const width=1632,height=960, half=150, radius=36;
+ const hero={x:816,y:480,speed:340},keys=new Set();
+ const route=[1,6,11,16,21,22,17,12,7,2,3,8,13,18,23,24,19,14,15,20,25];
+ const links={};
+ for(const p of route) links[p]={};
+ for(let i=0;i<route.length-1;i++){
+   const a=route[i],b=route[i+1],d=b-a;
+   if(a===6) continue;
+   const dir=({1:"right","-1":"left",5:"bottom","-5":"top"})[d];
+   const opp={right:"left",left:"right",top:"bottom",bottom:"top"}[dir];
+   links[a][dir]=b;links[b][opp]=a;
+ }
+ let panel=1,lastTime=performance.now(),touch=null,kidnapAt=0;
+ const backgrounds={};
+ for(const p of route){
+   const img=new Image();
+   img.src="assets/backgrounds/team2_panel_"+String(p).padStart(2,"0")+".webp";
+   backgrounds[p]=img;
+ }
+ canvas.setAttribute("aria-label","Team Candy Bar adventure");
+ function resize(){
+   canvas.width=width;canvas.height=height;
+   const scale=Math.min(innerWidth/width,innerHeight/height);
+   canvas.style.width=width*scale+"px";canvas.style.height=height*scale+"px";
+   draw();
+ }
+ const edges={top:[816,0],bottom:[816,960],left:[0,480],right:[1632,480]};
+ function path(dir){
+   const [x,y]=edges[dir];
+   ctx.beginPath();ctx.moveTo(x,y);
+   if(dir==="top"||dir==="bottom"){
+     ctx.bezierCurveTo(x,y+(480-y)*.35,816+100,480+(y-480)*.35,816,480);
+   }else{
+     ctx.bezierCurveTo(x+(816-x)*.35,y,816+(x-816)*.35,580,816,480);
+   }
+   ctx.stroke();
+   // Exact opening width at the edge.
+   if(dir==="top")ctx.fillRect(666,0,300,35);
+   if(dir==="bottom")ctx.fillRect(666,925,300,35);
+   if(dir==="left")ctx.fillRect(0,330,35,300);
+   if(dir==="right")ctx.fillRect(1597,330,35,300);
+ }
   function drawHero() {
     // An alien pilot inside a glass-domed flying saucer.
     ctx.save();
@@ -105,39 +119,67 @@
     ctx.restore();
   }
 
-  function draw() {
-    ctx.fillStyle = "#a0a0a0";
-    ctx.fillRect(0, 0, width, height);
-    drawHero();
-  }
 
-  function update(now) {
-    const dt = Math.min((now - lastTime) / 1000, 0.04);
-    lastTime = now;
-    let dx = 0, dy = 0;
-    if (keys.has("ArrowLeft") || keys.has("a")) dx--;
-    if (keys.has("ArrowRight") || keys.has("d")) dx++;
-    if (keys.has("ArrowUp") || keys.has("w")) dy--;
-    if (keys.has("ArrowDown") || keys.has("s")) dy++;
-    if (dx && dy) { dx *= Math.SQRT1_2; dy *= Math.SQRT1_2; }
-    hero.x = Math.min(Math.max(hero.x + dx * hero.speed * dt, 32), width - 32);
-    hero.y = Math.min(Math.max(hero.y + dy * hero.speed * dt, 40), height - 22);
-    draw();
-    requestAnimationFrame(update);
-  }
-
-  window.addEventListener("resize", resize);
-  window.addEventListener("keydown", event => {
-    const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
-    keys.add(key);
-    if (key.startsWith("Arrow")) event.preventDefault();
-  });
-  window.addEventListener("keyup", event => {
-    const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
-    keys.delete(key);
-  });
-  window.addEventListener("blur", () => keys.clear());
-
-  resize();
-  requestAnimationFrame(update);
+ function draw(){
+   const img=backgrounds[panel];
+   if(img.complete&&img.naturalWidth)ctx.drawImage(img,0,0,width,height);
+   else{
+     ctx.fillStyle=[3,8,13,18,23].includes(panel)?"#b48a91":"#9dcba0";
+     ctx.fillRect(0,0,width,height);
+     ctx.fillStyle="#e8c5ad";ctx.strokeStyle="#e8c5ad";ctx.lineWidth=300;ctx.lineCap="round";
+     for(const dir of Object.keys(links[panel]))path(dir);
+     ctx.beginPath();ctx.arc(816,480,170,0,Math.PI*2);ctx.fill();
+     // Temporary perimeter, with openings matching navigation.
+     ctx.fillStyle="#759b79";
+     for(const dir of Object.keys(edges)){
+       const open=!!links[panel][dir];
+       if(dir==="top"||dir==="bottom"){
+         const y=dir==="top"?0:932;
+         if(open){ctx.fillRect(0,y,666,28);ctx.fillRect(966,y,666,28);}
+         else ctx.fillRect(0,y,width,28);
+       }else{
+         const x=dir==="left"?0:1604;
+         if(open){ctx.fillRect(x,0,28,330);ctx.fillRect(x,630,28,330);}
+         else ctx.fillRect(x,0,28,height);
+       }
+     }
+   }
+   drawHero();
+ }
+ function move(dx,dy){
+   let x=hero.x+dx,y=hero.y+dy;
+   const dir=x<radius?"left":x>width-radius?"right":y<radius?"top":y>height-radius?"bottom":null;
+   if(dir){
+     const aligned=(dir==="left"||dir==="right")?Math.abs(y-480)<=half-radius:Math.abs(x-816)<=half-radius;
+     if(aligned&&links[panel][dir]){
+       panel=links[panel][dir];
+       hero.x=dir==="left"?width-radius-8:dir==="right"?radius+8:x;
+       hero.y=dir==="top"?height-radius-8:dir==="bottom"?radius+8:y;
+       // Temporary automatic kidnapping transition; no return to village.
+       if(panel===6&&dir==="bottom"){kidnapAt=performance.now()+900;hero.x=816;hero.y=480;}
+       return;
+     }
+   }
+   hero.x=Math.max(radius,Math.min(width-radius,x));
+   hero.y=Math.max(radius,Math.min(height-radius,y));
+ }
+ function update(now){
+   const dt=Math.min((now-lastTime)/1000,.04);lastTime=now;
+   let dx=Number(keys.has("ArrowRight")||keys.has("d"))-Number(keys.has("ArrowLeft")||keys.has("a"));
+   let dy=Number(keys.has("ArrowDown")||keys.has("s"))-Number(keys.has("ArrowUp")||keys.has("w"));
+   if(touch&&!dx&&!dy){dx=touch.x-hero.x;dy=touch.y-hero.y;if(Math.hypot(dx,dy)<12)dx=dy=0;}
+   const len=Math.hypot(dx,dy);if(kidnapAt){if(now>=kidnapAt){panel=11;hero.x=816;hero.y=480;kidnapAt=0;}}else if(len)move(dx/len*hero.speed*dt,dy/len*hero.speed*dt);
+   draw();requestAnimationFrame(update);
+ }
+ function pointer(e){const r=canvas.getBoundingClientRect();touch={x:(e.clientX-r.left)*width/r.width,y:(e.clientY-r.top)*height/r.height};}
+ canvas.addEventListener("pointerdown",e=>{canvas.setPointerCapture(e.pointerId);pointer(e);});
+ canvas.addEventListener("pointermove",e=>{if(touch)pointer(e);});
+ for(const ev of ["pointerup","pointercancel","lostpointercapture"])canvas.addEventListener(ev,()=>touch=null);
+ window.addEventListener("resize",resize);
+ window.addEventListener("keydown",e=>{keys.add(e.key.length===1?e.key.toLowerCase():e.key);if(e.key.startsWith("Arrow"))e.preventDefault();});
+ window.addEventListener("keyup",e=>keys.delete(e.key.length===1?e.key.toLowerCase():e.key));
+ window.addEventListener("blur",()=>{keys.clear();touch=null;});
+ // Development-only console navigation, including the kidnapping panel.
+ window.team2Debug={go(p){if(!links[p])return false;kidnapAt=0;panel=p;hero.x=816;hero.y=480;draw();return true;},get panel(){return panel;},links};
+ resize();requestAnimationFrame(update);
 })();
