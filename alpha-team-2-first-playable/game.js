@@ -39,6 +39,14 @@
  scenery("Cupcake","A giant cupcake covered in pink frosting.",polygon([[243,620],[260,590],[285,582],[307,565],[330,586],[363,591],[385,620],[391,646],[374,674],[362,704],[286,711],[261,687],[251,659]]),oval(317,670,70,42),317,680);
  scenery("Candy Tree","Colorful candy grows on this tree.",polygon([[1102,165],[1118,126],[1156,106],[1198,104],[1240,129],[1259,164],[1251,207],[1211,232],[1195,261],[1205,283],[1171,294],[1146,284],[1158,239],[1120,222]]),oval(1180,270,36,25),1180,275);
  footprints[1].push(oval(1380,662,112,57),oval(115,389,70,39),oval(1204,810,75,46),oval(1351,868,88,62),oval(302,875,65,52),polygon([[0,0],[1632,0],[1632,105],[0,105]]),polygon([[0,0],[60,0],[60,960],[0,960]]),polygon([[1570,0],[1632,0],[1632,960],[1570,960]]),polygon([[0,879],[570,879],[570,960],[0,960]]),polygon([[968,879],[1632,879],[1632,960],[968,960]]));
+ footprints[6]=[];
+ function scenery6(name,description,shape,ground,x,y){
+   objects.push({panel:6,name,description,shape,x,y,range:145});footprints[6].push(ground);
+ }
+ scenery6("Chocolate Bunny","A chocolate bunny statue with a pink bow.",polygon([[190,199],[204,182],[231,192],[245,173],[269,174],[288,207],[296,233],[319,250],[330,283],[313,311],[318,359],[326,394],[345,417],[357,453],[335,478],[260,495],[173,487],[117,466],[117,440],[145,416],[149,395],[161,363],[180,347],[207,319],[222,278],[207,248]]),oval(239,444,120,47),239,455);
+ scenery6("Candy Well","A candy-striped well with a wooden bucket.",polygon([[1165,315],[1192,284],[1246,245],[1290,228],[1310,227],[1360,255],[1418,305],[1435,332],[1424,351],[1401,353],[1401,429],[1417,448],[1418,511],[1454,524],[1448,547],[1390,558],[1235,558],[1161,544],[1147,516],[1187,481],[1189,444],[1200,420],[1200,351],[1175,346]]),oval(1300,501,125,57),1300,520);
+ scenery6("Chocolate Rock","A large chocolate rock with a creamy swirl.",polygon([[140,570],[164,544],[205,531],[250,538],[281,557],[301,586],[306,623],[278,649],[223,661],[171,646],[140,622]]),oval(224,615,79,43),224,640);
+ footprints[6].push(oval(119,279,90,45),oval(1551,270,76,53),oval(1210,139,64,34),oval(46,691,54,53),oval(1590,502,55,40),oval(337,814,70,51),oval(400,860,48,30),oval(1421,792,92,62),oval(1256,821,34,24),oval(1177,849,25,20),oval(1430,721,83,34),oval(1570,888,62,45),polygon([[0,0],[620,0],[620,75],[0,75]]),polygon([[1035,0],[1632,0],[1632,75],[1035,75]]),polygon([[0,0],[38,0],[38,960],[0,960]]),polygon([[1594,0],[1632,0],[1632,960],[1594,960]]));
  function blocked(x,y){const shapes=footprints[panel]||[];return shapes.some(p=>ctx.isPointInPath(p,x,y)||ctx.isPointInPath(p,x-17,y)||ctx.isPointInPath(p,x+17,y)||ctx.isPointInPath(p,x,y+15)||ctx.isPointInPath(p,x,y-15));}
 
  const stage=document.createElement("main");
@@ -303,12 +311,13 @@
    let x=hero.x+dx,y=hero.y+dy;
    const dir=x<radius?"left":x>width-radius?"right":y<radius?"top":y>height-radius?"bottom":null;
    if(dir){
-     const aligned=(dir==="left"||dir==="right")?Math.abs(y-480)<=half-radius:(panel===1&&dir==="bottom"?x>=610&&x<=930:Math.abs(x-816)<=half-radius);
+     const aligned=(dir==="left"||dir==="right")?Math.abs(y-480)<=half-radius:(panel===1&&dir==="bottom"?x>=610&&x<=930:panel===6&&dir==="top"?x>=665&&x<=980:Math.abs(x-816)<=half-radius);
      if(aligned&&links[panel][dir]){
        panel=links[panel][dir];
        hero.x=dir==="left"?width-radius-48:dir==="right"?radius+48:x;
        hero.y=dir==="top"?height-radius-48:dir==="bottom"?radius+48:y;
        if(panel===1&&dir==="top")hero.x=Math.max(610,Math.min(930,hero.x));
+       if(panel===6&&dir==="bottom")hero.x=Math.max(665,Math.min(930,hero.x));
        // Kidnapping will be triggered by the actual encounter, not by entering panel 06.
        return;
      }
