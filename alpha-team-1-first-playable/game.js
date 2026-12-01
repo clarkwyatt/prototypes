@@ -55,10 +55,12 @@
   let hasPotion=false, forceFieldRemoved=false;
   let hasGateKey=false; // Temporary pickup at the cat\'s home
   let villageGateOpen=false;
+  let hasDogHouseKey=false, rescueStarted=false;
+  const rescuedKittens=[false,false,false];
   const questEl=document.querySelector("#quest"),itemsEl=document.querySelector("#items");
   function updateHud(){
-    questEl.textContent=hasKey&&!doorOpen?"• Unlock the old wooden door":doorOpen?"• Explore beyond the door":"• Explore the Village";
-    itemsEl.textContent=[hasRod?"Fishing Rod":"",fish?"Fish":"",hasKey?"Silver Key":"",hasPotion?"Magic Potion":"",hasGateKey?"Gate Key":""].filter(Boolean).join(" · ")||"Empty";
+    questEl.textContent=rescueStarted?(rescuedKittens.every(Boolean)?"• Unlock the northern maze gate":"• Rescue the kittens ("+rescuedKittens.filter(Boolean).length+"/3)"):hasKey&&!doorOpen?"• Unlock the old wooden door":doorOpen?"• Explore beyond the door":"• Explore the Village";
+    itemsEl.textContent=[hasRod?"Fishing Rod":"",fish?"Fish":"",hasKey?"Silver Key":"",hasPotion?"Magic Potion":"",hasGateKey?"Gate Key":"",hasDogHouseKey?"Dog House Key":""].filter(Boolean).join(" · ")||"Empty";
   }
   const modal=document.createElement("section");
   modal.id="interaction-modal";
@@ -128,6 +130,24 @@
     p.hidden=true;p.textContent=description;actions.replaceChildren();
     const look=button("EXAMINE",()=>{p.hidden=false;actions.replaceChildren(button("OK",closeInteraction));});
     const options=[look];
+    if(panel===22&&target.title==="Dog House"&&!hasDogHouseKey){
+      options.push(button("GET KEY",()=>{
+        hasDogHouseKey=true;rescueStarted=true;updateHud();
+        p.textContent="You found the Dog House Key! It unlocks the kitten cages and the gate on the northern path of the maze.";
+        p.hidden=false;actions.replaceChildren(button("OK",closeInteraction));
+      }));
+    }
+    if(panel===22&&/^Kitten Cage [123]$/.test(target.title)){
+      const index=Number(target.title.slice(-1))-1;
+      if(!rescuedKittens[index])options.push(button("UNLOCK",()=>{
+        if(!hasDogHouseKey)p.textContent="The cage is locked. Look for the key in the dog house.";
+        else{
+          rescuedKittens[index]=true;playGateUnlockSfx();updateHud();
+          p.textContent="The kitten is returning back to the village!";
+        }
+        p.hidden=false;actions.replaceChildren(button("OK",closeInteraction));
+      }));
+    }
     if(panel===1&&type==="VILLAGE_ART"&&target.title==="Cat's Home"&&!hasGateKey){
       options.push(button("GET GATE KEY",()=>{
         hasGateKey=true;
@@ -391,12 +411,36 @@
     pts.forEach(([x,y],i)=>i?ctx.lineTo(x*width,y*height):ctx.moveTo(x*width,y*height));
     ctx.closePath();return true;
   }
+  const panel22Hotspots=[
+    ["Dog House","A wooden dog house with a paw print above the door. A key may be inside.",.747,.350,.224,.285],
+    ["Kitten Cage 1","A little tuxedo kitten is trapped inside.",.212,.703,.115,.205],
+    ["Kitten Cage 2","A little gray tabby kitten is trapped inside.",.371,.703,.115,.205],
+    ["Kitten Cage 3","A little calico kitten is trapped inside.",.530,.703,.115,.205],
+    ["Supply Crates","Wooden crates are stacked beside the dog house.",.514,.460,.088,.132],
+    ["Food Sack","A sack marked with a paw print.",.465,.480,.058,.100],
+    ["Barrel","A wooden barrel stands beside the dog house.",.634,.419,.050,.107],
+    ["Coiled Rope","A coil of rope rests beside the barrel.",.604,.458,.064,.060],
+    ["Old Tree Stump","An old stump stands among the flowers.",.766,.842,.125,.145],
+    ["Forest Rocks","Mossy stones sit near the forest edge.",.130,.861,.117,.105]
+  ];
+  function tracePanel22Outline(t){
+    const l=t.x-t.w/2,r=t.x+t.w/2,a=t.y-t.h/2,b=t.y+t.h/2;
+    if(t.title.startsWith("Kitten Cage")){
+      ctx.moveTo(l*width,(a+.025)*height);ctx.lineTo((l+.008)*width,a*height);
+      ctx.lineTo((r-.008)*width,a*height);ctx.lineTo(r*width,(a+.025)*height);
+      ctx.lineTo(r*width,b*height);ctx.lineTo(l*width,b*height);ctx.closePath();return true;
+    }
+    if(t.title==="Dog House"){
+      [[.635,.287],[.674,.207],[.807,.207],[.854,.303],[.851,.340],[.837,.340],[.837,.484],[.657,.484],[.657,.340]].forEach(([x,y],i)=>i?ctx.lineTo(x*width,y*height):ctx.moveTo(x*width,y*height));ctx.closePath();return true;
+    }
+    return false;
+  }
   function villageTargets(){
-    const art=panel===11?panel11Hotspots:panel===16?panel16Hotspots:panel===21?panel21Hotspots:panel===12?panel12Hotspots:panel===17?panel17Hotspots:panel===19?panel19Hotspots:panel===24?panel24Hotspots:panel===23?panel23Hotspots:(villageHotspots[panel]||[]);
+    const art=panel===11?panel11Hotspots:panel===16?panel16Hotspots:panel===21?panel21Hotspots:panel===12?panel12Hotspots:panel===17?panel17Hotspots:panel===19?panel19Hotspots:panel===24?panel24Hotspots:panel===23?panel23Hotspots:panel===22?panel22Hotspots:(villageHotspots[panel]||[]);
     // Keep the wooden gate interactive after unlocking so it can be clicked to enter Panel 17.
     if(panel===6&&villageGateOpen)return art.filter(entry=>entry[0]!=="Village Gate").map(([title,description,x,y,w,h],i)=>({type:"VILLAGE_ART",title,description,x,y,w,h,id:i}));
     return art.map(([title,description,x,y,w,h],i)=>({
-      type:"VILLAGE_ART",title,description,x,y,w,h,id:i
+      type:"VILLAGE_ART",title,description:panel===22&&title.startsWith("Kitten Cage")&&rescuedKittens[Number(title.slice(-1))-1]?"The cage is empty. The kitten has returned to the village.":description,x,y,w,h,id:i
     }));
   }
   function targets(){
@@ -609,7 +653,7 @@
       const left=(t.x-t.w/2)*width-pad;
       const top=(t.y-t.h/2)*height-pad;
       const w=t.w*width+pad*2,h=t.h*height+pad*2;
-      if(!(panel===1&&tracePanel1Outline(t))&&!(panel===12&&tracePanel12Outline(t))&&!(panel===17&&tracePanel17Outline(t))&&!(panel===19&&tracePanel19Outline(t))&&!(panel===24&&tracePanel24Outline(t))&&!(panel===23&&tracePanel23Outline(t)))traceSceneryOutline(t);
+      if(!(panel===1&&tracePanel1Outline(t))&&!(panel===12&&tracePanel12Outline(t))&&!(panel===17&&tracePanel17Outline(t))&&!(panel===19&&tracePanel19Outline(t))&&!(panel===24&&tracePanel24Outline(t))&&!(panel===23&&tracePanel23Outline(t))&&!(panel===22&&tracePanel22Outline(t)))traceSceneryOutline(t);
     }else if(t.type==="H"||t.type==="HOME"){
       const w=unit*(t.type==="HOME"?.29:.255),h=unit*(t.type==="HOME"?.23:.205);
       // Trace the cottage's actual roof and walls, not a circle.
@@ -1153,7 +1197,7 @@
 
   // Illustrated village screens. Load each independently, retaining vector
   // fallback if an image is unavailable.
-  const illustratedPanels = new Set([1,2,6,7,11,12,16,17,18,19,21,23,24]);
+  const illustratedPanels = new Set([1,2,6,7,11,12,16,17,18,19,21,22,23,24]);
   const panelArt = new Map();
   for(const id of illustratedPanels){
     const img=new Image();
@@ -1169,6 +1213,41 @@
   const panel11Unlocked=new Image();
   panel11Unlocked.src="art/team1_panel_11_unlocked.webp";
   let forceVfxStart=0;
+  function drawRescueCages(img){
+    // The supplied background has kittens baked in. Replace their interior
+    // pixels with a dark cage interior, then render the existing cat sprites
+    // and redraw the foreground bars from the original art.
+    const sw=img.naturalWidth,sh=img.naturalHeight;
+    const kinds=["tuxedo","gray_tabby","calico"];
+    for(let i=0;i<3;i++){
+      const cx=[.212,.371,.530][i],l=cx-.025,r=cx+.025,t=.675,b=.782;
+      const gradient=ctx.createLinearGradient(0,t*height,0,b*height);
+      gradient.addColorStop(0,"#30231d");gradient.addColorStop(.78,"#443126");gradient.addColorStop(1,"#775038");
+      ctx.fillStyle=gradient;ctx.fillRect(l*width,t*height,(r-l)*width,(b-t)*height);
+      if(!rescuedKittens[i]){
+        const kind=kinds[i],sprite=catFrames[kind]?.down?.[0],bounds=catBounds[kind];
+        if(sprite&&bounds){
+          const h=Math.min(height*.076, width*.044),w=h*bounds.w/bounds.h;
+          ctx.imageSmoothingEnabled=false;
+          ctx.drawImage(sprite,bounds.x,bounds.y,bounds.w,bounds.h,cx*width-w/2,b*height-h,w,h);
+        }
+      }
+      ctx.imageSmoothingEnabled=true;
+      // Preserve the cage's actual metal bars over the replaced interior.
+      for(const bx of [cx-.018,cx,cx+.018]){
+        const bw=.0045;
+        ctx.drawImage(img,(bx-bw/2)*sw,t*sh,bw*sw,.022*sh,(bx-bw/2)*width,t*height,bw*width,(b-t)*height);
+      }
+      if(rescuedKittens[i]){
+        // Hide the baked padlock and draw an open lock on the cage frame.
+        const lx=cx+.039,ly=.722;
+        ctx.fillStyle="#47362a";ctx.fillRect((lx-.013)*width,(ly-.025)*height,.026*width,.050*height);
+        ctx.strokeStyle="#d7ae52";ctx.lineWidth=Math.max(2,height*.003);
+        ctx.beginPath();ctx.arc(lx*width,(ly-.011)*height,height*.010,Math.PI,Math.PI*2);ctx.stroke();
+        ctx.fillStyle="#d7ae52";ctx.fillRect((lx-.008)*width,ly*height,.016*width,.020*height);
+      }
+    }
+  }
   function drawIllustratedPanel(){
     const fallback=panelArt.get(panel);
     const img=panel===16&&doorOpen&&panel16Unlocked.complete&&panel16Unlocked.naturalWidth?panel16Unlocked:
@@ -1178,6 +1257,7 @@
     ctx.save();
     ctx.imageSmoothingEnabled=true;
     ctx.drawImage(img,0,0,width,height);
+    if(panel===22)drawRescueCages(img);
     if(panel===16&&doorVfxStart){
       const elapsed=(performance.now()-doorVfxStart)/1000;
       if(elapsed<.9){
@@ -1628,6 +1708,14 @@
       if(y<.055||y>.95)return true;
       return false;
     }
+    if(panel===22){
+      if(x<.055||y<.10||y>.91)return true;
+      if(x>.945&&(y<.46||y>.56))return true;
+      const rect=(l,t,r,b)=>x>=l&&x<=r&&y>=t&&y<=b;
+      if(rect(.535,.13,.851,.345)||rect(.641,.24,.841,.486)||rect(.438,.394,.557,.529)||rect(.575,.365,.657,.489))return true;
+      if([.212,.371,.530].some(cx=>rect(cx-.059,.60,cx+.059,.81)))return true;
+      return [[.09,.20,.075,.13],[.20,.235,.065,.09],[.30,.18,.075,.12],[.45,.13,.07,.10],[.95,.19,.08,.13],[.766,.844,.11,.12],[.13,.86,.11,.10],[.88,.90,.08,.08]].some(([cx,cy,w,h])=>((x-cx)/(w/2+.005))**2+((y-cy)/(h/2+.009))**2<1);
+    }
     if(panel===23){
       if(y<.10||y>.91)return true;
       if((x<.055||x>.945)&&(y<.455||y>.59))return true;
@@ -2040,12 +2128,7 @@
       0.5
     ]
   },
-  "22": {
-    "right": [
-      23,
-      0.55
-    ]
-  },
+  "22": {"right":[23,0.51]},
   "23": {
     "left": [22,0.52],
     "right": [24,0.52]
@@ -2077,12 +2160,20 @@
       if(exit && !((panel===2||panel===7)&&direction==="right") && !(panel===7&&direction==="bottom") && !(panel===6&&direction==="bottom"&&!villageGateOpen) && !(panel===11&&direction==="right"&&!forceFieldRemoved) && !(panel===16&&direction==="right"&&!doorOpen) &&
           ((panel===11&&direction==="right"||panel===12&&direction==="left") ? Math.abs(coordinate-exit[1])<=tolerance : ((panel===19||exit[0]===19||panel===24||exit[0]===24||panel===23||exit[0]===23)?Math.abs(coordinate-exit[1])<=tolerance:(villageLink || Math.abs(coordinate-exit[1])<=tolerance))) &&
           panels.has(exit[0])){
+        if(panel===22&&!rescuedKittens.every(Boolean)){
+          dialogOpen=true;keys.clear();modal.classList.add("open");
+          modal.querySelector("#interaction-title").textContent="Save the kittens!";
+          const p=modal.querySelector("#interaction-description");
+          p.textContent="You need to save all the kittens first!";p.hidden=false;
+          modal.querySelector("#interaction-actions").replaceChildren(button("OK",closeInteraction));
+          return;
+        }
         const previousPanel=panel;
         const oldX=hero.x,oldY=hero.y;
         panel=exit[0];
         // Place arrivals on clear ground, not inside the new panel's
         // houses, trees, perimeter fence, or other solid scenery.
-        const preferred=panel===23?.52:previousPanel===23&&panel===22?.55:panel===24&&previousPanel===19?.505:panel===24&&previousPanel===23?.57:previousPanel===24&&panel===23?.52:panel===19&&previousPanel===18?.42:panel===19&&previousPanel===24?.50:previousPanel===19&&panel===18?.50:(villageLink ? coordinate : exit[1]);
+        const preferred=panel===23?.52:previousPanel===23&&panel===22?.51:panel===24&&previousPanel===19?.505:panel===24&&previousPanel===23?.57:previousPanel===24&&panel===23?.52:panel===19&&previousPanel===18?.42:panel===19&&previousPanel===24?.50:previousPanel===19&&panel===18?.50:(villageLink ? coordinate : exit[1]);
         const offsets=[0,.035,-.035,.07,-.07,.11,-.11,.16,-.16,.22,-.22,.30,-.30];
         const depths=[.065,.09,.12,.16,.21,.28,.36];
         let landing=null;
@@ -2097,6 +2188,7 @@
         }
         if(landing){
           hero.x=landing.x;hero.y=landing.y;
+          if(panel===22){rescueStarted=true;updateHud();}
         }else{
           // Never strand the cat inside collision if no safe entry exists.
           panel=previousPanel;hero.x=oldX;hero.y=oldY;
