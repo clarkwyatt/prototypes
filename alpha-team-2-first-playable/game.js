@@ -107,6 +107,14 @@
  footprints[7].push(oval(65,280,75,48),oval(320,130,40,30),oval(540,320,50,40),oval(600,295,45,35),oval(220,380,45,50),oval(280,400,50,40),oval(125,730,18,25),oval(210,710,16,20),oval(340,905,28,25),oval(960,690,45,38),oval(1010,755,50,40));
  const vines=polygon([[540,0],[1140,0],[1120,65],[1080,110],[1080,150],[1035,170],[990,135],[930,130],[870,115],[800,130],[740,140],[680,170],[640,185],[610,150],[580,100]]);
  objects.push({panel:7,name:"Licorice Vines",description:"Thick licorice vines block the path.",shape:vines,x:835,y:155,range:230,visible:s=>!s.world.vinesEaten,actions:[{label:"EAT",primary:true,run:s=>{s.world.vinesEaten=true;}}]});
+
+ footprints[2]=[];
+ candy(2,"Candy Picnic","A cupcake and a mug of cocoa on a candy picnic table.",[[208,258],[247,237],[252,218],[270,198],[292,185],[313,202],[331,222],[340,191],[365,173],[388,181],[410,207],[415,221],[433,222],[437,244],[452,260],[455,286],[442,327],[406,352],[330,369],[260,351],[222,323]],oval(332,316,120,48),332,350);
+ candy(2,"Chocolate Stream","A stream of melted chocolate flows over the rocks.",[[0,491],[100,480],[177,496],[212,536],[260,552],[321,580],[367,619],[414,656],[475,688],[531,730],[592,770],[578,865],[530,888],[470,846],[420,819],[350,793],[280,760],[220,730],[150,700],[85,670],[0,640]],polygon([[0,491],[100,480],[177,496],[212,536],[260,552],[321,580],[367,619],[414,656],[475,688],[531,730],[592,770],[578,865],[530,888],[470,846],[420,819],[350,793],[280,760],[220,730],[150,700],[85,670],[0,640]]),475,685);
+ candy(2,"Candy Mushroom","A purple mushroom with white spots.",[[525,220],[535,199],[560,178],[585,173],[613,181],[638,201],[644,222],[625,233],[606,235],[610,270],[580,283],[550,272],[553,235]],oval(580,263,32,20),580,275);
+ const climbOpening=polygon([[1370,150],[1385,103],[1410,78],[1440,75],[1470,110],[1495,120],[1510,160],[1535,194],[1540,229],[1510,251],[1480,240],[1450,224],[1400,220],[1380,200]]);
+ objects.push({panel:2,name:"Candy Rock Wall",description:"A rocky opening leads up the candy wall.",shape:climbOpening,x:1450,y:245,range:185,actions:[{label:"CLIMB",primary:true,run:s=>{s.encounters.climbRequested=true;closePopup();}}]});
+ footprints[2].push(polygon([[1150,0],[1632,0],[1632,370],[1570,400],[1540,330],[1535,255],[1510,225],[1540,194],[1510,160],[1495,120],[1470,110],[1440,75],[1410,78],[1385,103],[1370,150],[1380,200],[1400,220],[1390,260],[1350,340],[1290,380],[1240,390],[1270,280],[1200,220],[1120,190]]),polygon([[1632,365],[1632,960],[1000,960],[1010,905],[1110,870],[1220,800],[1260,710],[1240,650],[1280,580],[1370,520],[1450,460],[1510,415]]),climbOpening,oval(100,285,100,65),oval(250,430,48,32),oval(1070,275,53,35),oval(1025,45,48,30),oval(500,230,17,25),oval(1110,190,25,25),oval(1175,870,70,40),polygon([[0,0],[35,0],[35,960],[0,960]]),polygon([[0,0],[1632,0],[1632,35],[0,35]]),polygon([[0,925],[560,925],[560,960],[0,960]]),polygon([[1020,925],[1632,925],[1632,960],[1020,960]]));
  function blocked(x,y){const shapes=[...(footprints[panel]||[]),...(panel===7&&!state.world.vinesEaten?[vines]:[])];return shapes.some(p=>ctx.isPointInPath(p,x,y)||ctx.isPointInPath(p,x-17,y)||ctx.isPointInPath(p,x+17,y)||ctx.isPointInPath(p,x,y+15)||ctx.isPointInPath(p,x,y-15));}
 
  const stage=document.createElement("main");
@@ -145,7 +153,7 @@
    if(o.description)available.push({label:"EXAMINE",run:()=>typeof o.description==="function"?o.description(state):o.description});
    if(o.dialogue)available.push({label:"TALK",run:()=>typeof o.dialogue==="function"?o.dialogue(state):o.dialogue});
    available.push(...(o.actions||[]).filter(a=>!a.when||a.when(state)));
-   for(const a of available){const b=document.createElement("button");b.textContent=a.label;if(a.primary)b.className="primary";b.onclick=()=>{const result=a.run(state);refreshUI();if(!nearby(o)){closePopup();return;}openPopup(o);if(typeof result==="string")el("t2copy").textContent=result;};actions.append(b);}
+   for(const a of available){const b=document.createElement("button");b.textContent=a.label;if(a.primary)b.className="primary";b.onclick=()=>{const result=a.run(state);refreshUI();if(overlay.hidden)return;if(!nearby(o)){closePopup();return;}openPopup(o);if(typeof result==="string")el("t2copy").textContent=result;};actions.append(b);}
  }
  function select(e){const r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)*width/r.width,y=(e.clientY-r.top)*height/r.height;for(const o of [...objects].reverse()){if(!nearby(o))continue;const shape=outline(o);if(shape&&ctx.isPointInPath(shape,x,y)){openPopup(o);return true;}}return false;}
  const terrain={};
@@ -371,11 +379,12 @@
    let x=hero.x+dx,y=hero.y+dy;
    const dir=x<radius?"left":x>width-radius?"right":y<radius?"top":y>height-radius?"bottom":null;
    if(dir){
-     const aligned=(dir==="left"||dir==="right")?(panel===21&&dir==="right"?y>=310&&y<=450:Math.abs(y-480)<=half-radius):(panel===1&&dir==="bottom"?x>=610&&x<=930:panel===6&&dir==="top"?x>=665&&x<=980:panel===6&&dir==="bottom"?x>=665&&x<=960:panel===11&&dir==="top"?x>=680&&x<=955:panel===11&&dir==="bottom"?x>=640&&x<=950:panel===16&&dir==="top"?x>=680&&x<=945:panel===16&&dir==="bottom"?x>=620&&x<=900:panel===21&&dir==="top"?x>=670&&x<=885:panel===17? (dir==="top"?x>=795&&x<=970:x>=490&&x<=960):panel===12?(dir==="top"?x>=790&&x<=980:x>=640&&x<=1040):panel===7?(dir==="top"?x>=700&&x<=990:x>=500&&x<=850):Math.abs(x-816)<=half-radius);
-     if(aligned&&links[panel][dir]&&!(panel===7&&dir==="top"&&!state.world.vinesEaten)){
+     const aligned=(dir==="left"||dir==="right")?(panel===21&&dir==="right"?y>=310&&y<=450:Math.abs(y-480)<=half-radius):(panel===2&&dir==="bottom"?x>=620&&x<=950:panel===1&&dir==="bottom"?x>=610&&x<=930:panel===6&&dir==="top"?x>=665&&x<=980:panel===6&&dir==="bottom"?x>=665&&x<=960:panel===11&&dir==="top"?x>=680&&x<=955:panel===11&&dir==="bottom"?x>=640&&x<=950:panel===16&&dir==="top"?x>=680&&x<=945:panel===16&&dir==="bottom"?x>=620&&x<=900:panel===21&&dir==="top"?x>=670&&x<=885:panel===17? (dir==="top"?x>=795&&x<=970:x>=490&&x<=960):panel===12?(dir==="top"?x>=790&&x<=980:x>=640&&x<=1040):panel===7?(dir==="top"?x>=700&&x<=990:x>=500&&x<=850):Math.abs(x-816)<=half-radius);
+     if(aligned&&links[panel][dir]&&!(panel===2&&dir==="right")&&!(panel===7&&dir==="top"&&!state.world.vinesEaten)){
        panel=links[panel][dir];
        hero.x=dir==="left"?width-radius-48:dir==="right"?radius+48:x;
        hero.y=dir==="top"?height-radius-48:dir==="bottom"?radius+48:y;
+       if(panel===2&&dir==="top")hero.x=Math.max(620,Math.min(950,hero.x));
        if(panel===1&&dir==="top")hero.x=Math.max(610,Math.min(930,hero.x));
        if(panel===6&&dir==="bottom")hero.x=Math.max(665,Math.min(930,hero.x));
        if(panel===11)hero.x=Math.max(680,Math.min(955,hero.x));
