@@ -175,6 +175,10 @@ const campExit=panels[15].exits.south;
 if(campExit){campExit.at=W/2;campExit.halfWidth=155;}
 const campEntrance=panels[20].exits.north;
 if(campEntrance){campEntrance.at=W/2;campEntrance.halfWidth=155;}
+// Match each end to its painted path, including the offset camp gate.
+for(const [id,side,at,halfWidth] of [[21,'east',315,70],[22,'west',445,60],[22,'east',315,60],[23,'west',315,60]]){
+ const e=panels[id-1].exits[side];if(e){e.at=at;e.halfWidth=halfWidth;}
+}
 const forestSeamX=W*0.595;
 for(const [id,side] of [[9,'south'],[14,'north']]){
  const exit=panels[id-1].exits[side];
@@ -443,6 +447,12 @@ panels[20].objects.push({
   flags.add('campGateOpen');removeItem('Goblin Camp Key');
   setQuest('Explore Beyond the Goblin Camp');closePopup();
  }}]
+});
+panels[20].objects.push({
+ id:'campGateOpen',name:'Goblin Camp Gate',x:975,y:260,outline:campGateOutline,reach:55,solid:false,
+ isVisible:()=>flags.has('campGateOpen'),description:'The gate stands open.',
+ draw(){},
+ actions:[{label:'ENTER',primary:true,run:()=>{closePopup();panel=22;placeHeroSafely(bounds.left+45,445);}}]
 });
 function drawCombatSword(c,length=53,enemy=false){
  c.save();
@@ -926,6 +936,8 @@ const panelSixteenArt=new Image();
 panelSixteenArt.src='./art/team4_panel_16.webp';
 const panelSeventeenArt=new Image();
 panelSeventeenArt.src='./art/team4_panel_17.webp';
+const panelTwentyTwoArt=new Image();
+panelTwentyTwoArt.src='./art/team4_panel_22.webp';
 const panelTwentyOneLockedArt=new Image(),panelTwentyOneUnlockedArt=new Image();
 panelTwentyOneLockedArt.src='./art/team4_panel_21_locked.webp';
 panelTwentyOneUnlockedArt.src='./art/team4_panel_21_unlocked.webp';
@@ -966,6 +978,8 @@ function draw(){
   ctx.drawImage(panelSeventeenArt,0,0,W,H);
  }else if(panel===21&&campGateArt().complete&&campGateArt().naturalWidth>0){
   ctx.drawImage(campGateArt(),0,0,W,H);
+ }else if(panel===22&&panelTwentyTwoArt.complete&&panelTwentyTwoArt.naturalWidth>0){
+  ctx.drawImage(panelTwentyTwoArt,0,0,W,H);
  }else if(panel===18&&panelEighteenArt.complete&&panelEighteenArt.naturalWidth>0){
   ctx.drawImage(panelEighteenArt,0,0,W,H);
  }else if(panel===14&&panelFourteenArt.complete&&panelFourteenArt.naturalWidth>0){
@@ -1033,11 +1047,15 @@ function panelTwoBlocked(x,y){
 // Forest scenery: solid outer foliage, with openings only at approved exits.
 // Keep a walkable approach to every hidden armor search hotspot. This protects
 // the painted forest boundaries without putting invisible walls across trails.
-const forestPanels=new Set([3,8,9,13,14,15,16,17,18,21]);
+const forestPanels=new Set([3,8,9,13,14,15,16,17,18,21,22]);
 // Painted forest walls extend far inside the screen; a thin 48px border
 // leaves the character walking through trees. These masks follow the major
 // tree/rock masses while keeping the trail openings and armor searches open.
 const forestFoliageShapes={
+ 22:[
+  [[0,0],[1120,0],[1120,255],[1030,285],[950,290],[850,270],[760,260],[680,285],[625,330],[585,390],[530,400],[430,390],[350,375],[260,390],[180,420],[100,415],[0,400]],
+  [[0,490],[100,505],[200,505],[300,470],[375,455],[470,485],[550,485],[620,465],[680,425],[720,365],[770,350],[850,365],[940,385],[1030,385],[1120,365],[1120,720],[0,720]]
+ ],
  16:[
   [[0,0],[1120,0],[1120,260],[990,280],[820,300],[670,330],[520,350],[390,380],[240,445],[110,520],[0,565]],
   [[0,690],[65,655],[140,620],[190,580],[240,545],[290,510],[325,500],[310,720],[0,720]],
@@ -1155,12 +1173,17 @@ function tryExit(side,axis){
  if(panel===13&&side==='north'&&!flags.has('southBramblesCleared'))return false;
  if(panel===14&&side==='west'&&!flags.has('westBramblesCleared'))return false;
  if(panel===13&&side==='east'&&!flags.has('westBramblesCleared'))return false;
+ const fromPanel=panel;
  panel=exit.to;
  if(panel===2&&!quest.started&&!quest.gateKey&&!quest.gateOpen)setQuest('Talk to Old Villager');
  if(side==='west')hero.x=bounds.right-6;
  if(side==='east')hero.x=bounds.left+6;
  if(side==='north')hero.y=bounds.bottom-6;
  if(side==='south')hero.y=bounds.top+6;
+ if(fromPanel===21&&panel===22)hero.y=445;
+ if(fromPanel===22&&panel===21)hero.y=315;
+ if(fromPanel===22&&panel===23)hero.y=315;
+ if(fromPanel===23&&panel===22)hero.y=315;
  placeHeroSafely(hero.x,hero.y);
  return true;
 }
