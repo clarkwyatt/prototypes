@@ -288,10 +288,9 @@
      const aligned=(dir==="left"||dir==="right")?Math.abs(y-480)<=half-radius:Math.abs(x-816)<=half-radius;
      if(aligned&&links[panel][dir]){
        panel=links[panel][dir];
-       hero.x=dir==="left"?width-radius-8:dir==="right"?radius+8:x;
-       hero.y=dir==="top"?height-radius-8:dir==="bottom"?radius+8:y;
-       // Temporary automatic kidnapping transition; no return to village.
-       if(panel===6&&dir==="bottom"){kidnapAt=performance.now()+900;hero.x=816;hero.y=480;}
+       hero.x=dir==="left"?width-radius-48:dir==="right"?radius+48:x;
+       hero.y=dir==="top"?height-radius-48:dir==="bottom"?radius+48:y;
+       // Kidnapping will be triggered by the actual encounter, not by entering panel 06.
        return;
      }
    }
@@ -315,6 +314,6 @@
  window.addEventListener("keyup",e=>keys.delete(e.key.length===1?e.key.toLowerCase():e.key));
  window.addEventListener("blur",()=>{keys.clear();});
  // Development-only console navigation, including the kidnapping panel.
- window.team2Debug={go(p){if(!links[p])return false;closePopup();kidnapAt=0;panel=p;hero.x=816;hero.y=480;draw();return true;},get panel(){return panel;},links,state,objects,refreshUI};
+ window.team2Debug={go(p){if(!links[p])return false;closePopup();kidnapAt=0;panel=p;hero.x=816;hero.y=480;draw();return true;},kidnap(){if(panel!==6)return false;kidnapAt=performance.now()+900;return true;},get panel(){return panel;},links,state,objects,refreshUI};
  resize();requestAnimationFrame(update);
 })();
