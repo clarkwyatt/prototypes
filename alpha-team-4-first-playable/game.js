@@ -936,6 +936,24 @@ const panelSixteenArt=new Image();
 panelSixteenArt.src='./art/team4_panel_16.webp';
 const panelSeventeenArt=new Image();
 panelSeventeenArt.src='./art/team4_panel_17.webp';
+const panelTwentyFiveLockedArt=new Image(),panelTwentyFiveUnlockedArt=new Image();
+panelTwentyFiveLockedArt.src='./art/team4_panel_25_locked.webp';
+panelTwentyFiveUnlockedArt.src='./art/team4_panel_25_unlocked.webp';
+const treasureArt=()=>flags.has('treasureChestOpen')?panelTwentyFiveUnlockedArt:panelTwentyFiveLockedArt;
+// The treasure pile is solid; the chest can be reached from the central steps.
+panels[24].objects.push({
+ id:'treasureChest',name:'Treasure Chest',x:560,y:325,
+ outline:new Path2D('M -104 60 L -104 -22 Q -104 -70 -76 -70 L 78 -70 Q 104 -60 104 -20 L 104 60 Z'),
+ reach:55,solid:false,draw(){},isVisible:()=>!flags.has('treasureChestOpen'),
+ description:'A magnificent chest rests atop a mountain of gold.',
+ actions:[{label:'USE CASTLE KEY',primary:true,available:()=>inventory.has('Castle Key'),run:()=>{
+  if(flags.has('treasureChestOpen'))return;
+  flags.add('treasureChestOpen');removeItem('Castle Key');addItem('Flawless Diamond');
+  setQuest('Flawless Diamond Found!');
+  copyEl.textContent='Inside the glorious chest, a brilliant diamond shines among the treasures.';
+  appendItemReward('Flawless Diamond');showDialogueCard();
+ }}]
+});
 const panelTwentyFourLockedArt=new Image(),panelTwentyFourUnlockedArt=new Image();
 panelTwentyFourLockedArt.src='./art/team4_panel_24_locked.webp';
 panelTwentyFourUnlockedArt.src='./art/team4_panel_24_unlocked.webp';
@@ -945,12 +963,12 @@ panels[23].objects.push({
  id:'castleGate',name:'Castle Gate',x:933,y:260,outline:castleGateOutline,reach:55,solid:false,draw(){},
  isVisible:()=>!flags.has('castleGateOpen'),description:'The castle gate is locked.',
  actions:[{label:'USE CASTLE KEY',primary:true,available:()=>inventory.has('Castle Key'),run:()=>{
-  flags.add('castleGateOpen');removeItem('Castle Key');closePopup();
+  flags.add('castleGateOpen');setQuest('Find the Flawless Diamond');closePopup();
  }}]
 },{
  id:'castleGateOpen',name:'Castle Gate',x:933,y:260,outline:castleGateOutline,reach:55,solid:false,draw(){},
  isVisible:()=>flags.has('castleGateOpen'),description:'The castle gate stands open.',
- actions:[{label:'ENTER',primary:true,run:()=>{closePopup();panel=25;placeHeroSafely(bounds.left+45, H/2);}}]
+ actions:[{label:'ENTER',primary:true,run:()=>{closePopup();panel=25;placeHeroSafely(W/2,H-100);}}]
 });
 const panelTwentyThreeArt=new Image();
 panelTwentyThreeArt.src='./art/team4_panel_23.webp';
@@ -996,6 +1014,8 @@ function draw(){
   ctx.drawImage(panelSeventeenArt,0,0,W,H);
  }else if(panel===21&&campGateArt().complete&&campGateArt().naturalWidth>0){
   ctx.drawImage(campGateArt(),0,0,W,H);
+ }else if(panel===25&&treasureArt().complete&&treasureArt().naturalWidth>0){
+  ctx.drawImage(treasureArt(),0,0,W,H);
  }else if(panel===24&&castleGateArt().complete&&castleGateArt().naturalWidth>0){
   ctx.drawImage(castleGateArt(),0,0,W,H);
  }else if(panel===23&&panelTwentyThreeArt.complete&&panelTwentyThreeArt.naturalWidth>0){
@@ -1122,6 +1142,14 @@ const forestCollisionPaths=Object.fromEntries(Object.entries(forestFoliageShapes
  })
 ]));
 function forestFoliageBlocked(x,y){
+ if(panel===25){
+  // Walkable foreground and central carpet steps; block gold, walls and braziers.
+  if(x<150||x>970||y>H-25)return true;
+  if(y<395)return true;
+  if(y<550&&(x<425||x>695))return true;
+  if(y>560&&(x<165||x>955))return true;
+  return false;
+ }
  if(!forestPanels.has(panel))return false;
  const exits=panels[panel-1].exits;
  const passage=(side,coordinate)=>{
@@ -1200,7 +1228,7 @@ function tryExit(side,axis){
  if(panel===2&&side==='east')return false;
  if(panel===21&&side==='east'&&!flags.has('campGateOpen'))return false;
  if(panel===24&&side==='east')return false;
- if(panel===25&&side==='west'&&!flags.has('castleGateOpen'))return false;
+ if(panel===25)return false;
  if(panel===8&&side==='south'&&!flags.has('southBramblesCleared'))return false;
  if(panel===13&&side==='north'&&!flags.has('southBramblesCleared'))return false;
  if(panel===14&&side==='west'&&!flags.has('westBramblesCleared'))return false;
