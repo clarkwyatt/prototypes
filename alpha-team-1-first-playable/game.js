@@ -141,7 +141,7 @@
     if(panel===22&&/^Kitten Cage [123]$/.test(target.title)){
       const index=Number(target.title.slice(-1))-1;
       if(!rescuedKittens[index])options.push(button("UNLOCK",()=>{
-        if(!hasDogHouseKey)p.textContent="The cage is locked. Look for the key in the dog house.";
+        if(!hasDogHouseKey)p.textContent="The cage is locked.";
         else{
           rescuedKittens[index]=true;playGateUnlockSfx();updateHud();
           p.textContent="The kitten is returning back to the village!";
@@ -413,7 +413,7 @@
     ctx.closePath();return true;
   }
   const panel22Hotspots=[
-    ["Dog House","A wooden dog house with a paw print above the door. A key may be inside.",.747,.350,.224,.285],
+    ["Dog House","A wooden dog house with a paw print above the door.",.747,.350,.224,.285],
     ["Kitten Cage 1","A little tuxedo kitten is trapped inside.",.212,.703,.115,.205],
     ["Kitten Cage 2","A little gray tabby kitten is trapped inside.",.371,.703,.115,.205],
     ["Kitten Cage 3","A little calico kitten is trapped inside.",.530,.703,.115,.205],
@@ -548,7 +548,7 @@
     pts.forEach(([x,y],i)=>i?ctx.lineTo(x*width,y*height):ctx.moveTo(x*width,y*height));ctx.closePath();return true;
   }
   function villageTargets(){
-    if(panel===18)return [{type:'VILLAGE_ART',title:'Northern Gate',description:mazeGateOpen?'The gate is open.':'The gate is locked. The Dog House Key will open it.',x:.5,y:.065,w:.145,h:.13,id:180}];
+    if(panel===18)return [{type:'VILLAGE_ART',title:'Northern Gate',description:mazeGateOpen?'The gate is open.':'The gate is locked.',x:.5,y:.065,w:.145,h:.13,id:180}];
     const art=panel===11?panel11Hotspots:panel===16?panel16Hotspots:panel===21?panel21Hotspots:panel===12?panel12Hotspots:panel===17?panel17Hotspots:panel===19?panel19Hotspots:panel===24?panel24Hotspots:panel===23?panel23Hotspots:panel===22?panel22Hotspots:panel===13?panel13Hotspots:panel===8?panel8Hotspots:panel===3?panel3Hotspots:panel===4?panel4Hotspots:panel===5?panel5Hotspots:(villageHotspots[panel]||[]);
     // Keep the wooden gate interactive after unlocking so it can be clicked to enter Panel 17.
     if(panel===6&&villageGateOpen)return art.filter(entry=>entry[0]!=="Village Gate").map(([title,description,x,y,w,h],i)=>({type:"VILLAGE_ART",title,description,x,y,w,h,id:i}));
