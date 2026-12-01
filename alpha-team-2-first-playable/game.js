@@ -115,6 +115,13 @@
  const climbOpening=polygon([[1370,150],[1385,103],[1410,78],[1440,75],[1470,110],[1495,120],[1510,160],[1535,194],[1540,229],[1510,251],[1480,240],[1450,224],[1400,220],[1380,200]]);
  objects.push({panel:2,name:"Candy Rock Wall",description:"A rocky opening leads up the candy wall.",shape:climbOpening,x:1450,y:245,range:185,actions:[{label:"CLIMB",primary:true,run:s=>{s.encounters.climbRequested=true;closePopup();}}]});
  footprints[2].push(polygon([[1150,0],[1632,0],[1632,370],[1570,400],[1540,330],[1535,255],[1510,225],[1540,194],[1510,160],[1495,120],[1470,110],[1440,75],[1410,78],[1385,103],[1370,150],[1380,200],[1400,220],[1390,260],[1350,340],[1290,380],[1240,390],[1270,280],[1200,220],[1120,190]]),polygon([[1632,365],[1632,960],[1000,960],[1010,905],[1110,870],[1220,800],[1260,710],[1240,650],[1280,580],[1370,520],[1450,460],[1510,415]]),climbOpening,oval(100,285,100,65),oval(250,430,48,32),oval(1070,275,53,35),oval(1025,45,48,30),oval(500,230,17,25),oval(1110,190,25,25),oval(1175,870,70,40),polygon([[0,0],[35,0],[35,960],[0,960]]),polygon([[0,0],[1632,0],[1632,35],[0,35]]),polygon([[0,925],[560,925],[560,960],[0,960]]),polygon([[1020,925],[1632,925],[1632,960],[1020,960]]));
+
+ footprints[24]=[];
+ candy(24,"Candy Rock Wall","A towering wall of colorful rock candy.",[[0,0],[350,0],[375,100],[260,110],[120,105],[125,175],[145,240],[160,300],[185,390],[190,480],[220,570],[260,650],[290,735],[245,780],[190,850],[230,960],[0,960]],polygon([[0,0],[350,0],[375,100],[260,110],[120,105],[125,175],[145,240],[160,300],[185,390],[190,480],[220,570],[260,650],[290,735],[245,780],[190,850],[230,960],[0,960]]),215,475);
+ candy(24,"Giant Cupcake","A cupcake topped with frosting and a cherry.",[[540,190],[550,165],[580,150],[585,135],[605,130],[620,150],[642,163],[655,190],[650,220],[630,250],[570,250],[550,225]],oval(600,226,50,26),600,250);
+ candy(24,"Chocolate Stump","A chocolate stump covered in icing and sprinkles.",[[1275,190],[1290,165],[1325,150],[1380,150],[1420,165],[1440,190],[1440,225],[1425,270],[1440,300],[1390,315],[1320,315],[1275,290]],oval(1355,270,78,45),1355,310);
+ candy(24,"Chocolate Squares","A stack of giant chocolate squares.",[[1245,725],[1280,695],[1290,660],[1370,625],[1450,660],[1470,705],[1510,730],[1525,765],[1510,805],[1430,835],[1360,805],[1300,785],[1245,765]],polygon([[1245,725],[1290,700],[1300,675],[1370,650],[1450,680],[1470,710],[1510,735],[1525,765],[1510,805],[1430,835],[1360,805],[1300,785],[1245,765]]),1380,810);
+ footprints[24].push(oval(1260,298,52,40),oval(1395,310,44,32),oval(1535,280,76,55),oval(1300,120,44,35),oval(1250,790,55,45),oval(1320,850,60,48),oval(1515,680,20,25),oval(1480,680,18,24),oval(525,210,15,22),oval(560,195,15,20),oval(245,845,55,65),oval(345,850,55,60),oval(300,905,50,50),polygon([[0,0],[675,0],[675,40],[0,40]]),polygon([[1045,0],[1632,0],[1632,40],[1045,40]]),polygon([[1597,0],[1632,0],[1632,960],[1597,960]]),polygon([[0,925],[1632,925],[1632,960],[0,960]]));
  function blocked(x,y){const shapes=[...(footprints[panel]||[]),...(panel===7&&!state.world.vinesEaten?[vines]:[])];return shapes.some(p=>ctx.isPointInPath(p,x,y)||ctx.isPointInPath(p,x-17,y)||ctx.isPointInPath(p,x+17,y)||ctx.isPointInPath(p,x,y+15)||ctx.isPointInPath(p,x,y-15));}
 
  const stage=document.createElement("main");
@@ -379,11 +386,13 @@
    let x=hero.x+dx,y=hero.y+dy;
    const dir=x<radius?"left":x>width-radius?"right":y<radius?"top":y>height-radius?"bottom":null;
    if(dir){
-     const aligned=(dir==="left"||dir==="right")?(panel===21&&dir==="right"?y>=310&&y<=450:Math.abs(y-480)<=half-radius):(panel===2&&dir==="bottom"?x>=620&&x<=950:panel===1&&dir==="bottom"?x>=610&&x<=930:panel===6&&dir==="top"?x>=665&&x<=980:panel===6&&dir==="bottom"?x>=665&&x<=960:panel===11&&dir==="top"?x>=680&&x<=955:panel===11&&dir==="bottom"?x>=640&&x<=950:panel===16&&dir==="top"?x>=680&&x<=945:panel===16&&dir==="bottom"?x>=620&&x<=900:panel===21&&dir==="top"?x>=670&&x<=885:panel===17? (dir==="top"?x>=795&&x<=970:x>=490&&x<=960):panel===12?(dir==="top"?x>=790&&x<=980:x>=640&&x<=1040):panel===7?(dir==="top"?x>=700&&x<=990:x>=500&&x<=850):Math.abs(x-816)<=half-radius);
+     const aligned=(dir==="left"||dir==="right")?(panel===21&&dir==="right"?y>=310&&y<=450:Math.abs(y-480)<=half-radius):(panel===24&&dir==="top"?x>=730&&x<=980:panel===2&&dir==="bottom"?x>=620&&x<=950:panel===1&&dir==="bottom"?x>=610&&x<=930:panel===6&&dir==="top"?x>=665&&x<=980:panel===6&&dir==="bottom"?x>=665&&x<=960:panel===11&&dir==="top"?x>=680&&x<=955:panel===11&&dir==="bottom"?x>=640&&x<=950:panel===16&&dir==="top"?x>=680&&x<=945:panel===16&&dir==="bottom"?x>=620&&x<=900:panel===21&&dir==="top"?x>=670&&x<=885:panel===17? (dir==="top"?x>=795&&x<=970:x>=490&&x<=960):panel===12?(dir==="top"?x>=790&&x<=980:x>=640&&x<=1040):panel===7?(dir==="top"?x>=700&&x<=990:x>=500&&x<=850):Math.abs(x-816)<=half-radius);
      if(aligned&&links[panel][dir]&&!(panel===2&&dir==="right")&&!(panel===7&&dir==="top"&&!state.world.vinesEaten)){
        panel=links[panel][dir];
        hero.x=dir==="left"?width-radius-48:dir==="right"?radius+48:x;
        hero.y=dir==="top"?height-radius-48:dir==="bottom"?radius+48:y;
+       if(panel===24&&dir==="right"){hero.x=240;hero.y=450;}
+       if(panel===24&&dir==="bottom")hero.x=Math.max(740,Math.min(980,hero.x));
        if(panel===2&&dir==="top")hero.x=Math.max(620,Math.min(950,hero.x));
        if(panel===1&&dir==="top")hero.x=Math.max(610,Math.min(930,hero.x));
        if(panel===6&&dir==="bottom")hero.x=Math.max(665,Math.min(930,hero.x));
