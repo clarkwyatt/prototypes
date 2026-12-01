@@ -344,5 +344,28 @@
  window.addEventListener("blur",()=>{keys.clear();});
  // Development-only console navigation, including the kidnapping panel.
  window.team2Debug={go(p){if(!links[p])return false;closePopup();kidnapAt=0;panel=p;hero.x=816;hero.y=480;draw();return true;},kidnap(){if(panel!==6)return false;kidnapAt=performance.now()+900;return true;},get panel(){return panel;},links,state,objects,refreshUI};
+
+ const debug=document.createElement("div");
+ debug.id="debug-nav";debug.style.cssText="position:absolute;right:12px;bottom:12px;z-index:12;font:700 12px system-ui,sans-serif;color:#385342";
+ debug.innerHTML='<button id="debug-toggle" type="button" aria-expanded="false" aria-controls="debug-menu">Debug</button><div id="debug-menu" hidden><label for="debug-panel">Teleport to panel</label><select id="debug-panel" aria-label="Jump to panel"></select><button id="debug-go" type="button">GO</button><div id="build-commit">Commit: checking…</div></div>';
+ stage.append(debug);
+ const debugStyle=document.createElement("style");debugStyle.textContent=`
+ #debug-toggle{padding:9px 14px;border:2px solid #d9c69c;border-radius:12px;background:#fff9e9ee;color:#385342;font:inherit;cursor:pointer;box-shadow:0 3px 12px #20392b45}
+ #debug-menu{position:absolute;right:0;bottom:calc(100% + 8px);width:185px;padding:12px;background:#fff9e9;border:2px solid #d9c69c;border-radius:12px;box-shadow:0 4px 16px #20392b65}
+ #debug-menu[hidden]{display:none}#debug-menu label{display:block;margin-bottom:5px}
+ #debug-panel{width:100%;font:inherit;padding:6px;border:1px solid #b8b09a;border-radius:7px;background:white;color:#243c2e}
+ #debug-go{margin-top:8px;width:100%;font:inherit;padding:7px;border:0;border-radius:7px;background:#358b5d;color:white;cursor:pointer}
+ #build-commit{margin-top:10px;padding-top:9px;border-top:1px solid #d9c69c;font:600 11px system-ui,sans-serif;overflow-wrap:anywhere}
+ `;document.head.append(debugStyle);
+ const debugToggle=el("debug-toggle"),debugMenu=el("debug-menu"),debugPanel=el("debug-panel");
+ for(const p of [...route].sort((a,b)=>a-b)){const option=document.createElement("option");option.value=p;option.textContent="Panel "+String(p).padStart(2,"0");debugPanel.append(option);}
+ function closeDebug(){debugMenu.hidden=true;debugToggle.setAttribute("aria-expanded","false");}
+ debugToggle.onclick=()=>{if(!debugMenu.hidden){closeDebug();return;}debugPanel.value=String(panel);debugMenu.hidden=false;debugToggle.setAttribute("aria-expanded","true");};
+ el("debug-go").onclick=()=>{window.team2Debug.go(Number(debugPanel.value));keys.clear();closeDebug();debugToggle.focus();};
+ document.addEventListener("pointerdown",e=>{if(!debug.contains(e.target))closeDebug();});
+ debug.addEventListener("keydown",e=>{e.stopPropagation();if(e.key==="Escape"){closeDebug();debugToggle.focus();}});
+ async function latestCommit(){try{const response=await fetch("https://api.github.com/repos/clarkwyatt/prototypes/commits?sha=main&per_page=1",{cache:"no-store"});if(!response.ok)throw Error("HTTP "+response.status);const commits=await response.json();el("build-commit").textContent=commits[0]?.sha?"Commit: "+commits[0].sha.slice(0,7):"Commit: unavailable";}catch(e){el("build-commit").textContent="Commit: unavailable";}}
+ latestCommit();
+
  resize();requestAnimationFrame(update);
 })();
