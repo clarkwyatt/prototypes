@@ -1690,6 +1690,7 @@
   }
 
   function draw() {
+    itemsEl.parentElement.style.transform=panel===18?'translateX(clamp(80px, 15vw, 240px))':'';
     scenery();
     ctx.save();
     ctx.translate(hero.x*width,hero.y*height);
@@ -1717,9 +1718,8 @@
       }
       // Dense tree border on the top and bottom, away from the open maze.
       if(y>.95)return true;
-      if(y<.055&&(!mazeGateOpen||x<.468||x>.532))return true;
+      if(y<.055&&(!mazeGateOpen||x<.405||x>.59))return true;
       if(!mazeGateOpen&&y<.135&&x>.425&&x<.575)return true;
-      if(mazeGateOpen&&y<.15&&((x>.405&&x<.468)||(x>.532&&x<.59)))return true;
       return false;
     }
     if(panel===22){
