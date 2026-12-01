@@ -271,6 +271,11 @@
         const gates={10:[[780,1050],[460,940]],15:[[580,890],[440,890]],20:[[920,1150],[720,1030]],25:[[810,1000],null]}[n];
         if(x<55||x>1577||(y<55&&(x<gates[0][0]||x>gates[0][1]))||(y>905&&(!gates[1]||x<gates[1][0]||x>gates[1][1])))return true;
         if(polygonBlocks(x,y,latePaths[n],12))return false;
+        if(n===10||n===15){
+          if(lateScenery[n].some(o=>polygonBlocks(x,y,o[2],12)))return true;
+          // Open grass beside the trail is walkable; only scenery and outer forest block movement.
+          return !polygonBlocks(x,y,latePaths[n],n===10?175:155);
+        }
         return lateScenery[n].some(o=>polygonBlocks(x,y,o[2],12))||!polygonBlocks(x,y,latePaths[n],40);
       }
       if(n===4||n===5){
