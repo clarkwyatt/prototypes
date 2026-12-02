@@ -13,6 +13,7 @@
    const opp={right:"left",left:"right",top:"bottom",bottom:"top"}[dir];
    links[a][dir]=b;links[b][opp]=a;
  }
+ delete links[24].left;
  let panel=1,lastTime=performance.now(),kidnapAt=0;
  const backgrounds={};
  for(const p of route){
@@ -117,7 +118,7 @@
  footprints[2].push(polygon([[1150,0],[1632,0],[1632,370],[1570,400],[1540,330],[1535,255],[1510,225],[1540,194],[1510,160],[1495,120],[1470,110],[1440,75],[1410,78],[1385,103],[1370,150],[1380,200],[1400,220],[1390,260],[1350,340],[1290,380],[1240,390],[1270,280],[1200,220],[1120,190]]),polygon([[1632,365],[1632,960],[1000,960],[1010,905],[1110,870],[1220,800],[1260,710],[1240,650],[1280,580],[1370,520],[1450,460],[1510,415]]),climbOpening,oval(100,285,100,65),oval(250,430,48,32),oval(1070,275,53,35),oval(1025,45,48,30),oval(500,230,17,25),oval(1110,190,25,25),oval(1175,870,70,40),polygon([[0,0],[35,0],[35,960],[0,960]]),polygon([[0,0],[1632,0],[1632,35],[0,35]]),polygon([[0,925],[560,925],[560,960],[0,960]]),polygon([[1020,925],[1632,925],[1632,960],[1020,960]]));
 
  footprints[24]=[];
- candy(24,"Candy Rock Wall","A towering wall of colorful rock candy.",[[0,0],[350,0],[375,100],[260,110],[120,105],[125,175],[145,240],[160,300],[185,390],[190,480],[220,570],[260,650],[290,735],[245,780],[190,850],[230,960],[0,960]],polygon([[0,0],[350,0],[375,100],[260,110],[120,105],[125,175],[145,240],[160,300],[185,390],[190,480],[220,570],[260,650],[290,735],[245,780],[190,850],[230,960],[0,960]]),215,475);
+ footprints[24].push(polygon([[0,0],[350,0],[350,120],[390,200],[390,310],[345,365],[285,410],[240,475],[215,535],[245,600],[275,660],[280,730],[260,790],[205,840],[175,910],[160,960],[0,960]]));
  candy(24,"Giant Cupcake","A cupcake topped with frosting and a cherry.",[[540,190],[550,165],[580,150],[585,135],[605,130],[620,150],[642,163],[655,190],[650,220],[630,250],[570,250],[550,225]],oval(600,226,50,26),600,250);
  candy(24,"Chocolate Stump","A chocolate stump covered in icing and sprinkles.",[[1275,190],[1290,165],[1325,150],[1380,150],[1420,165],[1440,190],[1440,225],[1425,270],[1440,300],[1390,315],[1320,315],[1275,290]],oval(1355,270,78,45),1355,310);
  candy(24,"Chocolate Squares","A stack of giant chocolate squares.",[[1245,725],[1280,695],[1290,660],[1370,625],[1450,660],[1470,705],[1510,730],[1525,765],[1510,805],[1430,835],[1360,805],[1300,785],[1245,765]],polygon([[1245,725],[1290,700],[1300,675],[1370,650],[1450,680],[1470,710],[1510,735],[1525,765],[1510,805],[1430,835],[1360,805],[1300,785],[1245,765]]),1380,810);
@@ -416,7 +417,7 @@
      const surfaces=[...climbSurfaces[panel],...(panel===3?[[0,width,936]]:[])].sort((a,b)=>a[2]-b[2]);
      for(const [l,r,y] of surfaces){if(hero.x+15>=l&&hero.x-15<=r&&prev<=y+1&&hero.y>=y){hero.y=y;climbV=0;climbGround=true;break;}}
    }
-   if(hero.y<=22&&climbV<0){if(panel===23){stopClimb();state.encounters.climbCompleted=true;panel=24;hero.x=240;hero.y=450;facing='right';return;}if(climbSurfaces[panel+5]){startClimb(panel+5);return;}hero.y=22;climbV=0;}
+   if(hero.y<=22&&climbV<0){if(panel===23){stopClimb();state.encounters.climbCompleted=true;panel=24;hero.x=350;hero.y=480;facing='right';return;}if(climbSurfaces[panel+5]){startClimb(panel+5);return;}hero.y=22;climbV=0;}
    if(hero.y>height+22){if(panel>3)startClimb(panel-5,true);else startClimb();}
  }
  function drawHero(){if(!catAssetsReady||!selectedCat)return;ctx.save();ctx.translate(hero.x,hero.y-(climbing?22:0));drawPixelCat();ctx.restore();}
@@ -461,7 +462,7 @@
        if(panel===14&&dir==="top")hero.x=Math.max(600,Math.min(820,hero.x));
        if(panel===14&&dir==="left")hero.y=Math.max(365,Math.min(490,hero.y));
        if(panel===19)hero.x=Math.max(dir==="top"?550:850,Math.min(dir==="top"?865:1010,hero.x));
-       if(panel===24&&dir==="right"){hero.x=240;hero.y=450;}
+       if(panel===24&&dir==="right"){hero.x=350;hero.y=480;}
        if(panel===24&&dir==="bottom")hero.x=Math.max(740,Math.min(980,hero.x));
        if(panel===2&&dir==="top")hero.x=Math.max(620,Math.min(950,hero.x));
        if(panel===1&&dir==="top")hero.x=Math.max(610,Math.min(930,hero.x));
