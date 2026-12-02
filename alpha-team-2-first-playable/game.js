@@ -397,9 +397,10 @@
  const climbPlatforms08=[[302,641,848],[168,344,699],[487,650,594],[668,872,679],[938,1095,807],[1299,1480,744],[953,1074,605],[1111,1308,491],[307,440,499],[600,920,401],[951,1081,323],[1277,1426,254],[159,446,282],[522,658,218],[781,925,143],[1057,1406,69],[351,484,50],[0,210,34],[0,130,463],[1485,1632,193],[1490,1632,588]];
  const climbPlatforms13=[[438,558,880],[850,972,906],[655,776,805],[992,1110,813],[338,455,742],[1188,1305,733],[819,940,666],[466,585,609],[1085,1207,594],[649,768,537],[871,993,483],[365,483,464],[587,707,377],[1104,1224,371],[846,969,292],[420,540,254],[1050,1167,215],[623,740,170],[826,944,115],[1127,1242,65],[452,566,45],[228,350,205],[145,290,505],[90,267,800],[1280,1405,320],[1340,1508,661]];
  const climbPlatforms18=[[598,712,904],[883,991,887],[449,556,820],[1016,1168,823],[717,825,760],[879,990,686],[542,736,631],[1010,1107,584],[726,834,523],[490,607,466],[903,1087,386],[634,760,335],[495,603,263],[1032,1142,257],[811,968,183],[633,752,128],[1013,1119,54],[525,631,41],[378,474,226],[349,449,518],[1160,1245,432],[1170,1280,695]];
- const climbSurfaces={3:climbPlatforms03,8:climbPlatforms08,13:climbPlatforms13,18:climbPlatforms18};
- const climbEntry={3:[0,width,936],8:[302,641,848],13:[850,972,906],18:[598,712,904]};
- const climbReturn={3:[1068,1250,58],8:[1057,1406,69],13:[452,566,45]};
+ const climbPlatforms23=[[460,525,862],[824,886,892],[1061,1123,805],[642,704,755],[858,921,684],[545,603,621],[1047,1107,587],[801,865,512],[547,607,451],[930,996,380],[709,772,329],[1058,1118,293],[530,593,255],[910,975,200],[693,754,135],[549,615,50],[1021,1087,50],[378,462,225],[349,449,522],[1160,1245,432],[1170,1280,695]];
+ const climbSurfaces={3:climbPlatforms03,8:climbPlatforms08,13:climbPlatforms13,18:climbPlatforms18,23:climbPlatforms23};
+ const climbEntry={3:[0,width,936],8:[302,641,848],13:[850,972,906],18:[598,712,904],23:[824,886,892]};
+ const climbReturn={3:[1068,1250,58],8:[1057,1406,69],13:[452,566,45],18:[525,631,41]};
  let climbing=false,climbV=0,climbGround=true,jumpHeld=false;
  function startClimb(p=3,fromAbove=false){closePopup();panel=p;climbing=true;const landing=fromAbove?climbReturn[p]:climbEntry[p];hero.x=p===3&&!fromAbove?480:(landing[0]+landing[1])/2;hero.y=landing[2];climbV=0;climbGround=true;jumpHeld=keys.has(" ")||keys.has("w")||keys.has("ArrowUp");facing="right";el("t2controls").innerHTML='<span class="t2label">CONTROLS</span>Move: A/D or ←/→ · Jump: SPACE / W / ↑';}
  function stopClimb(){climbing=false;el("t2controls").innerHTML='<span class="t2label">CONTROLS</span>Move: WASD / Arrow Keys';}
@@ -415,7 +416,7 @@
      const surfaces=[...climbSurfaces[panel],...(panel===3?[[0,width,936]]:[])].sort((a,b)=>a[2]-b[2]);
      for(const [l,r,y] of surfaces){if(hero.x+15>=l&&hero.x-15<=r&&prev<=y+1&&hero.y>=y){hero.y=y;climbV=0;climbGround=true;break;}}
    }
-   if(hero.y<=22&&climbV<0){if(climbSurfaces[panel+5]){startClimb(panel+5);return;}hero.y=22;climbV=0;}
+   if(hero.y<=22&&climbV<0){if(panel===23){stopClimb();state.encounters.climbCompleted=true;panel=24;hero.x=240;hero.y=450;facing='right';return;}if(climbSurfaces[panel+5]){startClimb(panel+5);return;}hero.y=22;climbV=0;}
    if(hero.y>height+22){if(panel>3)startClimb(panel-5,true);else startClimb();}
  }
  function drawHero(){if(!catAssetsReady||!selectedCat)return;ctx.save();ctx.translate(hero.x,hero.y-(climbing?22:0));drawPixelCat();ctx.restore();}
