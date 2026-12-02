@@ -402,7 +402,7 @@
    const jump=keys.has(" ")||keys.has("w")||keys.has("ArrowUp");
    walking=!!dx&&climbGround;if(dx){facing=dx>0?"right":"left";walkTime+=dt;}
    hero.x=Math.max(35,Math.min(width-35,hero.x+dx*440*dt));
-   if(jump&&!jumpHeld&&climbGround){climbV=-760;climbGround=false;}
+   if(jump&&!jumpHeld&&climbGround){climbV=-790;climbGround=false;}
    jumpHeld=jump;
    const prev=hero.y;climbV+=1800*dt;hero.y+=climbV*dt;climbGround=false;
    if(climbV>=0){
