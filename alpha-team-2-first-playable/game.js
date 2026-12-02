@@ -395,9 +395,12 @@
 
  const climbPlatforms03=[[370,598,853],[282,424,714],[498,770,610],[304,449,489],[534,707,390],[203,400,299],[344,476,127],[649,875,175],[975,1100,266],[1248,1395,215],[1068,1250,58],[1097,1385,409],[835,990,504],[1123,1270,638],[873,1035,775],[90,260,45],[1410,1580,108]];
  const climbPlatforms08=[[302,641,848],[168,344,699],[487,650,594],[668,872,679],[938,1095,807],[1299,1480,744],[953,1074,605],[1111,1308,491],[307,440,499],[600,920,401],[951,1081,323],[1277,1426,254],[159,446,282],[522,658,218],[781,925,143],[1057,1406,69],[351,484,50],[0,210,34],[0,130,463],[1485,1632,193],[1490,1632,588]];
- const climbSurfaces={3:climbPlatforms03,8:climbPlatforms08};
+ const climbPlatforms13=[[438,558,880],[850,972,906],[655,776,805],[992,1110,813],[338,455,742],[1188,1305,733],[819,940,666],[466,585,609],[1085,1207,594],[649,768,537],[871,993,483],[365,483,464],[587,707,377],[1104,1224,371],[846,969,292],[420,540,254],[1050,1167,215],[623,740,170],[826,944,115],[1127,1242,65],[452,566,45],[228,350,205],[145,290,505],[90,267,800],[1280,1405,320],[1340,1508,661]];
+ const climbSurfaces={3:climbPlatforms03,8:climbPlatforms08,13:climbPlatforms13};
+ const climbEntry={3:[0,width,936],8:[302,641,848],13:[850,972,906]};
+ const climbReturn={3:[1068,1250,58],8:[1057,1406,69]};
  let climbing=false,climbV=0,climbGround=true,jumpHeld=false;
- function startClimb(p=3,fromAbove=false){closePopup();panel=p;climbing=true;const landing=fromAbove?[1068,1250,58]:p===8?[302,641,848]:[0,width,936];hero.x=p===3&&!fromAbove?480:(landing[0]+landing[1])/2;hero.y=landing[2];climbV=0;climbGround=true;jumpHeld=false;facing="right";el("t2controls").innerHTML='<span class="t2label">CONTROLS</span>Move: A/D or ←/→ · Jump: SPACE / W / ↑';}
+ function startClimb(p=3,fromAbove=false){closePopup();panel=p;climbing=true;const landing=fromAbove?climbReturn[p]:climbEntry[p];hero.x=p===3&&!fromAbove?480:(landing[0]+landing[1])/2;hero.y=landing[2];climbV=0;climbGround=true;jumpHeld=keys.has(" ")||keys.has("w")||keys.has("ArrowUp");facing="right";el("t2controls").innerHTML='<span class="t2label">CONTROLS</span>Move: A/D or ←/→ · Jump: SPACE / W / ↑';}
  function stopClimb(){climbing=false;el("t2controls").innerHTML='<span class="t2label">CONTROLS</span>Move: WASD / Arrow Keys';}
  function climbStep(dt){
    const dx=Number(keys.has("d")||keys.has("ArrowRight"))-Number(keys.has("a")||keys.has("ArrowLeft"));
@@ -411,8 +414,8 @@
      const surfaces=[...climbSurfaces[panel],...(panel===3?[[0,width,936]]:[])].sort((a,b)=>a[2]-b[2]);
      for(const [l,r,y] of surfaces){if(hero.x+15>=l&&hero.x-15<=r&&prev<=y+1&&hero.y>=y){hero.y=y;climbV=0;climbGround=true;break;}}
    }
-   if(hero.y<=22&&climbV<0){if(panel===3){startClimb(8);return;}hero.y=22;climbV=0;}
-   if(hero.y>height+22){if(panel===8)startClimb(3,true);else startClimb();}
+   if(hero.y<=22&&climbV<0){if(climbSurfaces[panel+5]){startClimb(panel+5);return;}hero.y=22;climbV=0;}
+   if(hero.y>height+22){if(panel>3)startClimb(panel-5,true);else startClimb();}
  }
  function drawHero(){if(!catAssetsReady||!selectedCat)return;ctx.save();ctx.translate(hero.x,hero.y-(climbing?22:0));drawPixelCat();ctx.restore();}
  function draw(){
@@ -494,7 +497,7 @@
  window.addEventListener("keyup",e=>keys.delete(e.key.length===1?e.key.toLowerCase():e.key));
  window.addEventListener("blur",()=>{keys.clear();});
  // Development-only console navigation, including the kidnapping panel.
- window.team2Debug={go(p){if(!links[p])return false;closePopup();kidnapAt=0;if(p===3||p===8){startClimb(p);draw();return true;}stopClimb();panel=p;hero.x=p===7?600:816;hero.y=480;draw();return true;},kidnap(){if(panel!==6)return false;kidnapAt=performance.now()+900;return true;},get panel(){return panel;},links,state,objects,refreshUI};
+ window.team2Debug={go(p){if(!links[p])return false;closePopup();kidnapAt=0;if(climbSurfaces[p]){startClimb(p);draw();return true;}stopClimb();panel=p;hero.x=p===7?600:816;hero.y=480;draw();return true;},kidnap(){if(panel!==6)return false;kidnapAt=performance.now()+900;return true;},get panel(){return panel;},links,state,objects,refreshUI};
 
  const debug=document.createElement("div");
  debug.id="debug-nav";debug.style.cssText="position:absolute;right:12px;bottom:12px;z-index:12;font:700 12px system-ui,sans-serif;color:#385342";
