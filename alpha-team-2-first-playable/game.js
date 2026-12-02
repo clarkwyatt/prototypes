@@ -113,7 +113,7 @@
  candy(2,"Chocolate Stream","A stream of melted chocolate flows over the rocks.",[[0,491],[100,480],[177,496],[212,536],[260,552],[321,580],[367,619],[414,656],[475,688],[531,730],[592,770],[578,865],[530,888],[470,846],[420,819],[350,793],[280,760],[220,730],[150,700],[85,670],[0,640]],polygon([[0,491],[100,480],[177,496],[212,536],[260,552],[321,580],[367,619],[414,656],[475,688],[531,730],[592,770],[578,865],[530,888],[470,846],[420,819],[350,793],[280,760],[220,730],[150,700],[85,670],[0,640]]),475,685);
  candy(2,"Candy Mushroom","A purple mushroom with white spots.",[[525,220],[535,199],[560,178],[585,173],[613,181],[638,201],[644,222],[625,233],[606,235],[610,270],[580,283],[550,272],[553,235]],oval(580,263,32,20),580,275);
  const climbOpening=polygon([[1370,150],[1385,103],[1410,78],[1440,75],[1470,110],[1495,120],[1510,160],[1535,194],[1540,229],[1510,251],[1480,240],[1450,224],[1400,220],[1380,200]]);
- objects.push({panel:2,name:"Candy Rock Wall",description:"A rocky opening leads up the candy wall.",shape:climbOpening,x:1450,y:245,range:185,actions:[{label:"CLIMB",primary:true,run:s=>{s.encounters.climbRequested=true;closePopup();}}]});
+ objects.push({panel:2,name:"Candy Rock Wall",description:"A rocky opening leads up the candy wall.",shape:climbOpening,x:1450,y:245,range:185,actions:[{label:"CLIMB",primary:true,run:s=>{s.encounters.climbRequested=true;startClimb();}}]});
  footprints[2].push(polygon([[1150,0],[1632,0],[1632,370],[1570,400],[1540,330],[1535,255],[1510,225],[1540,194],[1510,160],[1495,120],[1470,110],[1440,75],[1410,78],[1385,103],[1370,150],[1380,200],[1400,220],[1390,260],[1350,340],[1290,380],[1240,390],[1270,280],[1200,220],[1120,190]]),polygon([[1632,365],[1632,960],[1000,960],[1010,905],[1110,870],[1220,800],[1260,710],[1240,650],[1280,580],[1370,520],[1450,460],[1510,415]]),climbOpening,oval(100,285,100,65),oval(250,430,48,32),oval(1070,275,53,35),oval(1025,45,48,30),oval(500,230,17,25),oval(1110,190,25,25),oval(1175,870,70,40),polygon([[0,0],[35,0],[35,960],[0,960]]),polygon([[0,0],[1632,0],[1632,35],[0,35]]),polygon([[0,925],[560,925],[560,960],[0,960]]),polygon([[1020,925],[1632,925],[1632,960],[1020,960]]));
 
  footprints[24]=[];
@@ -392,7 +392,27 @@
   }
 
 
- function drawHero(){if(!catAssetsReady||!selectedCat)return;ctx.save();ctx.translate(hero.x,hero.y);drawPixelCat();ctx.restore();}
+
+ const climbPlatforms=[[370,598,853],[282,424,714],[498,770,610],[304,449,489],[534,707,390],[203,400,299],[344,476,127],[649,875,175],[975,1100,266],[1248,1395,215],[1068,1250,58],[1097,1385,409],[835,990,504],[1123,1270,638],[873,1035,775],[90,260,45],[1410,1580,108]];
+ let climbing=false,climbV=0,climbGround=true,jumpHeld=false;
+ function startClimb(){closePopup();panel=3;climbing=true;hero.x=480;hero.y=936;climbV=0;climbGround=true;jumpHeld=false;facing="right";el("t2controls").innerHTML='<span class="t2label">CONTROLS</span>Move: A/D or ←/→ · Jump: SPACE / W / ↑';}
+ function stopClimb(){climbing=false;el("t2controls").innerHTML='<span class="t2label">CONTROLS</span>Move: WASD / Arrow Keys';}
+ function climbStep(dt){
+   const dx=Number(keys.has("d")||keys.has("ArrowRight"))-Number(keys.has("a")||keys.has("ArrowLeft"));
+   const jump=keys.has(" ")||keys.has("w")||keys.has("ArrowUp");
+   walking=!!dx&&climbGround;if(dx){facing=dx>0?"right":"left";walkTime+=dt;}
+   hero.x=Math.max(35,Math.min(width-35,hero.x+dx*440*dt));
+   if(jump&&!jumpHeld&&climbGround){climbV=-920;climbGround=false;}
+   jumpHeld=jump;
+   const prev=hero.y;climbV+=1800*dt;hero.y+=climbV*dt;climbGround=false;
+   if(climbV>=0){
+     const surfaces=[...climbPlatforms,[0,width,936]].sort((a,b)=>a[2]-b[2]);
+     for(const [l,r,y] of surfaces){if(hero.x+15>=l&&hero.x-15<=r&&prev<=y+1&&hero.y>=y){hero.y=y;climbV=0;climbGround=true;break;}}
+   }
+   if(hero.y<0){hero.y=0;climbV=0;}
+   if(hero.y>height+80)startClimb();
+ }
+ function drawHero(){if(!catAssetsReady||!selectedCat)return;ctx.save();ctx.translate(hero.x,hero.y-(climbing?22:0));drawPixelCat();ctx.restore();}
  function draw(){
    const img=panel===7&&state.world.vinesEaten?unlocked7:backgrounds[panel];
    if(img.complete&&img.naturalWidth)ctx.drawImage(img,0,0,width,height);
@@ -416,7 +436,7 @@
        }
      }
    }
-   drawHero();highlights();
+   drawHero();if(!climbing)highlights();
  }
  function move(dx,dy){
    let x=hero.x+dx,y=hero.y+dy;
@@ -460,19 +480,19 @@
    let dx=Number(keys.has("ArrowRight")||keys.has("d"))-Number(keys.has("ArrowLeft")||keys.has("a"));
    let dy=Number(keys.has("ArrowDown")||keys.has("s"))-Number(keys.has("ArrowUp")||keys.has("w"));
 
-   const len=Math.hypot(dx,dy);walking=!!len&&overlay.hidden&&!catScreen.isConnected&&!kidnapAt;if(walking){facing=Math.abs(dx)>Math.abs(dy)?(dx>0?"right":"left"):(dy>0?"down":"up");walkTime+=dt;}if(catScreen.isConnected||!overlay.hidden){}else if(kidnapAt){if(now>=kidnapAt){panel=11;hero.x=816;hero.y=480;kidnapAt=0;}}else if(len)move(dx/len*hero.speed*dt,dy/len*hero.speed*dt);
+   const len=Math.hypot(dx,dy);walking=!!len&&overlay.hidden&&!catScreen.isConnected&&!kidnapAt;if(walking){facing=Math.abs(dx)>Math.abs(dy)?(dx>0?"right":"left"):(dy>0?"down":"up");walkTime+=dt;}if(catScreen.isConnected||!overlay.hidden){}else if(kidnapAt){if(now>=kidnapAt){panel=11;hero.x=816;hero.y=480;kidnapAt=0;}}else if(climbing)climbStep(dt);else if(len)move(dx/len*hero.speed*dt,dy/len*hero.speed*dt);
    draw();requestAnimationFrame(update);
  }
 
- canvas.addEventListener("pointerdown",e=>{if(e.button===0)select(e);});
+ canvas.addEventListener("pointerdown",e=>{if(e.button===0&&!climbing)select(e);});
 
 
  window.addEventListener("resize",resize);
- window.addEventListener("keydown",e=>{if(catScreen.isConnected)return;if(!overlay.hidden){if(e.key==="Escape")closePopup();return;}keys.add(e.key.length===1?e.key.toLowerCase():e.key);if(e.key.startsWith("Arrow"))e.preventDefault();});
+ window.addEventListener("keydown",e=>{if(catScreen.isConnected)return;if(!overlay.hidden){if(e.key==="Escape")closePopup();return;}keys.add(e.key.length===1?e.key.toLowerCase():e.key);if(e.key.startsWith("Arrow")||e.key===" ")e.preventDefault();});
  window.addEventListener("keyup",e=>keys.delete(e.key.length===1?e.key.toLowerCase():e.key));
  window.addEventListener("blur",()=>{keys.clear();});
  // Development-only console navigation, including the kidnapping panel.
- window.team2Debug={go(p){if(!links[p])return false;closePopup();kidnapAt=0;panel=p;hero.x=p===7?600:816;hero.y=480;draw();return true;},kidnap(){if(panel!==6)return false;kidnapAt=performance.now()+900;return true;},get panel(){return panel;},links,state,objects,refreshUI};
+ window.team2Debug={go(p){if(!links[p])return false;closePopup();kidnapAt=0;if(p===3){startClimb();draw();return true;}stopClimb();panel=p;hero.x=p===7?600:816;hero.y=480;draw();return true;},kidnap(){if(panel!==6)return false;kidnapAt=performance.now()+900;return true;},get panel(){return panel;},links,state,objects,refreshUI};
 
  const debug=document.createElement("div");
  debug.id="debug-nav";debug.style.cssText="position:absolute;right:12px;bottom:12px;z-index:12;font:700 12px system-ui,sans-serif;color:#385342";
