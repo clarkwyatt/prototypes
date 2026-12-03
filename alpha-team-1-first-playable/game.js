@@ -17,12 +17,10 @@
   ];
   const villagers=[
     [1,"Milo","tuxedo",.39,.76,"I used to take evening walks. Lately, the barking has made me think twice."],
-    [1,"Luna","calico",.76,.53,"Good morning! Have you seen the lovely flowers around the village?"],
-    [2,"Oliver","gray_tabby",.47,.53,"The dogs seem to be getting bolder every night. I hope everyone stays safe."],
-    [2,"Cleo","black",.68,.79,"I love finding a sunny spot for an afternoon nap."],
+    [1,"Luna","calico",.76,.53,"My little calico kitten is missing! I haven’t seen her since last night."],
+    [2,"Oliver","gray_tabby",.47,.53,"My gray tabby kitten disappeared last night. The dogs seem to be getting bolder every night."],
+    [2,"Cleo","black",.68,.79,"My little black kitten is missing. Please keep an eye out for him!"],
     [6,"Felix","black",.49,.48,"I heard a terrible racket beyond the village last night.","Even the bravest cats should be careful out there."],
-    [6,"Poppy","calico",.72,.58,"The village feels quieter than usual. I hope your family is all right."],
-    [7,"Jasper","tuxedo",.40,.51,"I wonder what adventures lie beyond our little village."],
     [7,"Willow","gray_tabby",.64,.70,"There seem to be more dogs around lately. They used to keep their distance."]
   ].map(([panel,title,id,x,y,...cards],i)=>({panel,title,id,x,y,homeX:x,homeY:y,cards,dir:"down",timer:1+i*.35,step:0,moving:false,uid:200+i}));
   function activeVillagers(){return insideHome?[]:villagers.filter(g=>g.panel===panel&&catBounds[g.id]);}
@@ -145,9 +143,21 @@
   let villageGateOpen=false;
   let hasDogHouseKey=false, rescueStarted=false, mazeGateOpen=false;
   const rescuedKittens=[false,false,false];
+  const talkedVillagers=new Set();
+  let leftVillage=false;
   const questEl=document.querySelector("#quest"),itemsEl=document.querySelector("#items");
   function updateHud(){
-    questEl.textContent=rescueStarted?(rescuedKittens.every(Boolean)?(mazeGateOpen?"• Explore beyond the maze":"• Unlock the northern maze gate"):"• Rescue the kittens ("+rescuedKittens.filter(Boolean).length+"/3)"):hasKey&&!doorOpen?"• Unlock the old wooden door":doorOpen?"• Explore beyond the door":"• Explore the Village";
+    const quests=[];
+    if(!homeKeyCollected)quests.push("• Talk to Grandparents");
+    else{
+      quests.push("• Find Your Parents");
+      if(talkedVillagers.size<6)quests.push("   Talk To Villagers ("+talkedVillagers.size+"/6)");
+      else{
+        quests.push("• Find The Kittens ("+rescuedKittens.filter(Boolean).length+"/3)");
+        if(!leftVillage)quests.splice(1,0,"   Leave the Village");
+      }
+    }
+    questEl.style.whiteSpace="pre-wrap";questEl.textContent=quests.join("\n");
     itemsEl.textContent=[hasRod?"Fishing Rod":"",fish?"Fish":"",hasKey?"Silver Key":"",hasPotion?"Magic Potion":"",hasGateKey?"Gate Key":"",hasDogHouseKey?"Dog House Key":""].filter(Boolean).join(" · ")||"Empty";
   }
   const modal=document.createElement("section");
@@ -218,7 +228,7 @@
     p.hidden=true;p.textContent=description;actions.replaceChildren();
     const look=button("EXAMINE",()=>{p.hidden=false;actions.replaceChildren(button("OK",closeInteraction));});
     const options=[look];
-    if(target.villager)options.push(button("TALK",()=>{let index=0;const cards=target.villager.cards;function show(){p.hidden=false;p.textContent=cards[index];actions.replaceChildren(button(index<cards.length-1?"NEXT":"OK",()=>{if(index<cards.length-1){index++;show();}else closeInteraction();}));}show();}));
+    if(target.villager)options.push(button("TALK",()=>{let index=0;const cards=target.villager.cards;function show(){p.hidden=false;p.textContent=cards[index];if(index===cards.length-1){talkedVillagers.add(target.villager.uid);updateHud();}actions.replaceChildren(button(index<cards.length-1?"NEXT":"OK",()=>{if(index<cards.length-1){index++;show();}else closeInteraction();}));}show();}));
     if(insideHome&&target.grandparent)options.push(button("TALK",()=>{
       const grandma=target.title==="Grandma";
       const cards=homeKeyCollected?(grandma?["Be brave, sweetheart. We know you can find your parents."]:["Keep your ears open, little one. Follow any clues you find."]):(grandma?[
@@ -268,10 +278,11 @@
       options.push(button("ENTER",()=>{insideHome=true;hero.x=.5;hero.y=.57;facing="up";closeInteraction();}));
     }
     if(insideHome&&target.title==="Door"){
-      options.push(button("EXIT",()=>{insideHome=false;hero.x=.50;hero.y=.70;facing="down";closeInteraction();}));
+      options.push(button("EXIT",()=>{if(!homeKeyCollected){p.hidden=false;p.textContent="You should talk to your grandparents before leaving.";actions.replaceChildren(button("OK",closeInteraction));return;}insideHome=false;hero.x=.50;hero.y=.70;facing="down";closeInteraction();}));
     }
     if(panel===6&&type==="VILLAGE_ART"&&target.title==="Village Gate"&&!villageGateOpen){
       if(hasGateKey)options.push(button("USE GATE KEY",()=>{
+        if(talkedVillagers.size<6){p.hidden=false;p.textContent="You need to talk to all the villagers before leaving the village.";actions.replaceChildren(button("OK",closeInteraction));return;}
         villageGateOpen=true;hasGateKey=false;
         gateVfxStart=performance.now();playGateUnlockSfx();
         p.textContent="The Gate Key unlocks the village gate! The way ahead is open.";
@@ -526,7 +537,7 @@
   }
   const panel22Hotspots=[
     ["Dog House","A wooden dog house with a paw print above the door.",.747,.350,.224,.285],
-    ["Kitten Cage 1","A little tuxedo kitten is trapped inside.",.212,.703,.115,.205],
+    ["Kitten Cage 1","A little black kitten is trapped inside.",.212,.703,.115,.205],
     ["Kitten Cage 2","A little gray tabby kitten is trapped inside.",.371,.703,.115,.205],
     ["Kitten Cage 3","A little calico kitten is trapped inside.",.530,.703,.115,.205],
     ["Supply Crates","Wooden crates are stacked beside the dog house.",.514,.460,.088,.132],
@@ -1484,7 +1495,7 @@
     // pixels with a dark cage interior, then render the existing cat sprites
     // and redraw the foreground bars from the original art.
     const sw=img.naturalWidth,sh=img.naturalHeight;
-    const kinds=["tuxedo","gray_tabby","calico"];
+    const kinds=["black","gray_tabby","calico"];
     for(let i=0;i<3;i++){
       const cx=[.212,.371,.530][i],l=cx-.025,r=cx+.025,t=.675,b=.782;
       const gradient=ctx.createLinearGradient(0,t*height,0,b*height);
@@ -2417,6 +2428,9 @@
       if(exit && !((panel===18&&direction==='top'||panel===13&&direction==='bottom')&&!mazeGateOpen) && !((panel===2||panel===7)&&direction==="right") && !(panel===7&&direction==="bottom") && !(panel===6&&direction==="bottom"&&!villageGateOpen) && !(panel===11&&direction==="right"&&!forceFieldRemoved) && !(panel===16&&direction==="right"&&!doorOpen) &&
           ((panel===11&&direction==="right"||panel===12&&direction==="left") ? Math.abs(coordinate-exit[1])<=tolerance : ((panel===5||exit[0]===5||panel===4||exit[0]===4||panel===3||exit[0]===3||panel===8||exit[0]===8||panel===13||exit[0]===13||panel===19||exit[0]===19||panel===24||exit[0]===24||panel===23||exit[0]===23)?Math.abs(coordinate-exit[1])<=tolerance:(villageLink || Math.abs(coordinate-exit[1])<=tolerance))) &&
           panels.has(exit[0])){
+        if([1,2,6,7].includes(panel)&&![1,2,6,7].includes(exit[0])&&talkedVillagers.size<6){
+          dialogOpen=true;keys.clear();modal.classList.add("open");modal.querySelector("#interaction-title").textContent="Talk To Villagers";const p=modal.querySelector("#interaction-description");p.hidden=false;p.textContent="You need to talk to all the villagers before leaving the village.";modal.querySelector("#interaction-actions").replaceChildren(button("OK",closeInteraction));return;
+        }
         if(panel===22&&!rescuedKittens.every(Boolean)){
           dialogOpen=true;keys.clear();modal.classList.add("open");
           modal.querySelector("#interaction-title").textContent="Save the kittens!";
@@ -2445,6 +2459,7 @@
         }
         if(landing){
           hero.x=landing.x;hero.y=landing.y;
+          if([1,2,6,7].includes(previousPanel)&&![1,2,6,7].includes(panel)){leftVillage=true;updateHud();}
           if(panel===22){rescueStarted=true;updateHud();}
         }else{
           // Never strand the cat inside collision if no safe entry exists.
