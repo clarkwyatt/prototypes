@@ -144,6 +144,7 @@
   let hasDogHouseKey=false, rescueStarted=false, mazeGateOpen=false;
   const rescuedKittens=[false,false,false];
   const talkedVillagers=new Set();
+  let examinedForce=false, examinedWoodenGate=false;
   let leftVillage=false;
   const questEl=document.querySelector("#quest"),itemsEl=document.querySelector("#items");
   function updateHud(){
@@ -151,6 +152,8 @@
     if(!homeKeyCollected)quests.push("• Talk to Grandparents");
     else{
       quests.push("• Find Your Parents");
+      if(examinedForce&&!forceFieldRemoved)quests.push("   Get Past Force Field");
+      if(examinedWoodenGate&&!doorOpen)quests.push("   Unlock Gate");
       if(talkedVillagers.size<6)quests.push("   Talk To Villagers ("+talkedVillagers.size+"/6)");
       else{
         quests.push("• Find The Kittens ("+rescuedKittens.filter(Boolean).length+"/3)");
@@ -226,7 +229,7 @@
     modal.querySelector("#interaction-title").textContent=title;
     const actions=modal.querySelector("#interaction-actions"),p=modal.querySelector("#interaction-description");
     p.hidden=true;p.textContent=description;actions.replaceChildren();
-    const look=button("EXAMINE",()=>{p.hidden=false;actions.replaceChildren(button("OK",closeInteraction));});
+    const look=button("EXAMINE",()=>{if(type==="FORCE"&&!forceFieldRemoved)examinedForce=true;if(panel===16&&(target.title==="Wooden Gate"||type==="DOOR")&&!doorOpen)examinedWoodenGate=true;updateHud();p.hidden=false;actions.replaceChildren(button("OK",closeInteraction));});
     const options=[look];
     if(target.villager)options.push(button("TALK",()=>{let index=0;const cards=target.villager.cards;function show(){p.hidden=false;p.textContent=cards[index];if(index===cards.length-1){talkedVillagers.add(target.villager.uid);updateHud();}actions.replaceChildren(button(index<cards.length-1?"NEXT":"OK",()=>{if(index<cards.length-1){index++;show();}else closeInteraction();}));}show();}));
     if(insideHome&&target.grandparent)options.push(button("TALK",()=>{
