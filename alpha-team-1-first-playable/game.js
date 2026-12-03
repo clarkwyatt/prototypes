@@ -2219,6 +2219,7 @@
   // Temporary ambient trial: deterministic, decorative particles only.
   function drawOutdoorAmbient(time){
     const village=[1,2,6,7].includes(panel);
+    const forest=[3,4,5,8,10,11,12,13,15,16,17,18,19,20,21,22,23,24].includes(panel);
     const peaceful=![4,18,20,22,23,24,25].includes(panel);
     const seed=panel*1000, h=n=>ambientHash(seed+n);
     const pixel=Math.max(1,Math.round(Math.min(width/816,height/480)));
@@ -2231,9 +2232,9 @@
       ctx.globalAlpha=.30*Math.sin(Math.PI*phase);
       ctx.fillStyle="#fff3c0";ctx.fillRect(Math.round(x),Math.round(y),pixel,pixel);
     }
-    if(village){
+    if(village||forest){
       // Small warm fireflies, with independent pulses and lazy local flight.
-      for(let i=0;i<10;i++){
+      for(let i=0;i<(village||peaceful?10:6);i++){
         const x=(.10+.80*h(i+200)+.035*Math.sin(time*.48+i))*width;
         const y=(.14+.70*h(i+230)+.025*Math.cos(time*.62+i*2))*height;
         const pulse=Math.pow(.5+.5*Math.sin(time*(1.1+h(i+260))+i*2.4),2);
@@ -2243,7 +2244,7 @@
         ctx.fillRect(Math.round(x),Math.round(y),pixel*2,pixel*2);
       }
       // Pixel butterflies with alternating wing poses and meandering flight.
-      for(let i=0;i<4;i++){
+      for(let i=0;i<(village||peaceful?4:2);i++){
         const t=time*(.42+h(i+300)*.20)+i*2.1;
         const x=(.15+.70*h(i+330)+.075*Math.sin(t))*width;
         const y=(.18+.64*h(i+360)+.035*Math.sin(t*1.7))*height;
