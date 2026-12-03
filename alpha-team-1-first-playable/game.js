@@ -1010,7 +1010,7 @@
     }
   }
   canvas.addEventListener("click",e=>{
-    if(fishingGame){const b=canvas.getBoundingClientRect(),x=(e.clientX-b.left)/b.width,y=(e.clientY-b.top)/b.height;if(x<.15&&y<.09){stopFishing();return;}if(fishingGame.state==="aim"){fishingGame.x=Math.max(.04,Math.min(.96,x));castFishing();}return;}
+    if(fishingGame){const b=canvas.getBoundingClientRect(),x=(e.clientX-b.left)/b.width,y=(e.clientY-b.top)/b.height;if(x<.15&&y<.09){stopFishing();return;}if(fishingGame.state==="aim"){castFishing();}return;}
     if(caught||dialogOpen||brewing)return;
     if(panel===18){
       const bounds=canvas.getBoundingClientRect();
@@ -2129,9 +2129,9 @@
     closeInteraction();keys.clear();
     fishingGame={x:.5,y:.13,state:"aim",objects:[],caught:null,msg:"",timer:0,age:0};
     const types=["fish_01","fish_02","fish_03","weeds","tin_can","driftwood","boot"];
-    for(let row=0;row<4;row++)for(let j=0;j<5;j++){
+    for(let row=0;row<4;row++)for(let j=0;j<3;j++){
       const type=j%2===0?types[(j+row)%3]:types[3+(j+row)%4];
-      fishingGame.objects.push({x:j*.24+row*.06,y:.27+row*.16,dir:row%2?-1:1,speed:.065+row*.013,type});
+      fishingGame.objects.push({x:j*.39+row*.06,y:.27+row*.16,dir:row%2?-1:1,speed:.065+row*.013,type});
     }
   }
   function stopFishing(){fishingGame=null;keys.clear();updateHud();}
@@ -2150,7 +2150,7 @@
   }
   function updateFishing(dt){
     const g=fishingGame;g.age+=dt;
-    if(g.state==="aim"||g.state==="drop")g.x=Math.max(.04,Math.min(.96,g.x+((keys.has("ArrowRight")||keys.has("d")?1:0)-(keys.has("ArrowLeft")||keys.has("a")?1:0))*.38*dt));
+    if(g.state==="aim")g.x=Math.max(.04,Math.min(.96,g.x+((keys.has("ArrowRight")||keys.has("d")?1:0)-(keys.has("ArrowLeft")||keys.has("a")?1:0))*.38*dt));
     for(const o of g.objects){o.x+=o.speed*o.dir*dt;if(o.x>1.1)o.x=-.1;if(o.x<-.1)o.x=1.1;}
     if(g.state==="drop"){
       g.y+=.24*dt;
@@ -2181,7 +2181,7 @@
     const font=Math.max(15,height*.027);ctx.font="bold "+font+"px sans-serif";ctx.textBaseline="middle";
     ctx.fillStyle="#173d50";ctx.fillRect(width*.75,height*.015,width*.23,height*.065);ctx.fillStyle="#fff";ctx.textAlign="center";ctx.fillText("FISH: "+fish+" / 5",width*.865,height*.047);
     ctx.fillStyle="#173d50";ctx.fillRect(width*.02,height*.015,width*.12,height*.065);ctx.fillStyle="#fff";ctx.fillText("EXIT",width*.08,height*.047);
-    ctx.fillStyle="#173d50";ctx.fillRect(width*.18,height*.93,width*.64,height*.055);ctx.fillStyle="#fff";ctx.fillText("← / →  MOVE     •     CLICK / SPACE  DROP LINE",width*.5,height*.958);
+    ctx.fillStyle="#173d50";ctx.fillRect(width*.18,height*.93,width*.64,height*.055);ctx.fillStyle="#fff";ctx.fillText("← / →  AIM     •     CLICK / SPACE  DROP LINE",width*.5,height*.958);
     if(g.msg){ctx.fillStyle="#173d50dd";ctx.fillRect(width*.24,height*.43,width*.52,height*.12);ctx.fillStyle="#ffe3a3";ctx.fillText(g.msg,width*.5,height*.49);}
     ctx.textAlign="left";ctx.textBaseline="alphabetic";
   }
