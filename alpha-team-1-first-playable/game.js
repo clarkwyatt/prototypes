@@ -316,7 +316,7 @@
         else{panel=oldPanel;hero.x=oldX;hero.y=oldY;}
       }));
     }
-    if(!insideAlchemist&&panel===21&&target.title==="Alchemist's Cottage")options.push(button("ENTER",()=>{insideAlchemist=true;hero.x=.5;hero.y=.70;facing="up";closeInteraction();}));
+    if(!insideAlchemist&&panel===21&&target.title==="Alchemist's Cottage")options.push(button("ENTER",()=>{insideAlchemist=true;Object.assign(alchemistActor,{x:.28,y:.53,dir:"up",moving:false,step:0});alchemistArrival=performance.now();alchemistLastFrame=alchemistArrival;hero.x=.5;hero.y=.70;facing="up";closeInteraction();}));
     if(insideAlchemist&&target.title==="Door")options.push(button("EXIT",()=>{insideAlchemist=false;hero.x=.78;hero.y=.64;facing="down";closeInteraction();}));
     if(insideAlchemist&&target.title==="Alchemist")options.push(button("TALK",()=>{
       if(forceFieldRemoved)p.textContent="I'm glad my potion helped!";
@@ -693,7 +693,7 @@
   const flowerLocations={"11":[[0,490,337,45,50],[0,151,490,65,55],[0,550,592,75,75],[0,848,582,50,65],[0,1134,311,75,65],[1,381,400,112,112],[1,944,267,112,90],[1,1012,653,120,110],[1,1262,694,135,95],[2,578,130,85,75],[2,273,556,80,80],[2,407,728,80,85],[2,865,149,80,80]],"16":[[0,490,337,45,50],[0,151,490,65,55],[0,488,565,80,80],[0,848,582,50,65],[0,1118,335,75,65],[0,1290,490,70,65],[1,381,400,112,112],[1,944,267,112,90],[1,1012,653,120,110],[1,1262,694,135,95],[2,578,130,85,75],[2,273,556,80,80],[2,407,728,80,85],[2,865,149,80,80]],"21":[[0,548,563,110,70],[0,1208,557,95,90],[0,688,756,65,65],[1,536,146,100,100],[1,871,208,115,110],[1,811,382,95,80],[1,1295,483,115,100],[1,144,420,85,105],[1,409,672,130,100],[1,958,734,150,105],[2,639,337,95,85]]};
   function flowerTargets(){return (flowerLocations[panel]||[]).map(([kind,x,y,w,h],i)=>({type:"VILLAGE_ART",title:recipe[kind],ingredient:recipe[kind],description:"A patch of "+recipe[kind]+".",x:x/1440,y:y/846,w:w/1440,h:h/846,id:500+i}));}
   function targets(){
-    if(insideAlchemist)return [{type:"VILLAGE_ART",title:"Alchemist",description:"A wise potion maker.",x:.5,y:.43,w:.065,h:.10,id:600},{type:"VILLAGE_ART",title:"Door",description:"The way back outside.",x:.5,y:.87,w:.13,h:.14,id:601}];
+    if(insideAlchemist)return [{type:"VILLAGE_ART",title:"Alchemist",description:"A wise potion maker.",x:alchemistActor.x,y:alchemistActor.y-7/height,w:48/width,h:53/height,id:600},{type:"VILLAGE_ART",title:"Door",description:"The way back outside.",x:.5,y:.87,w:.13,h:.14,id:601}];
     if(insideHome)return [...homeObjects.map(([title,description,x,y,w,h],id)=>({type:'VILLAGE_ART',title,description,x,y,w,h,id})),...grandparents.filter(g=>catBounds[g.id]).map((g,i)=>({type:"VILLAGE_ART",title:g.title,description:g.id==="grandma"?"Your loving grandma.":"Your kind grandpa.",x:g.x,y:g.y-7/height,w:48/width,h:53/height,id:100+i,grandparent:true}))];
     if(illustratedPanels.has(panel)){
       const list=[...flowerTargets(),...villageTargets()];
@@ -1870,7 +1870,8 @@
   });
   loadCatSprites(true).catch(error=>console.error("Grandparent sprite loading failed:",error));
   loadCatSprites(false,true).catch(error=>console.error("Alchemist sprite loading failed:",error));
-  const alchemistActor={id:"alchemist",uid:600,x:.5,y:.43,dir:"down",moving:false,step:0};
+  const alchemistActor={id:"alchemist",uid:600,x:.28,y:.53,dir:"up",moving:false,step:0};
+  let alchemistArrival=0,alchemistLastFrame=0;
   function drawPixelCat(){
     const sprites=catFrames[selectedCat];
     const frames=sprites && sprites[facing];
@@ -2029,7 +2030,15 @@
     itemsEl.parentElement.style.transform=panel===18?'translateX(clamp(80px, 15vw, 240px))':'';
     scenery();
     drawEnvironmentalVfx();
-    if(insideAlchemist&&!dialogOpen){const dx=hero.x-alchemistActor.x,dy=hero.y-alchemistActor.y;alchemistActor.dir=Math.abs(dx*width)>Math.abs(dy*height)?(dx<0?"left":"right"):(dy<0?"up":"down");}
+    if(insideAlchemist){
+      const now=performance.now(),dt=Math.min(.05,Math.max(0,(now-alchemistLastFrame)/1000));alchemistLastFrame=now;
+      const g=alchemistActor;
+      if(!dialogOpen&&now-alchemistArrival>1200){
+        const dx=.48-g.x,dy=.60-g.y,dist=Math.hypot(dx*width,dy*height);
+        if(dist>2){const amount=Math.min(1,dt*width*.11/dist);g.x+=dx*amount;g.y+=dy*amount;g.moving=true;g.step+=dt;g.dir=Math.abs(dx*width)>Math.abs(dy*height)?"right":"down";}
+        else{g.moving=false;const hx=hero.x-g.x,hy=hero.y-g.y;g.dir=Math.abs(hx*width)>Math.abs(hy*height)?(hx<0?"left":"right"):(hy<0?"up":"down");}
+      }else g.moving=false;
+    }
     const actors=insideAlchemist?(catBounds.alchemist?[alchemistActor]:[]):insideHome?grandparents:activeVillagers();
     for(const g of actors.filter(g=>g.y<=hero.y).sort((a,b)=>a.y-b.y))drawGrandparent(g);
     ctx.save();
@@ -2044,7 +2053,7 @@
     highlight();
   }
   function blocked(x,y) {
-    if(insideAlchemist)return x<.08||x>.92||y<.35||y>.91||(Math.abs(x-.5)<.045&&Math.abs(y-.43)<.055);
+    if(insideAlchemist)return x<.08||x>.92||y<.35||y>.91||(Math.abs(x-alchemistActor.x)<.025&&Math.abs(y-alchemistActor.y)<.035);
     if(insideHome)return homeCollision(x,y);
     // Art-matched solid footprints, inset from the interaction outlines.
     // Trees collide at their trunks, cottages at their walls, and smaller
