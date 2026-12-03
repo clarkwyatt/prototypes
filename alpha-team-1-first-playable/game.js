@@ -10,7 +10,7 @@
   const homeInterior=new Image();
   homeInterior.src="art/team1_cat_house_interior.webp";
   let insideHome=true, homeKeyCollected=false;
-  hero.x=.5;hero.y=.65;
+  hero.x=.5;hero.y=.57;
   const grandparents=[
     {id:"grandma",title:"Grandma",x:.39,y:.52,dir:"down",timer:1,step:0,moving:false,route:[[.39,.52],[.39,.70],[.35,.56],[.39,.52]],next:1},
     {id:"grandpa",title:"Grandpa",x:.65,y:.66,dir:"left",timer:2,step:0,moving:false,route:[[.65,.66],[.65,.49],[.58,.49],[.58,.70],[.65,.66]],next:1}
@@ -265,7 +265,7 @@
       }));
     }
     if(!insideHome&&panel===1&&target.title==="Cat's Home"){
-      options.push(button("ENTER",()=>{insideHome=true;hero.x=.5;hero.y=.70;facing="up";closeInteraction();}));
+      options.push(button("ENTER",()=>{insideHome=true;hero.x=.5;hero.y=.57;facing="up";closeInteraction();}));
     }
     if(insideHome&&target.title==="Door"){
       options.push(button("EXIT",()=>{insideHome=false;hero.x=.50;hero.y=.70;facing="down";closeInteraction();}));
@@ -1050,7 +1050,7 @@
   }
   // Initialize dog state without moving the cat away from the village spawn.
   resetMaze();
-  hero.x=.51;hero.y=.81;facing="down";
+  hero.x=.5;hero.y=.57;facing="down";
   function dogFacing(d){
     const alternate=Math.floor((mazeClock+d.phase)/3)%2===0;
     return d.axis==="horizontal"?(alternate?0:Math.PI):(alternate?Math.PI/2:-Math.PI/2);
