@@ -1,5 +1,44 @@
 // Team 2: temporary navigation foundation.
 (() => {
+// Shared Team 1 gold sparkle treatment. Set false for the original outline.
+const GOLD_SPARKLE_HIGHLIGHTS=true;
+const sparkleMaskCanvas=document.createElement("canvas");
+const sparkleMaskCtx=sparkleMaskCanvas.getContext("2d");
+function goldSparkleHighlight(shape,ox,oy,w,h){
+  const time=performance.now()/1000,unit=Math.min(w,h);
+  // Measure the actual silhouette in a small offscreen mask, including local paths.
+  const scale=0.125,mw=Math.ceil(w*scale),mh=Math.ceil(h*scale);
+  if(sparkleMaskCanvas.width!==mw||sparkleMaskCanvas.height!==mh){sparkleMaskCanvas.width=mw;sparkleMaskCanvas.height=mh;}
+  const m=sparkleMaskCtx;m.setTransform(1,0,0,1,0,0);m.clearRect(0,0,mw,mh);
+  m.setTransform(scale,0,0,scale,ox*scale,oy*scale);m.fillStyle="#fff";m.fill(shape);
+  const pixels=m.getImageData(0,0,mw,mh).data;
+  let l=mw,r=-1,t=mh,b=-1;
+  for(let j=0;j<mh;j++)for(let i=0;i<mw;i++)if(pixels[(j*mw+i)*4+3]){l=Math.min(l,i);r=Math.max(r,i);t=Math.min(t,j);b=Math.max(b,j);}
+  if(r<l)return;
+  const x=(l+r+1)/(2*scale)-ox,y=(t+b+1)/(2*scale)-oy,bw=(r-l+1)/scale,bh=(b-t+1)/scale;
+  ctx.save();ctx.shadowBlur=0;ctx.clip(shape);
+  ctx.fillStyle="rgba(255,205,65,"+(.13+.11*(Math.sin(time*2.2)+1)/2)+")";
+  ctx.fillRect(-ox,-oy,w,h);
+  const rx=bw*.75,ry=bh*.75;
+  const hash=n=>{const v=Math.sin(n*127.1+311.7)*43758.5453;return v-Math.floor(v);};
+  const count=Math.min(260,Math.max(45,Math.round(rx*ry/90)));
+  for(let i=0;i<count;i++){
+    const sx=x+(hash(i*3+1)*2-1)*rx,sy=y+(hash(i*3+2)*2-1)*ry;
+    const tw=Math.pow((Math.sin(time*(1.5+hash(i*3+3)*2)+i*2.4)+1)/2,3);
+    const r=(.65+hash(i+500)*.85)*Math.max(.75,unit/960);
+    ctx.globalAlpha=.12+tw*.78;ctx.fillStyle=i%3===0?"#ffffff":"#ffe49a";
+    ctx.fillRect(sx-r,sy-r,r*2,r*2);
+    if(tw>.72){ctx.fillRect(sx-r*2,sy-.5,r*4,1);ctx.fillRect(sx-.5,sy-r*2,1,r*4);}
+  }
+  ctx.restore();ctx.save();
+  for(let i=0;i<5;i++){
+    const a=time*.65+i*Math.PI*2/5,sx=x+Math.cos(a)*bw*.54,sy=y+Math.sin(a)*bh*.54;
+    const r=2+3*Math.pow((Math.sin(time*3+i*2)+1)/2,3);
+    ctx.fillStyle="#fff4bd";ctx.shadowColor="#ffc34a";ctx.shadowBlur=6;
+    ctx.beginPath();ctx.moveTo(sx,sy-r);ctx.lineTo(sx+r*.3,sy-r*.3);ctx.lineTo(sx+r,sy);ctx.lineTo(sx+r*.3,sy+r*.3);ctx.lineTo(sx,sy+r);ctx.lineTo(sx-r*.3,sy+r*.3);ctx.lineTo(sx-r,sy);ctx.lineTo(sx-r*.3,sy-r*.3);ctx.closePath();ctx.fill();
+  }ctx.restore();
+}
+
  const canvas=document.querySelector("#game"),ctx=canvas.getContext("2d");
  const width=1632,height=960, half=150, radius=36;
  const hero={x:816,y:480,speed:340},keys=new Set();
@@ -190,7 +229,7 @@
  el("t2close").onclick=closePopup;overlay.addEventListener("pointerdown",e=>{if(e.target===overlay)closePopup();});
  function nearby(o){return o.panel===panel&&(!o.visible||o.visible(state))&&(Math.hypot(hero.x-o.x,hero.y-o.y)<=(o.range||100));}
  function outline(o){return typeof o.shape==="function"?o.shape(state):o.shape;}
- function highlights(){for(const o of objects){if(!nearby(o))continue;const shape=outline(o);if(!shape)continue;ctx.save();ctx.strokeStyle="rgba(79,255,96,"+(.7+.25*Math.sin(performance.now()/180))+")";ctx.lineWidth=4;ctx.shadowColor="#45ef62";ctx.shadowBlur=12;ctx.stroke(shape);ctx.restore();}}
+ function highlights(){for(const o of objects){if(!nearby(o))continue;const shape=outline(o);if(!shape)continue;ctx.save();ctx.strokeStyle="rgba(79,255,96,"+(.7+.25*Math.sin(performance.now()/180))+")";ctx.lineWidth=4;ctx.shadowColor="#45ef62";ctx.shadowBlur=12;if(GOLD_SPARKLE_HIGHLIGHTS)goldSparkleHighlight(shape,0,0,width,height);else ctx.stroke(shape);ctx.restore();}}
  function openPopup(o){
    keys.clear();overlay.hidden=false;el("t2title").textContent=o.name;el("t2copy").textContent="";const actions=el("t2actions");actions.replaceChildren();
    const available=[];
