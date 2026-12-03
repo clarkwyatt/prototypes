@@ -2185,9 +2185,56 @@
   let environmentalVfx=true;
   const ambientHash=n=>{const v=Math.sin(n*127.1+311.7)*43758.5453;return v-Math.floor(v);};
   function ambientClip(points){ctx.beginPath();points.forEach(([x,y],i)=>i?ctx.lineTo(x*width,y*height):ctx.moveTo(x*width,y*height));ctx.closePath();ctx.clip();}
+  // Temporary ambient trial: deterministic, decorative particles only.
+  function drawOutdoorAmbient(time){
+    const village=[1,2,6,7].includes(panel);
+    const peaceful=![4,18,20,22,23,24,25].includes(panel);
+    const seed=panel*1000, h=n=>ambientHash(seed+n);
+    const pixel=Math.max(1,Math.round(Math.min(width/816,height/480)));
+    ctx.save();
+    // Sparse drifting pollen throughout outdoor panels, reduced in danger areas.
+    for(let i=0;i<(peaceful?12:5);i++){
+      const phase=(time*(.018+h(i+40)*.012)+h(i+80))%1;
+      const x=((h(i+120)+phase*.22)%1)*width;
+      const y=(.08+.84*h(i+160)+.018*Math.sin(time*.7+i))*height;
+      ctx.globalAlpha=.30*Math.sin(Math.PI*phase);
+      ctx.fillStyle="#fff3c0";ctx.fillRect(Math.round(x),Math.round(y),pixel,pixel);
+    }
+    if(village){
+      // Small warm fireflies, with independent pulses and lazy local flight.
+      for(let i=0;i<10;i++){
+        const x=(.10+.80*h(i+200)+.035*Math.sin(time*.48+i))*width;
+        const y=(.14+.70*h(i+230)+.025*Math.cos(time*.62+i*2))*height;
+        const pulse=Math.pow(.5+.5*Math.sin(time*(1.1+h(i+260))+i*2.4),2);
+        ctx.globalAlpha=.18*pulse;ctx.fillStyle="#ffe681";
+        ctx.fillRect(Math.round(x)-pixel*2,Math.round(y)-pixel*2,pixel*5,pixel*5);
+        ctx.globalAlpha=.85*pulse;ctx.fillStyle="#fff5ae";
+        ctx.fillRect(Math.round(x),Math.round(y),pixel*2,pixel*2);
+      }
+      // Pixel butterflies with alternating wing poses and meandering flight.
+      for(let i=0;i<4;i++){
+        const t=time*(.42+h(i+300)*.20)+i*2.1;
+        const x=(.15+.70*h(i+330)+.075*Math.sin(t))*width;
+        const y=(.18+.64*h(i+360)+.035*Math.sin(t*1.7))*height;
+        const flap=Math.abs(Math.sin(time*9+i*2)),w=Math.max(1,Math.round(3*flap));
+        ctx.save();ctx.translate(Math.round(x),Math.round(y));ctx.scale(pixel,pixel);
+        ctx.globalAlpha=.9;ctx.fillStyle=["#e9a74d","#f3d77a","#b8a0e6","#e9a1ac"][i];
+        for(const side of [-1,1]){
+          const left=side<0?-w:1;
+          ctx.fillRect(left,-3,w,3);ctx.fillRect(left,-1,w,3);
+          ctx.fillStyle=["#b66b38","#c49b45","#8164b6","#b96685"][i];
+          ctx.fillRect(side<0?-w: w,-2,1,2);
+          ctx.fillStyle=["#e9a74d","#f3d77a","#b8a0e6","#e9a1ac"][i];
+        }
+        ctx.fillStyle="#594735";ctx.fillRect(0,-2,1,5);ctx.restore();
+      }
+    }
+    ctx.restore();
+  }
   function drawEnvironmentalVfx(){
     if(!environmentalVfx||insideAlchemist||insideFishing||insideDogHouse)return;
     const time=performance.now()/1000;
+    if(!insideHome)drawOutdoorAmbient(time);
     if(insideHome){
       // Hearth opening: normalized within the existing fireplace contour.
       const x=.5*width,y=.315*height,w=.065*width,h=.092*height;
