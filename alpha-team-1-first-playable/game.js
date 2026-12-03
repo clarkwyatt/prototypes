@@ -9,7 +9,8 @@
   let panel = 1, width = 0, height = 0, lastTime = performance.now();
   const homeInterior=new Image();
   homeInterior.src="art/team1_cat_house_interior.webp";
-  let insideHome=true, homeKeyCollected=false;
+  let insideHome=true, insideFishing=false, homeKeyCollected=false;
+  const fishingInterior=new Image();fishingInterior.src="art/team1_fishing_hut_interior.webp";
   hero.x=.5;hero.y=.57;
   const grandparents=[
     {id:"grandma",title:"Grandma",x:.39,y:.52,dir:"down",timer:1,step:0,moving:false,route:[[.39,.52],[.39,.70],[.35,.56],[.39,.52]],next:1},
@@ -332,7 +333,9 @@
       p.textContent="The Magic Potion dissolves the force field. The path is clear!";
       p.hidden=false;updateHud();actions.replaceChildren(button("OK",closeInteraction));
     }));
-    if(panel===12&&type==="VILLAGE_ART"&&target.title==="Fishing Cottage"){
+    if(!insideFishing&&panel===12&&type==="VILLAGE_ART"&&target.title==="Fishing Cottage")options.push(button("ENTER",()=>{insideFishing=true;hero.x=.5;hero.y=.72;facing="up";closeInteraction();}));
+    if(insideFishing&&target.title==="Door")options.push(button("EXIT",()=>{insideFishing=false;hero.x=.815;hero.y=.69;facing="down";closeInteraction();}));
+    if(insideFishing&&target.title==="Fishing Supplies"){
       if(!hasRod)options.push(button("GET FISHING ROD",()=>{
         hasRod=true;p.textContent="You picked up a Fishing Rod!";p.hidden=false;updateHud();
         actions.replaceChildren(button("OK",closeInteraction));
@@ -693,6 +696,7 @@
   const flowerLocations={"11":[[0,490,337,45,50],[0,151,490,65,55],[0,550,592,75,75],[0,848,582,50,65],[0,1134,311,75,65],[1,381,400,112,112],[1,944,267,112,90],[1,1012,653,120,110],[1,1262,694,135,95],[2,578,130,85,75],[2,273,556,80,80],[2,407,728,80,85],[2,865,149,80,80]],"16":[[0,490,337,45,50],[0,151,490,65,55],[0,488,565,80,80],[0,848,582,50,65],[0,1118,335,75,65],[0,1290,490,70,65],[1,381,400,112,112],[1,944,267,112,90],[1,1012,653,120,110],[1,1262,694,135,95],[2,578,130,85,75],[2,273,556,80,80],[2,407,728,80,85],[2,865,149,80,80]],"21":[[0,548,563,110,70],[0,1208,557,95,90],[0,688,756,65,65],[1,536,146,100,100],[1,871,208,115,110],[1,811,382,95,80],[1,1295,483,115,100],[1,144,420,85,105],[1,409,672,130,100],[1,958,734,150,105],[2,639,337,95,85]]};
   function flowerTargets(){return (flowerLocations[panel]||[]).map(([kind,x,y,w,h],i)=>({type:"VILLAGE_ART",title:recipe[kind],ingredient:recipe[kind],description:"A patch of "+recipe[kind]+".",x:x/1440,y:y/846,w:w/1440,h:h/846,id:500+i}));}
   function targets(){
+    if(insideFishing)return [{type:"VILLAGE_ART",title:"Fishing Supplies",description:"Fishing equipment and supplies.",x:.5,y:.48,w:.16,h:.12,id:610},{type:"VILLAGE_ART",title:"Door",description:"The way back outside.",x:.5,y:.87,w:.13,h:.14,id:611}];
     if(insideAlchemist)return [{type:"VILLAGE_ART",title:"Alchemist",description:"A wise potion maker.",x:alchemistActor.x,y:alchemistActor.y-7/height,w:48/width,h:53/height,id:600},{type:"VILLAGE_ART",title:"Door",description:"The way back outside.",x:.5,y:.87,w:.13,h:.14,id:601}];
     if(insideHome)return [...homeObjects.map(([title,description,x,y,w,h],id)=>({type:'VILLAGE_ART',title,description,x,y,w,h,id})),...grandparents.filter(g=>catBounds[g.id]).map((g,i)=>({type:"VILLAGE_ART",title:g.title,description:g.id==="grandma"?"Your loving grandma.":"Your kind grandpa.",x:g.x,y:g.y-7/height,w:48/width,h:53/height,id:100+i,grandparent:true}))];
     if(illustratedPanels.has(panel)){
@@ -918,7 +922,7 @@
       const left=(t.x-t.w/2)*width-pad;
       const top=(t.y-t.h/2)*height-pad;
       const w=t.w*width+pad*2,h=t.h*height+pad*2;
-      if(t.ingredient){traceSceneryOutline({...t,title:"Flower Patch"});}else if(insideAlchemist){ctx.ellipse(x,y,t.w*width*.5,t.h*height*.5,0,0,Math.PI*2);}else if(insideHome||t.villager){if(!insideHome||!traceHome(t)){ctx.ellipse(x,y,w*.43,h*.48,0,0,Math.PI*2);}}else if(!(panel===18&&traceMazeGate(t))&&!(panel===1&&tracePanel1Outline(t))&&!(panel===12&&tracePanel12Outline(t))&&!(panel===17&&tracePanel17Outline(t))&&!(panel===19&&tracePanel19Outline(t))&&!(panel===24&&tracePanel24Outline(t))&&!(panel===23&&tracePanel23Outline(t))&&!(panel===22&&tracePanel22Outline(t))&&!(panel===13&&tracePanel13Outline(t))&&!(panel===8&&tracePanel8Outline(t))&&!(panel===3&&tracePanel3Outline(t))&&!(panel===4&&tracePanel4Outline(t))&&!(panel===5&&tracePanel5Outline(t)))traceSceneryOutline(t);
+      if(t.ingredient){traceSceneryOutline({...t,title:"Flower Patch"});}else if(insideAlchemist||insideFishing){ctx.ellipse(x,y,t.w*width*.5,t.h*height*.5,0,0,Math.PI*2);}else if(insideHome||t.villager){if(!insideHome||!traceHome(t)){ctx.ellipse(x,y,w*.43,h*.48,0,0,Math.PI*2);}}else if(!(panel===18&&traceMazeGate(t))&&!(panel===1&&tracePanel1Outline(t))&&!(panel===12&&tracePanel12Outline(t))&&!(panel===17&&tracePanel17Outline(t))&&!(panel===19&&tracePanel19Outline(t))&&!(panel===24&&tracePanel24Outline(t))&&!(panel===23&&tracePanel23Outline(t))&&!(panel===22&&tracePanel22Outline(t))&&!(panel===13&&tracePanel13Outline(t))&&!(panel===8&&tracePanel8Outline(t))&&!(panel===3&&tracePanel3Outline(t))&&!(panel===4&&tracePanel4Outline(t))&&!(panel===5&&tracePanel5Outline(t)))traceSceneryOutline(t);
     }else if(t.type==="H"||t.type==="HOME"){
       const w=unit*(t.type==="HOME"?.29:.255),h=unit*(t.type==="HOME"?.23:.205);
       // Trace the cottage's actual roof and walls, not a circle.
@@ -1604,6 +1608,7 @@
     return true;
   }
   function scenery() {
+    if(insideFishing){if(fishingInterior.complete&&fishingInterior.naturalWidth)ctx.drawImage(fishingInterior,0,0,width,height);else{ctx.fillStyle="#59452f";ctx.fillRect(0,0,width,height);}return;}
     if(insideAlchemist){if(alchemistInterior.complete&&alchemistInterior.naturalWidth)ctx.drawImage(alchemistInterior,0,0,width,height);else{ctx.fillStyle="#59452f";ctx.fillRect(0,0,width,height);}if(!catBounds.alchemist){ctx.fillStyle="#b99ae7";ctx.beginPath();ctx.ellipse(width*.5,height*.43,20,26,0,0,Math.PI*2);ctx.fill();}return;}
     if(insideHome){if(homeInterior.complete&&homeInterior.naturalWidth)ctx.drawImage(homeInterior,0,0,width,height);return;}
     if(drawIllustratedPanel())return;
@@ -1984,7 +1989,7 @@
   const ambientHash=n=>{const v=Math.sin(n*127.1+311.7)*43758.5453;return v-Math.floor(v);};
   function ambientClip(points){ctx.beginPath();points.forEach(([x,y],i)=>i?ctx.lineTo(x*width,y*height):ctx.moveTo(x*width,y*height));ctx.closePath();ctx.clip();}
   function drawEnvironmentalVfx(){
-    if(!environmentalVfx||insideAlchemist)return;
+    if(!environmentalVfx||insideAlchemist||insideFishing)return;
     const time=performance.now()/1000;
     if(insideHome){
       // Hearth opening: normalized within the existing fireplace contour.
@@ -2093,7 +2098,7 @@
         else{g.moving=false;const hx=hero.x-g.x,hy=hero.y-g.y;g.dir=Math.abs(hx*width)>Math.abs(hy*height)?(hx<0?"left":"right"):(hy<0?"up":"down");}
       }else g.moving=false;
     }
-    const actors=insideAlchemist?(catBounds.alchemist?[alchemistActor]:[]):insideHome?grandparents:activeVillagers();
+    const actors=insideFishing?[]:insideAlchemist?(catBounds.alchemist?[alchemistActor]:[]):insideHome?grandparents:activeVillagers();
     for(const g of actors.filter(g=>g.y<=hero.y).sort((a,b)=>a.y-b.y))drawGrandparent(g);
     ctx.save();
     ctx.translate(hero.x*width,hero.y*height);
@@ -2108,6 +2113,7 @@
     highlight();
   }
   function blocked(x,y) {
+    if(insideFishing)return x<.10||x>.90||y<.40||y>.91;
     if(insideAlchemist)return x<.08||x>.92||y<.35||y>.91||(Math.abs(x-alchemistActor.x)<.025&&Math.abs(y-alchemistActor.y)<.035);
     if(insideHome)return homeCollision(x,y);
     // Art-matched solid footprints, inset from the interaction outlines.
@@ -2543,7 +2549,7 @@
 };
   function move(dx,dy) {
     const nx=hero.x+dx/width, ny=hero.y+dy/height;
-    if(insideAlchemist){if(!blocked(nx,hero.y))hero.x=nx;if(!blocked(hero.x,ny))hero.y=ny;return;}
+    if(insideAlchemist||insideFishing){if(!blocked(nx,hero.y))hero.x=nx;if(!blocked(hero.x,ny))hero.y=ny;return;}
     if(insideHome){if(!homeCollision(nx,hero.y))hero.x=nx;if(!homeCollision(hero.x,ny))hero.y=ny;return;}
     const margin=22; // keep the cat's body on-screen at closed edges
     const edgeX=margin/width, edgeY=margin/height;
@@ -2662,7 +2668,7 @@
   debugBox.querySelector("#debug-toggle").onclick=()=>{const menu=debugBox.querySelector("#debug-panel");menu.style.display=menu.style.display==="none"?"block":"none";debugSelect.value=panel;if(menu.style.display==="block")refreshDebugCommit();};
   debugBox.querySelector("#debug-go").onclick=()=>{
     if(brewing){brewing=null;if(brewAudio){brewAudio.close().catch(()=>{});brewAudio=null;}}
-    insideHome=false;insideAlchemist=false;panel=Number(debugSelect.value);hero.x=panel===18?.065:.5;hero.y=panel===18?.5:.65;
+    insideHome=false;insideAlchemist=false;insideFishing=false;panel=Number(debugSelect.value);hero.x=panel===18?.065:.5;hero.y=panel===18?.5:.65;
     // Debug navigation must not reset completed dog encounters.
     if(typeof closeInteraction==="function")closeInteraction();
     keys.clear();debugBox.querySelector("#debug-panel").style.display="none";
