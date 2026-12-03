@@ -1976,9 +1976,59 @@
     ctx.restore();
   }
 
+
+  let environmentalVfx=true;
+  const ambientHash=n=>{const v=Math.sin(n*127.1+311.7)*43758.5453;return v-Math.floor(v);};
+  function ambientClip(points){ctx.beginPath();points.forEach(([x,y],i)=>i?ctx.lineTo(x*width,y*height):ctx.moveTo(x*width,y*height));ctx.closePath();ctx.clip();}
+  function drawEnvironmentalVfx(){
+    if(!environmentalVfx||insideAlchemist)return;
+    const time=performance.now()/1000;
+    if(insideHome){
+      // Hearth opening: normalized within the existing fireplace contour.
+      const x=.5*width,y=.347*height,w=.065*width,h=.092*height;
+      ctx.save();
+      const glow=ctx.createRadialGradient(x,y,0,x,y,w*1.7);
+      glow.addColorStop(0,"rgba(255,158,45,"+(.12+.035*Math.sin(time*5))+")");glow.addColorStop(1,"rgba(255,158,45,0)");
+      ctx.fillStyle=glow;ctx.fillRect(x-w*1.7,y-w*1.7,w*3.4,w*3.4);
+      ctx.beginPath();ctx.rect(x-w*.52,y-h,w*1.04,h);ctx.clip();
+      for(let i=0;i<9;i++){
+        const a=ambientHash(i+10),p=(time*(.8+a*.5)+ambientHash(i+30))%1;
+        const fx=x+(a-.5)*w*.8,fy=y-h*p*.9;
+        const fw=w*(.10+.09*ambientHash(i+50))*(1-p*.7),fh=h*(.28+.25*ambientHash(i+70))*(1-p*.5);
+        ctx.globalAlpha=Math.sin(Math.PI*p)*.65;
+        ctx.fillStyle=i%3===0?"#fff2a2":i%3===1?"#ffb62d":"#ff6c16";
+        ctx.beginPath();ctx.moveTo(fx-fw,fy);ctx.quadraticCurveTo(fx-fw*.8,fy-fh*.5,fx+Math.sin(time*7+i)*fw*.45,fy-fh);ctx.quadraticCurveTo(fx+fw,fy-fh*.4,fx+fw,fy);ctx.closePath();ctx.fill();
+      }
+      for(let i=0;i<14;i++){
+        const p=(time*.65+ambientHash(i+90))%1,ex=x+(ambientHash(i+110)-.5)*w*.85+Math.sin(p*6+i)*w*.04;
+        ctx.globalAlpha=(1-p)*.85;ctx.fillStyle="#ffdf87";const r=Math.max(1,width*.0012);ctx.fillRect(ex,y-p*h,r,r);
+      }
+      ctx.restore();
+    }else if(panel===5){
+      ctx.save();ambientClip(panel5Outlines[0]);
+      ctx.lineCap="round";
+      for(let i=0;i<36;i++){
+        const a=ambientHash(i+200),p=(time*(.65+a*.55)+ambientHash(i+240))%1;
+        const x=(.625+a*.105)*width,y=(-.025+p*.25)*height;
+        ctx.strokeStyle=i%3===0?"rgba(230,252,255,.36)":"rgba(143,219,255,.20)";
+        ctx.lineWidth=Math.max(1,width*(.001+.0015*a));ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-width*.003,y+height*(.015+.045*a));ctx.stroke();
+      }
+      ctx.restore();ctx.save();ambientClip(panel5Shore);
+      for(let i=0;i<6;i++){
+        const p=(time*.65+i/6)%1;ctx.strokeStyle="rgba(223,250,255,"+(.32*(1-p))+")";ctx.lineWidth=Math.max(1,width*.0014);
+        ctx.beginPath();ctx.ellipse(.675*width,.19*height,(.012+.085*p)*width,(.005+.035*p)*height,0,0,Math.PI*2);ctx.stroke();
+      }
+      for(let i=0;i<22;i++){
+        const p=(time*.7+ambientHash(i+310))%1,x=(.675+(ambientHash(i+340)-.5)*.12*p)*width,y=(.19+.035*p)*height;
+        ctx.globalAlpha=(1-p)*.42;ctx.fillStyle="#e8faff";ctx.beginPath();ctx.ellipse(x,y,width*.0025*(1+p),height*.002,0,0,Math.PI*2);ctx.fill();
+      }
+      ctx.restore();
+    }
+  }
   function draw() {
     itemsEl.parentElement.style.transform=panel===18?'translateX(clamp(80px, 15vw, 240px))':'';
     scenery();
+    drawEnvironmentalVfx();
     if(insideAlchemist&&!dialogOpen){const dx=hero.x-alchemistActor.x,dy=hero.y-alchemistActor.y;alchemistActor.dir=Math.abs(dx*width)>Math.abs(dy*height)?(dx<0?"left":"right"):(dy<0?"up":"down");}
     const actors=insideAlchemist?(catBounds.alchemist?[alchemistActor]:[]):insideHome?grandparents:activeVillagers();
     for(const g of actors.filter(g=>g.y<=hero.y).sort((a,b)=>a.y-b.y))drawGrandparent(g);
@@ -2528,7 +2578,7 @@
   // Developer-only panel teleporter. It does not grant or require inventory items.
   const debugBox=document.createElement("div");
   debugBox.style.cssText="position:absolute;right:12px;bottom:12px;z-index:50;font:700 13px Nunito,system-ui,sans-serif;color:#263d36";
-  debugBox.innerHTML='<button id="debug-toggle" type="button" style="border:2px solid #e7d7ad;border-radius:12px;background:#fff9e8;padding:10px;cursor:pointer;font-weight:800">DEBUG</button><div id="debug-panel" style="display:none;margin-top:6px;background:#fff9e8;border:2px solid #e7d7ad;border-radius:12px;padding:10px;box-shadow:0 5px 18px #0003"><label for="debug-destination">Teleport to panel</label><select id="debug-destination" style="display:block;margin:8px 0;padding:7px;width:100%"></select><button id="debug-go" type="button" style="background:#3d9b68;color:white;border:0;border-radius:8px;padding:8px 16px;cursor:pointer">GO</button><div id="debug-commit" style="margin-top:10px;font-size:11px;font-weight:600;opacity:.8">GitHub commit: checking…</div></div>';
+  debugBox.innerHTML='<button id="debug-toggle" type="button" style="border:2px solid #e7d7ad;border-radius:12px;background:#fff9e8;padding:10px;cursor:pointer;font-weight:800">DEBUG</button><div id="debug-panel" style="display:none;margin-top:6px;background:#fff9e8;border:2px solid #e7d7ad;border-radius:12px;padding:10px;box-shadow:0 5px 18px #0003"><label for="debug-destination">Teleport to panel</label><select id="debug-destination" style="display:block;margin:8px 0;padding:7px;width:100%"></select><button id="debug-go" type="button" style="background:#3d9b68;color:white;border:0;border-radius:8px;padding:8px 16px;cursor:pointer">GO</button><label style="display:block;margin-top:10px;font-size:12px"><input id="debug-vfx" type="checkbox" checked> Environmental VFX</label><div id="debug-commit" style="margin-top:10px;font-size:11px;font-weight:600;opacity:.8">GitHub commit: checking…</div></div>';
   document.querySelector("#game").appendChild(debugBox);
   // Latest repository commit, which may be newer than a cached deployed page.
   const debugCommit=debugBox.querySelector("#debug-commit");
@@ -2542,6 +2592,7 @@
       debugCommit.title="Latest GitHub commit for game.js; cached game code may be older.";
     }catch(e){debugCommit.textContent="GitHub commit unavailable";}
   }
+  debugBox.querySelector("#debug-vfx").onchange=e=>{environmentalVfx=e.target.checked;};
   const debugSelect=debugBox.querySelector("#debug-destination");
   for(let i=1;i<=25;i++){const option=document.createElement("option");option.value=i;option.textContent="Panel "+i;debugSelect.appendChild(option);}
   debugBox.querySelector("#debug-toggle").onclick=()=>{const menu=debugBox.querySelector("#debug-panel");menu.style.display=menu.style.display==="none"?"block":"none";debugSelect.value=panel;if(menu.style.display==="block")refreshDebugCommit();};
