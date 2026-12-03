@@ -1603,7 +1603,7 @@
     return true;
   }
   function scenery() {
-    if(insideAlchemist){if(alchemistInterior.complete&&alchemistInterior.naturalWidth)ctx.drawImage(alchemistInterior,0,0,width,height);else{ctx.fillStyle="#59452f";ctx.fillRect(0,0,width,height);}ctx.fillStyle="#b99ae7";ctx.beginPath();ctx.ellipse(width*.5,height*.43,20,26,0,0,Math.PI*2);ctx.fill();ctx.fillStyle="#fff";ctx.textAlign="center";ctx.font="bold 12px sans-serif";ctx.fillText("Alchemist",width*.5,height*.43-32);return;}
+    if(insideAlchemist){if(alchemistInterior.complete&&alchemistInterior.naturalWidth)ctx.drawImage(alchemistInterior,0,0,width,height);else{ctx.fillStyle="#59452f";ctx.fillRect(0,0,width,height);}if(!catBounds.alchemist){ctx.fillStyle="#b99ae7";ctx.beginPath();ctx.ellipse(width*.5,height*.43,20,26,0,0,Math.PI*2);ctx.fill();}return;}
     if(insideHome){if(homeInterior.complete&&homeInterior.naturalWidth)ctx.drawImage(homeInterior,0,0,width,height);return;}
     if(drawIllustratedPanel())return;
     // Soft grassy meadow, with tiny deterministic blades and flowers.
@@ -1785,8 +1785,8 @@
     try { localStorage.setItem("alpha-team1-cat",selectedCat); } catch (_) {}
     catScreen.remove(); keys.clear();
   });
-  async function loadCatSprites(grandparents=false) {
-    const response = await fetch(grandparents?"assets/cats/team1_grandparent_cat_sprites_v1.zip":"assets/cats/team1_cat_sprites_v1.zip");
+  async function loadCatSprites(grandparents=false,alchemist=false) {
+    const response = await fetch(alchemist?"assets/cats/team1_alchemist_cat_sprites_v1.zip":grandparents?"assets/cats/team1_grandparent_cat_sprites_v1.zip":"assets/cats/team1_cat_sprites_v1.zip");
     if (!response.ok) throw Error("Sprite archive HTTP "+response.status);
     const data = new Uint8Array(await response.arrayBuffer());
     const view = new DataView(data.buffer);
@@ -1805,7 +1805,7 @@
       p+=45+nameLen+extra+comment;
     }
     const expected=catKinds.length*4*4;
-    if(!grandparents&&[...files.keys()].filter(n=>/_(up|down|left|right)_[0-3]\.png$/.test(n)).length!==expected)throw Error("Expected 64 directional cat frames");
+    if(!grandparents&&!alchemist&&[...files.keys()].filter(n=>/_(up|down|left|right)_[0-3]\.png$/.test(n)).length!==expected)throw Error("Expected 64 directional cat frames");
     async function unpack(name){
       const f=files.get(name);
       if(!f)throw Error("Missing sprite: "+name);
@@ -1824,10 +1824,10 @@
       try {img.src=url;await img.decode();return img;}
       finally {URL.revokeObjectURL(url);}
     }
-    for(const [id] of (grandparents?[["grandma"],["grandpa"]]:catKinds)){
+    for(const [id] of (alchemist?[["alchemist"]]:grandparents?[["grandma"],["grandpa"]]:catKinds)){
       catFrames[id]={};
       for(const direction of ["up","down","left","right"]){
-        catFrames[id][direction]=await Promise.all([0,1,2,3].map(i=>unpack(grandparents?id+"/"+({up:"back",down:"front"}[direction]||direction)+"_"+i+".png":id+"_"+direction+"_"+i+".png")));
+        catFrames[id][direction]=await Promise.all([0,1,2,3].map(i=>unpack(alchemist?(()=>{const names=[...files.keys()].filter(n=>!n.includes("__MACOSX"));const aliases=direction==="up"?["up","back"]:direction==="down"?["down","front"]:[direction];const match=names.find(n=>aliases.some(d=>new RegExp("(?:^|[/_-])"+d+"[_-]0?"+i+"\\.png$","i").test(n)));if(!match)throw Error("Missing alchemist frame "+direction+" "+i);return match;})():grandparents?id+"/"+({up:"back",down:"front"}[direction]||direction)+"_"+i+".png":id+"_"+direction+"_"+i+".png")));
       }
       // Find one consistent visible bounding box for every frame of this cat.
       // Cropping transparent padding prevents the cat from hovering above its shadow.
@@ -1848,7 +1848,7 @@
         }
       }
       catBounds[id]=Number.isFinite(minX)?{x:minX,y:minY,w:maxX-minX,h:maxY-minY}:null;
-      if(grandparents)continue;
+      if(grandparents||alchemist)continue;
       const portrait=catCards.get(id).querySelector("img");
       const img=await unpack(id+"_portrait.png");
       const portraitCanvas=document.createElement("canvas");
@@ -1856,7 +1856,7 @@
       portraitCanvas.getContext("2d").drawImage(img,0,0);
       portrait.src=portraitCanvas.toDataURL("image/png");
     }
-    if(grandparents)return;
+    if(grandparents||alchemist)return;
     catAssetsReady=true;
     catStatus.textContent="";
     let saved=null;try{saved=localStorage.getItem("alpha-team1-cat");}catch(_){}
@@ -1869,6 +1869,8 @@
     catStatus.textContent="Unable to load cat sprites. Refresh to try again.";
   });
   loadCatSprites(true).catch(error=>console.error("Grandparent sprite loading failed:",error));
+  loadCatSprites(false,true).catch(error=>console.error("Alchemist sprite loading failed:",error));
+  const alchemistActor={id:"alchemist",uid:600,x:.5,y:.43,dir:"down",moving:false,step:0};
   function drawPixelCat(){
     const sprites=catFrames[selectedCat];
     const frames=sprites && sprites[facing];
@@ -1977,7 +1979,8 @@
   function draw() {
     itemsEl.parentElement.style.transform=panel===18?'translateX(clamp(80px, 15vw, 240px))':'';
     scenery();
-    const actors=insideHome?grandparents:activeVillagers();
+    if(insideAlchemist&&!dialogOpen){const dx=hero.x-alchemistActor.x,dy=hero.y-alchemistActor.y;alchemistActor.dir=Math.abs(dx*width)>Math.abs(dy*height)?(dx<0?"left":"right"):(dy<0?"up":"down");}
+    const actors=insideAlchemist?(catBounds.alchemist?[alchemistActor]:[]):insideHome?grandparents:activeVillagers();
     for(const g of actors.filter(g=>g.y<=hero.y).sort((a,b)=>a.y-b.y))drawGrandparent(g);
     ctx.save();
     ctx.translate(hero.x*width,hero.y*height);
