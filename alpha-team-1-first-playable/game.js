@@ -249,7 +249,7 @@
       if(rescuedKittens.every(Boolean)&&!mazeGateOpen)quests.push("   Unlock Maze Gate");
       if(talkedVillagers.size<6)quests.push("   Talk To Villagers ("+talkedVillagers.size+"/6)");
       else{
-        quests.push("• Find The Kittens ("+rescuedKittens.filter(Boolean).length+"/3)");
+        if(!rescuedKittens.every(Boolean))quests.push("• Find The Kittens ("+rescuedKittens.filter(Boolean).length+"/3)");
         if(!leftVillage)quests.splice(1,0,"   Leave the Village");
       }
     }
