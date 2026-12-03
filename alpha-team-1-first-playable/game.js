@@ -870,6 +870,11 @@
     for(const pts of shapes){pts.forEach(([x,y],i)=>i?ctx.lineTo(x*width,y*height):ctx.moveTo(x*width,y*height));ctx.closePath();}
     return true;
   }
+  const homeContours=[[[70,365],[125,346],[125,282],[151,270],[151,215],[127,201],[128,178],[150,165],[220,160],[248,176],[246,199],[214,216],[214,239],[238,224],[287,226],[317,245],[317,267],[286,283],[286,346],[308,360],[307,379],[265,394],[265,436],[302,448],[305,465],[239,489],[168,483],[113,507],[70,493],[69,470],[97,455],[97,409],[70,398]],[[356,287],[368,256],[398,237],[452,230],[500,242],[526,265],[534,307],[521,334],[490,350],[407,355],[369,340],[356,319]],[[574,315],[574,282],[599,275],[599,221],[618,185],[652,165],[788,165],[825,188],[843,225],[843,274],[870,282],[870,315]],[[897,320],[906,291],[922,273],[968,268],[988,286],[1000,270],[1043,270],[1066,290],[1077,322],[1064,342],[921,346]],[[1135,311],[1185,278],[1195,238],[1220,216],[1281,216],[1328,239],[1339,277],[1329,377],[1305,403],[1265,428],[1238,418],[1182,399],[1142,378]],[[1081,403],[1088,386],[1118,381],[1144,395],[1148,414],[1140,482],[1175,492],[1194,514],[1191,540],[1160,555],[1154,574],[1110,582],[1078,568],[1043,550],[1037,525],[1054,502],[1091,489]],[[1124,652],[1138,618],[1175,596],[1232,587],[1286,599],[1321,625],[1337,670],[1325,701],[1290,719],[1173,722],[1138,704]],[[145,605],[145,585],[173,570],[192,571],[192,555],[205,535],[246,523],[240,503],[252,481],[285,468],[319,483],[330,510],[315,529],[351,542],[373,561],[374,583],[355,597],[393,599],[417,615],[418,643],[403,654],[399,678],[382,679],[373,650],[351,645],[339,666],[321,665],[321,639],[333,620],[302,607],[297,658],[281,668],[270,658],[267,607],[226,603],[230,628],[214,645],[208,674],[190,675],[185,646],[167,642],[164,669],[148,668]],[[105,737],[113,712],[137,697],[176,695],[202,711],[215,737],[208,772],[185,787],[130,784],[108,766]],[[1245,482],[1255,466],[1274,452],[1295,455],[1307,469],[1318,464],[1320,448],[1331,441],[1334,450],[1326,473],[1308,486],[1294,496],[1260,496]],[[342,420],[348,400],[367,391],[386,398],[398,417],[392,438],[409,445],[428,453],[431,465],[421,477],[414,471],[422,461],[397,453],[377,445],[358,441]],[[636,792],[636,710],[655,685],[678,666],[769,666],[790,684],[805,709],[805,792]]];
+  function traceHome(t){
+    const pts=homeContours[t.id];if(!pts)return false;
+    pts.forEach(([x,y],i)=>i?ctx.lineTo(x/1442*width,y/846*height):ctx.moveTo(x/1442*width,y/846*height));ctx.closePath();return true;
+  }
   function highlight(){
     nearby=nearestTarget();
     if(!nearby)return;
@@ -877,8 +882,8 @@
     const pulse=(Math.sin(performance.now()/230)+1)/2;
     ctx.save();
     // Understated, consistent highlights across the entire demo.
-    ctx.strokeStyle="rgba(75,255,112,"+(.78+pulse*.18)+")";
-    ctx.lineWidth=3.5+pulse*.7;ctx.shadowColor="#42ff78";ctx.shadowBlur=7+pulse*5;
+    ctx.strokeStyle="rgba(255,218,105,"+(.78+pulse*.18)+")";
+    ctx.lineWidth=3.5+pulse*.7;ctx.shadowColor="#ffb52e";ctx.shadowBlur=7+pulse*5;
     ctx.beginPath();
     if(t.type==="VILLAGE_ART"){
       // Simple rounded bounding box, not an approximate object silhouette.
@@ -886,7 +891,7 @@
       const left=(t.x-t.w/2)*width-pad;
       const top=(t.y-t.h/2)*height-pad;
       const w=t.w*width+pad*2,h=t.h*height+pad*2;
-      if(insideHome||t.villager){ctx.roundRect(left,top,w,h,8);}else if(!(panel===18&&traceMazeGate(t))&&!(panel===1&&tracePanel1Outline(t))&&!(panel===12&&tracePanel12Outline(t))&&!(panel===17&&tracePanel17Outline(t))&&!(panel===19&&tracePanel19Outline(t))&&!(panel===24&&tracePanel24Outline(t))&&!(panel===23&&tracePanel23Outline(t))&&!(panel===22&&tracePanel22Outline(t))&&!(panel===13&&tracePanel13Outline(t))&&!(panel===8&&tracePanel8Outline(t))&&!(panel===3&&tracePanel3Outline(t))&&!(panel===4&&tracePanel4Outline(t))&&!(panel===5&&tracePanel5Outline(t)))traceSceneryOutline(t);
+      if(insideHome||t.villager){if(!insideHome||!traceHome(t)){ctx.ellipse(x,y,w*.43,h*.48,0,0,Math.PI*2);}}else if(!(panel===18&&traceMazeGate(t))&&!(panel===1&&tracePanel1Outline(t))&&!(panel===12&&tracePanel12Outline(t))&&!(panel===17&&tracePanel17Outline(t))&&!(panel===19&&tracePanel19Outline(t))&&!(panel===24&&tracePanel24Outline(t))&&!(panel===23&&tracePanel23Outline(t))&&!(panel===22&&tracePanel22Outline(t))&&!(panel===13&&tracePanel13Outline(t))&&!(panel===8&&tracePanel8Outline(t))&&!(panel===3&&tracePanel3Outline(t))&&!(panel===4&&tracePanel4Outline(t))&&!(panel===5&&tracePanel5Outline(t)))traceSceneryOutline(t);
     }else if(t.type==="H"||t.type==="HOME"){
       const w=unit*(t.type==="HOME"?.29:.255),h=unit*(t.type==="HOME"?.23:.205);
       // Trace the cottage's actual roof and walls, not a circle.
@@ -917,7 +922,8 @@
     }else if(t.type==="LAKE"){
       ctx.ellipse(x,y,width*.38,height*.27,0,0,Math.PI*2);
     }
-    ctx.stroke();ctx.restore();
+    ctx.stroke();ctx.shadowBlur=0;ctx.lineWidth=1.2;ctx.strokeStyle="rgba(255,249,209,"+(.55+pulse*.35)+")";ctx.stroke();
+    const time=performance.now()/1000;for(let i=0;i<3;i++){const a=time*.65+i*Math.PI*2/3;const sx=x+Math.cos(a)*(t.w? t.w*width*.5:unit*.055),sy=y+Math.sin(a)*(t.h?t.h*height*.5:unit*.055);const r=2+3*Math.pow((Math.sin(time*3+i*2)+1)/2,3);ctx.fillStyle="#fff4bd";ctx.shadowColor="#ffc34a";ctx.shadowBlur=6;ctx.beginPath();ctx.moveTo(sx,sy-r);ctx.lineTo(sx+r*.3,sy-r*.3);ctx.lineTo(sx+r,sy);ctx.lineTo(sx+r*.3,sy+r*.3);ctx.lineTo(sx,sy+r);ctx.lineTo(sx-r*.3,sy+r*.3);ctx.lineTo(sx-r,sy);ctx.lineTo(sx-r*.3,sy-r*.3);ctx.closePath();ctx.fill();}ctx.restore();
   }
   function clickedTarget(target,x,y){
     const unit=Math.min(width,height);
