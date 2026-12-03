@@ -7,6 +7,28 @@
   const hero = { x: .51, y: .81, speed: 220 };
   const panels = new Set(Array.from({length:25},(_,i)=>i+1));
   let panel = 1, width = 0, height = 0, lastTime = performance.now();
+  const homeInterior=new Image();
+  homeInterior.src="art/team1_cat_house_interior.webp";
+  let insideHome=true, homeKeyCollected=false;
+  hero.x=.5;hero.y=.65;
+  const homeObjects=[
+    ["Cat Tree","A wonderful place to climb and nap.",.135,.39,.18,.40],
+    ["Purple Cat Bed","A soft, cozy bed for a sleepy cat.",.308,.345,.125,.15],
+    ["Fireplace","A warm fire crackles in the hearth.",.5,.28,.205,.19],
+    ["Food and Water Bowls","Two bowls, ready for dinner.",.684,.36,.125,.09],
+    ["Armchair","A comfortable chair with a purple blanket.",.855,.375,.14,.25],
+    ["Scratching Post","Perfect for sharpening little claws.",.775,.565,.11,.24],
+    ["Green Cat Bed","A cozy bed decorated with paw prints.",.855,.775,.14,.16],
+    ["Table and Stools","A little table with fresh flowers.",.198,.69,.18,.25],
+    ["Yarn Basket","A basket full of colorful yarn.",.113,.87,.08,.12],
+    ["Toy Mouse","A little toy mouse with a long tail.",.885,.555,.065,.07],
+    ["Yarn Ball","A purple ball of yarn.",.265,.50,.065,.10],
+    ["Door","The door leads outside to the village.",.5,.865,.12,.16]
+  ];
+  const homeSolids=[[.045,.20,.22,.59],[.245,.27,.37,.42],[.397,.18,.606,.375],[.62,.315,.75,.407],[.787,.25,.93,.50],[.72,.45,.83,.69],[.778,.69,.93,.86],[.105,.61,.29,.80],[.07,.82,.153,.93],[0,.66,.065,.92],[.935,.67,1,.93],[.44,.79,.56,.945],[.75,.23,.81,.37]];
+  function homeCollision(x,y){
+    return x<.065||x>.935||y<.32||y>.91||homeSolids.some(([l,t,r,b])=>x>=l&&x<=r&&y>=t&&y<=b);
+  }
   const objects = {
     1: [["T",.16,.20],["H",.78,.19],["H",.18,.78],["B",.82,.78],["HOME",.36,.24]],
     2: [["T",.17,.24],["H",.70,.20],["B",.35,.46],["H",.18,.77],["H",.68,.69]],
@@ -149,9 +171,15 @@
         p.hidden=false;actions.replaceChildren(button("OK",closeInteraction));
       }));
     }
-    if(panel===1&&type==="VILLAGE_ART"&&target.title==="Cat's Home"&&!hasGateKey){
+    if(!insideHome&&panel===1&&target.title==="Cat's Home"){
+      options.push(button("ENTER",()=>{insideHome=true;hero.x=.5;hero.y=.70;facing="up";closeInteraction();}));
+    }
+    if(insideHome&&target.title==="Door"){
+      options.push(button("EXIT",()=>{insideHome=false;hero.x=.50;hero.y=.70;facing="down";closeInteraction();}));
+    }
+    if(insideHome&&target.title==="Table and Stools"&&!homeKeyCollected&&!villageGateOpen){
       options.push(button("GET GATE KEY",()=>{
-        hasGateKey=true;
+        hasGateKey=true;homeKeyCollected=true;
         p.textContent="You picked up the Gate Key!";
         p.hidden=false;
         updateHud();
@@ -557,6 +585,7 @@
     }));
   }
   function targets(){
+    if(insideHome)return homeObjects.map(([title,description,x,y,w,h],id)=>({type:'VILLAGE_ART',title,description,x,y,w,h,id}));
     if(illustratedPanels.has(panel)){
       const list=villageTargets();
       if(panel===11&&!forceFieldRemoved)list.push({type:"FORCE",x:.925,y:.475,id:101});
@@ -574,7 +603,7 @@
     for(const target of targets()){
       // Measure distance to the closest reachable part of the object,
       // rather than its center. Require a close approach throughout the demo.
-      const home=panel===1&&target.title==="Cat's Home";
+      const home=!insideHome&&panel===1&&target.title==="Cat's Home";
       const cottage=panel===12&&target.title==="Fishing Cottage";
       const dock=panel===12&&target.title==="Fishing Dock";
       const sign=panel===1&&target.title==="Paw Sign";
@@ -772,7 +801,7 @@
       const left=(t.x-t.w/2)*width-pad;
       const top=(t.y-t.h/2)*height-pad;
       const w=t.w*width+pad*2,h=t.h*height+pad*2;
-      if(!(panel===18&&traceMazeGate(t))&&!(panel===1&&tracePanel1Outline(t))&&!(panel===12&&tracePanel12Outline(t))&&!(panel===17&&tracePanel17Outline(t))&&!(panel===19&&tracePanel19Outline(t))&&!(panel===24&&tracePanel24Outline(t))&&!(panel===23&&tracePanel23Outline(t))&&!(panel===22&&tracePanel22Outline(t))&&!(panel===13&&tracePanel13Outline(t))&&!(panel===8&&tracePanel8Outline(t))&&!(panel===3&&tracePanel3Outline(t))&&!(panel===4&&tracePanel4Outline(t))&&!(panel===5&&tracePanel5Outline(t)))traceSceneryOutline(t);
+      if(insideHome){ctx.roundRect(left,top,w,h,8);}else if(!(panel===18&&traceMazeGate(t))&&!(panel===1&&tracePanel1Outline(t))&&!(panel===12&&tracePanel12Outline(t))&&!(panel===17&&tracePanel17Outline(t))&&!(panel===19&&tracePanel19Outline(t))&&!(panel===24&&tracePanel24Outline(t))&&!(panel===23&&tracePanel23Outline(t))&&!(panel===22&&tracePanel22Outline(t))&&!(panel===13&&tracePanel13Outline(t))&&!(panel===8&&tracePanel8Outline(t))&&!(panel===3&&tracePanel3Outline(t))&&!(panel===4&&tracePanel4Outline(t))&&!(panel===5&&tracePanel5Outline(t)))traceSceneryOutline(t);
     }else if(t.type==="H"||t.type==="HOME"){
       const w=unit*(t.type==="HOME"?.29:.255),h=unit*(t.type==="HOME"?.23:.205);
       // Trace the cottage's actual roof and walls, not a circle.
@@ -1434,6 +1463,7 @@
     return true;
   }
   function scenery() {
+    if(insideHome){if(homeInterior.complete&&homeInterior.naturalWidth)ctx.drawImage(homeInterior,0,0,width,height);return;}
     if(drawIllustratedPanel())return;
     // Soft grassy meadow, with tiny deterministic blades and flowers.
     shape(0,0,width,height,"#a4c68b");
@@ -1814,6 +1844,7 @@
     highlight();
   }
   function blocked(x,y) {
+    if(insideHome)return homeCollision(x,y);
     // Art-matched solid footprints, inset from the interaction outlines.
     // Trees collide at their trunks, cottages at their walls, and smaller
     // objects at their bases so the player can still navigate the lawn.
@@ -2247,6 +2278,7 @@
 };
   function move(dx,dy) {
     const nx=hero.x+dx/width, ny=hero.y+dy/height;
+    if(insideHome){if(!homeCollision(nx,hero.y))hero.x=nx;if(!homeCollision(hero.x,ny))hero.y=ny;return;}
     const margin=22; // keep the cat's body on-screen at closed edges
     const edgeX=margin/width, edgeY=margin/height;
     let direction=null, coordinate=0;
@@ -2356,7 +2388,7 @@
   for(let i=1;i<=25;i++){const option=document.createElement("option");option.value=i;option.textContent="Panel "+i;debugSelect.appendChild(option);}
   debugBox.querySelector("#debug-toggle").onclick=()=>{const menu=debugBox.querySelector("#debug-panel");menu.style.display=menu.style.display==="none"?"block":"none";debugSelect.value=panel;if(menu.style.display==="block")refreshDebugCommit();};
   debugBox.querySelector("#debug-go").onclick=()=>{
-    panel=Number(debugSelect.value);hero.x=panel===18?.065:.5;hero.y=panel===18?.5:.65;
+    insideHome=false;panel=Number(debugSelect.value);hero.x=panel===18?.065:.5;hero.y=panel===18?.5:.65;
     // Debug navigation must not reset completed dog encounters.
     if(typeof closeInteraction==="function")closeInteraction();
     keys.clear();debugBox.querySelector("#debug-panel").style.display="none";
