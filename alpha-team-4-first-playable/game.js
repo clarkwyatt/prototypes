@@ -1,5 +1,44 @@
 // Team 4 foundation. Keep the existing route and wait for the team's map before adding more.
 (() => {
+// Shared Team 1 gold sparkle treatment. Set false for the original outline.
+const GOLD_SPARKLE_HIGHLIGHTS=true;
+const sparkleMaskCanvas=document.createElement("canvas");
+const sparkleMaskCtx=sparkleMaskCanvas.getContext("2d");
+function goldSparkleHighlight(shape,ox,oy,w,h){
+  const time=performance.now()/1000,unit=Math.min(w,h);
+  // Measure the actual silhouette in a small offscreen mask, including local paths.
+  const scale=0.125,mw=Math.ceil(w*scale),mh=Math.ceil(h*scale);
+  if(sparkleMaskCanvas.width!==mw||sparkleMaskCanvas.height!==mh){sparkleMaskCanvas.width=mw;sparkleMaskCanvas.height=mh;}
+  const m=sparkleMaskCtx;m.setTransform(1,0,0,1,0,0);m.clearRect(0,0,mw,mh);
+  m.setTransform(scale,0,0,scale,ox*scale,oy*scale);m.fillStyle="#fff";m.fill(shape);
+  const pixels=m.getImageData(0,0,mw,mh).data;
+  let l=mw,r=-1,t=mh,b=-1;
+  for(let j=0;j<mh;j++)for(let i=0;i<mw;i++)if(pixels[(j*mw+i)*4+3]){l=Math.min(l,i);r=Math.max(r,i);t=Math.min(t,j);b=Math.max(b,j);}
+  if(r<l)return;
+  const x=(l+r+1)/(2*scale)-ox,y=(t+b+1)/(2*scale)-oy,bw=(r-l+1)/scale,bh=(b-t+1)/scale;
+  ctx.save();ctx.shadowBlur=0;ctx.clip(shape);
+  ctx.fillStyle="rgba(255,205,65,"+(.13+.11*(Math.sin(time*2.2)+1)/2)+")";
+  ctx.fillRect(-ox,-oy,w,h);
+  const rx=bw*.75,ry=bh*.75;
+  const hash=n=>{const v=Math.sin(n*127.1+311.7)*43758.5453;return v-Math.floor(v);};
+  const count=Math.min(260,Math.max(45,Math.round(rx*ry/90)));
+  for(let i=0;i<count;i++){
+    const sx=x+(hash(i*3+1)*2-1)*rx,sy=y+(hash(i*3+2)*2-1)*ry;
+    const tw=Math.pow((Math.sin(time*(1.5+hash(i*3+3)*2)+i*2.4)+1)/2,3);
+    const r=(.65+hash(i+500)*.85)*Math.max(.75,unit/960);
+    ctx.globalAlpha=.12+tw*.78;ctx.fillStyle=i%3===0?"#ffffff":"#ffe49a";
+    ctx.fillRect(sx-r,sy-r,r*2,r*2);
+    if(tw>.72){ctx.fillRect(sx-r*2,sy-.5,r*4,1);ctx.fillRect(sx-.5,sy-r*2,1,r*4);}
+  }
+  ctx.restore();ctx.save();
+  for(let i=0;i<5;i++){
+    const a=time*.65+i*Math.PI*2/5,sx=x+Math.cos(a)*bw*.54,sy=y+Math.sin(a)*bh*.54;
+    const r=2+3*Math.pow((Math.sin(time*3+i*2)+1)/2,3);
+    ctx.fillStyle="#fff4bd";ctx.shadowColor="#ffc34a";ctx.shadowBlur=6;
+    ctx.beginPath();ctx.moveTo(sx,sy-r);ctx.lineTo(sx+r*.3,sy-r*.3);ctx.lineTo(sx+r,sy);ctx.lineTo(sx+r*.3,sy+r*.3);ctx.lineTo(sx,sy+r);ctx.lineTo(sx-r*.3,sy+r*.3);ctx.lineTo(sx-r,sy);ctx.lineTo(sx-r*.3,sy-r*.3);ctx.closePath();ctx.fill();
+  }ctx.restore();
+}
+
 const canvas=document.querySelector('#world'),ctx=canvas.getContext('2d'),game=document.querySelector('#game');
 const questEl=document.querySelector('#quest-text'),itemsEl=document.querySelector('#items');
 const layer=document.querySelector('#popup-layer'),closeButton=document.querySelector('#popup-close'),titleEl=document.querySelector('#popup-title'),copyEl=document.querySelector('#popup-copy'),actionsEl=document.querySelector('#popup-actions');
@@ -851,12 +890,12 @@ function drawHouseInterior(){
  if(Math.hypot(hero.x-interiorExit.x,hero.y-interiorExit.y)<95){
   ctx.save();ctx.strokeStyle='rgba(48,196,94,'+(0.65+0.3*Math.sin(elapsed*5))+')';
   ctx.lineWidth=4;ctx.shadowColor='#6af08c';ctx.shadowBlur=14;
-  ctx.save();ctx.translate(interiorExit.x,interiorExit.y);ctx.stroke(interiorExitOutline);ctx.restore();
+  ctx.save();ctx.translate(interiorExit.x,interiorExit.y);if(GOLD_SPARKLE_HIGHLIGHTS)goldSparkleHighlight(interiorExitOutline,interiorExit.x,interiorExit.y,W,H);else ctx.stroke(interiorExitOutline);ctx.restore();
   ctx.restore();
  }
  // Temporary center-room search zone until individual interior objects are mapped.
  if(quest.started&&!flags.has('emerald'+activeHouse)&&Math.hypot(hero.x-W/2,hero.y-H/2)<95){
-  ctx.save();ctx.strokeStyle='#40d777';ctx.lineWidth=4;ctx.strokeRect(W/2-50,H/2-45,100,90);ctx.restore();
+  ctx.save();ctx.strokeStyle='#40d777';ctx.lineWidth=4;if(GOLD_SPARKLE_HIGHLIGHTS){const shape=new Path2D();shape.rect(W/2-50,H/2-45,100,90);goldSparkleHighlight(shape,0,0,W,H);}else ctx.strokeRect(W/2-50,H/2-45,100,90);ctx.restore();
  }
  drawHero();
 }
@@ -1045,7 +1084,7 @@ function draw(){
   ctx.lineWidth=4;
   ctx.shadowColor='#6af08c';
   ctx.shadowBlur=15;
-  ctx.stroke(o.outline);
+  if(GOLD_SPARKLE_HIGHLIGHTS)goldSparkleHighlight(o.outline,o.x,o.y,W,H);else ctx.stroke(o.outline);
   ctx.restore();
  }
  drawGoblins();drawHero();drawSwing();drawCombatHUD();
