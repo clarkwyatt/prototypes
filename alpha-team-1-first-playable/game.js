@@ -11,6 +11,32 @@
   homeInterior.src="art/team1_cat_house_interior.webp";
   let insideHome=true, homeKeyCollected=false;
   hero.x=.5;hero.y=.65;
+  const grandparents=[
+    {id:"grandma",title:"Grandma",x:.39,y:.52,dir:"down",timer:1,step:0,moving:false,route:[[.39,.52],[.39,.70],[.35,.56],[.39,.52]],next:1},
+    {id:"grandpa",title:"Grandpa",x:.65,y:.66,dir:"left",timer:2,step:0,moving:false,route:[[.65,.66],[.65,.49],[.58,.49],[.58,.70],[.65,.66]],next:1}
+  ];
+  function updateGrandparents(dt){
+    if(!insideHome||dialogOpen)return;
+    for(const g of grandparents){
+      if(!catBounds[g.id])continue;
+      if(g.timer>0){g.timer-=dt;g.moving=false;continue;}
+      const [tx,ty]=g.route[g.next],dx=(tx-g.x)*width,dy=(ty-g.y)*height,d=Math.hypot(dx,dy);
+      if(d<3){g.next=(g.next+1)%g.route.length;g.timer=1.5+Math.random()*2;g.moving=false;continue;}
+      const nx=g.x+dx/d*55*dt/width,ny=g.y+dy/d*55*dt/height;
+      if(homeCollision(nx,ny)){g.next=(g.next+1)%g.route.length;g.timer=1;g.moving=false;continue;}
+      if(Math.hypot((nx-hero.x)*width,(ny-hero.y)*height)<35){g.moving=false;continue;}
+      g.x=nx;g.y=ny;g.dir=Math.abs(dx)>Math.abs(dy)?(dx>0?"right":"left"):(dy>0?"down":"up");g.moving=true;g.step+=dt;
+    }
+  }
+  function drawGrandparent(g){
+    const b=catBounds[g.id],frames=catFrames[g.id]?.[g.dir];if(!b||!frames)return;
+    const img=frames[g.moving&&!dialogOpen?Math.floor(g.step*7)%4:0],scale=53/b.h;
+    ctx.save();ctx.imageSmoothingEnabled=false;
+    const x=g.x*width,y=g.y*height+19;
+    ellipse(x,y,16,4,"rgba(35,55,36,.24)");
+    ctx.drawImage(img,x-(b.x+b.w/2)*scale,y-(b.y+b.h)*scale,img.naturalWidth*scale,img.naturalHeight*scale);
+    ctx.restore();
+  }
   const homeObjects=[
     ["Cat Tree","A wonderful place to climb and nap.",.135,.39,.18,.40],
     ["Purple Cat Bed","A soft, cozy bed for a sleepy cat.",.308,.345,.125,.15],
@@ -152,6 +178,7 @@
     p.hidden=true;p.textContent=description;actions.replaceChildren();
     const look=button("EXAMINE",()=>{p.hidden=false;actions.replaceChildren(button("OK",closeInteraction));});
     const options=[look];
+    if(insideHome&&target.grandparent)options.push(button("TALK",()=>{p.textContent=target.title==="Grandma"?"Hello, sweetheart!":"Hello, little one!";p.hidden=false;actions.replaceChildren(button("OK",closeInteraction));}));
     if(panel===18&&target.title==='Northern Gate'&&!mazeGateOpen&&hasDogHouseKey&&rescuedKittens.every(Boolean))options.push(button('USE DOG HOUSE KEY',()=>{mazeGateOpen=true;playGateUnlockSfx();updateHud();p.textContent='The northern gate is unlocked!';p.hidden=false;actions.replaceChildren(button('OK',closeInteraction));}));
     if(panel===22&&target.title==="Dog House"&&!hasDogHouseKey){
       options.push(button("GET KEY",()=>{
@@ -585,7 +612,7 @@
     }));
   }
   function targets(){
-    if(insideHome)return homeObjects.map(([title,description,x,y,w,h],id)=>({type:'VILLAGE_ART',title,description,x,y,w,h,id}));
+    if(insideHome)return [...homeObjects.map(([title,description,x,y,w,h],id)=>({type:'VILLAGE_ART',title,description,x,y,w,h,id})),...grandparents.filter(g=>catBounds[g.id]).map((g,i)=>({type:"VILLAGE_ART",title:g.title,description:g.id==="grandma"?"Your loving grandma.":"Your kind grandpa.",x:g.x,y:g.y-7/height,w:48/width,h:53/height,id:100+i,grandparent:true}))];
     if(illustratedPanels.has(panel)){
       const list=villageTargets();
       if(panel===11&&!forceFieldRemoved)list.push({type:"FORCE",x:.925,y:.475,id:101});
@@ -1644,8 +1671,8 @@
     try { localStorage.setItem("alpha-team1-cat",selectedCat); } catch (_) {}
     catScreen.remove(); keys.clear();
   });
-  async function loadCatSprites() {
-    const response = await fetch("assets/cats/team1_cat_sprites_v1.zip");
+  async function loadCatSprites(grandparents=false) {
+    const response = await fetch(grandparents?"assets/cats/team1_grandparent_cat_sprites_v1.zip":"assets/cats/team1_cat_sprites_v1.zip");
     if (!response.ok) throw Error("Sprite archive HTTP "+response.status);
     const data = new Uint8Array(await response.arrayBuffer());
     const view = new DataView(data.buffer);
@@ -1664,7 +1691,7 @@
       p+=45+nameLen+extra+comment;
     }
     const expected=catKinds.length*4*4;
-    if([...files.keys()].filter(n=>/_(up|down|left|right)_[0-3]\.png$/.test(n)).length!==expected)throw Error("Expected 64 directional cat frames");
+    if(!grandparents&&[...files.keys()].filter(n=>/_(up|down|left|right)_[0-3]\.png$/.test(n)).length!==expected)throw Error("Expected 64 directional cat frames");
     async function unpack(name){
       const f=files.get(name);
       if(!f)throw Error("Missing sprite: "+name);
@@ -1683,10 +1710,10 @@
       try {img.src=url;await img.decode();return img;}
       finally {URL.revokeObjectURL(url);}
     }
-    for(const [id] of catKinds){
+    for(const [id] of (grandparents?[["grandma"],["grandpa"]]:catKinds)){
       catFrames[id]={};
       for(const direction of ["up","down","left","right"]){
-        catFrames[id][direction]=await Promise.all([0,1,2,3].map(i=>unpack(id+"_"+direction+"_"+i+".png")));
+        catFrames[id][direction]=await Promise.all([0,1,2,3].map(i=>unpack(grandparents?id+"/"+({up:"back",down:"front"}[direction]||direction)+"_"+i+".png":id+"_"+direction+"_"+i+".png")));
       }
       // Find one consistent visible bounding box for every frame of this cat.
       // Cropping transparent padding prevents the cat from hovering above its shadow.
@@ -1707,6 +1734,7 @@
         }
       }
       catBounds[id]=Number.isFinite(minX)?{x:minX,y:minY,w:maxX-minX,h:maxY-minY}:null;
+      if(grandparents)continue;
       const portrait=catCards.get(id).querySelector("img");
       const img=await unpack(id+"_portrait.png");
       const portraitCanvas=document.createElement("canvas");
@@ -1714,6 +1742,7 @@
       portraitCanvas.getContext("2d").drawImage(img,0,0);
       portrait.src=portraitCanvas.toDataURL("image/png");
     }
+    if(grandparents)return;
     catAssetsReady=true;
     catStatus.textContent="";
     let saved=null;try{saved=localStorage.getItem("alpha-team1-cat");}catch(_){}
@@ -1725,6 +1754,7 @@
     console.error("Cat sprite loading failed:",error);
     catStatus.textContent="Unable to load cat sprites. Refresh to try again.";
   });
+  loadCatSprites(true).catch(error=>console.error("Grandparent sprite loading failed:",error));
   function drawPixelCat(){
     const sprites=catFrames[selectedCat];
     const frames=sprites && sprites[facing];
@@ -1834,12 +1864,14 @@
     itemsEl.parentElement.style.transform=panel===18?'translateX(clamp(80px, 15vw, 240px))':'';
     scenery();
     ctx.save();
+    if(insideHome)for(const g of grandparents.filter(g=>g.y<=hero.y))drawGrandparent(g);
     ctx.translate(hero.x*width,hero.y*height);
     // Keep the cat proportional to houses and maze dogs across all panels.
     ctx.scale(.8712,.8712);
     if(catAssetsReady && selectedCat) drawPixelCat();
     else drawHero();
     ctx.restore();
+    if(insideHome)for(const g of grandparents.filter(g=>g.y>hero.y))drawGrandparent(g);
     drawMazeActors();
     highlight();
   }
@@ -2355,6 +2387,7 @@
     }
     if(!dialogOpen&&!caught&&catAssetsReady&&!catScreen.isConnected)move(dx*hero.speed*dt,dy*hero.speed*dt);
     updateDogs(dt);
+    updateGrandparents(dt);
     try { draw(); } catch(error) { console.error("Rendering failed:",error); }
     requestAnimationFrame(update);
   }
