@@ -682,6 +682,19 @@
     pts.forEach(([x,y],i)=>i?ctx.lineTo(x*width,y*height):ctx.moveTo(x*width,y*height));ctx.closePath();return true;
   }
   const panel5Shore=[[.225,.17],[.30,.15],[.40,.13],[.51,.12],[.62,.16],[.72,.18],[.83,.23],[.87,.29],[.85,.36],[.78,.40],[.69,.43],[.59,.42],[.48,.37],[.39,.35],[.32,.35],[.27,.31],[.23,.25]];
+  const panel10Objects=[
+    ["Hollow Log","A moss-covered hollow log rests beside the trail.",[[1010,385],[1030,357],[1090,345],[1225,325],[1260,340],[1274,371],[1264,405],[1085,454],[1035,451],[1010,425]]],
+    ["Forest Rocks","Weathered rocks nestled among wildflowers.",[[390,155],[410,112],[443,99],[466,83],[505,81],[542,106],[563,137],[580,153],[558,172],[478,173],[421,164]]],
+    ["Red Mushroom","A bright red mushroom grows beneath the trees.",[[1173,233],[1185,214],[1210,207],[1233,215],[1247,234],[1235,251],[1221,253],[1221,270],[1199,270],[1197,253]]],
+    ["Spotted Mushroom","A little red mushroom beside the trail.",[[251,489],[263,471],[289,463],[312,474],[327,490],[315,507],[301,510],[301,529],[280,529],[278,510]]],
+    ["Forest Mushroom","A red mushroom grows among the flowers.",[[1134,777],[1146,758],[1173,751],[1197,762],[1210,780],[1197,797],[1184,800],[1184,817],[1163,817],[1160,800]]],
+    ["Mossy Boulder","A large stone rests beneath the trees.",[[1330,302],[1347,271],[1380,249],[1417,251],[1442,279],[1451,311],[1415,331],[1361,326]]],
+    ["Trailside Rock","A weathered rock beside the winding path.",[[1214,641],[1228,622],[1259,609],[1283,618],[1299,645],[1284,660],[1230,659]]],
+    ["Forest Boulder","A large rock surrounded by greenery.",[[82,777],[106,737],[146,707],[185,713],[222,744],[241,786],[213,811],[146,820],[98,804]]],
+    ["Pink Wildflowers","A cluster of pink forest flowers.",[[1350,615],[1372,579],[1413,567],[1450,584],[1477,620],[1461,652],[1401,665],[1360,647]]]
+  ];
+  const panel10Hotspots=panel10Objects.map(([title,description,pts])=>{const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]),l=Math.min(...xs),r=Math.max(...xs),t=Math.min(...ys),b=Math.max(...ys);return [title,description,(l+r)/3264,(t+b)/1920,(r-l)/1632,(b-t)/960];});
+  function tracePanel10Outline(t){const pts=panel10Objects[t.id]?.[2];if(!pts)return false;pts.forEach(([x,y],i)=>i?ctx.lineTo(x/1632*width,y/960*height):ctx.moveTo(x/1632*width,y/960*height));ctx.closePath();return true;}
   const panel5Hotspots=[
     ["Waterfall","Water tumbles over the rocks into the peaceful pond.",.674,.105,.12,.22],
     ["Forest Pond","Lily pads float on the sparkling water.",.52,.29,.55,.27],
@@ -706,7 +719,7 @@
   }
   function villageTargets(){
     if(panel===18)return [{type:'VILLAGE_ART',title:'Northern Gate',description:mazeGateOpen?'The gate is open.':'The gate is locked.',x:.5,y:.065,w:.145,h:.13,id:180}];
-    const art=panel===11?panel11Hotspots:panel===16?panel16Hotspots:panel===21?panel21Hotspots:panel===12?panel12Hotspots:panel===17?panel17Hotspots:panel===19?panel19Hotspots:panel===24?panel24Hotspots:panel===23?panel23Hotspots:panel===22?panel22Hotspots:panel===13?panel13Hotspots:panel===8?panel8Hotspots:panel===3?panel3Hotspots:panel===4?panel4Hotspots:panel===5?panel5Hotspots:(villageHotspots[panel]||[]);
+    const art=panel===11?panel11Hotspots:panel===16?panel16Hotspots:panel===21?panel21Hotspots:panel===12?panel12Hotspots:panel===17?panel17Hotspots:panel===19?panel19Hotspots:panel===24?panel24Hotspots:panel===23?panel23Hotspots:panel===22?panel22Hotspots:panel===13?panel13Hotspots:panel===8?panel8Hotspots:panel===3?panel3Hotspots:panel===4?panel4Hotspots:panel===5?panel5Hotspots:panel===10?panel10Hotspots:(villageHotspots[panel]||[]);
     // Keep the wooden gate interactive after unlocking so it can be clicked to enter Panel 17.
     if(panel===6&&villageGateOpen)return art.filter(entry=>entry[0]!=="Village Gate").map(([title,description,x,y,w,h],i)=>({type:"VILLAGE_ART",title,description,x,y,w,h,id:i}));
     return art.map(([title,description,x,y,w,h],i)=>({
@@ -962,7 +975,7 @@
       const left=(t.x-t.w/2)*width-pad;
       const top=(t.y-t.h/2)*height-pad;
       const w=t.w*width+pad*2,h=t.h*height+pad*2;
-      if(t.ingredient){traceSceneryOutline({...t,title:"Flower Patch"});}else if(insideDogHouse&&t.outline){t.outline.forEach(([px,py],i)=>i?ctx.lineTo(px/1632*width,py/960*height):ctx.moveTo(px/1632*width,py/960*height));ctx.closePath();}else if(insideAlchemist||insideFishing){ctx.ellipse(x,y,t.w*width*.5,t.h*height*.5,0,0,Math.PI*2);}else if(insideHome||t.villager){if(!insideHome||!traceHome(t)){ctx.ellipse(x,y,w*.43,h*.48,0,0,Math.PI*2);}}else if(!(panel===18&&traceMazeGate(t))&&!(panel===1&&tracePanel1Outline(t))&&!(panel===12&&tracePanel12Outline(t))&&!(panel===17&&tracePanel17Outline(t))&&!(panel===19&&tracePanel19Outline(t))&&!(panel===24&&tracePanel24Outline(t))&&!(panel===23&&tracePanel23Outline(t))&&!(panel===22&&tracePanel22Outline(t))&&!(panel===13&&tracePanel13Outline(t))&&!(panel===8&&tracePanel8Outline(t))&&!(panel===3&&tracePanel3Outline(t))&&!(panel===4&&tracePanel4Outline(t))&&!(panel===5&&tracePanel5Outline(t)))traceSceneryOutline(t);
+      if(t.ingredient){traceSceneryOutline({...t,title:"Flower Patch"});}else if(insideDogHouse&&t.outline){t.outline.forEach(([px,py],i)=>i?ctx.lineTo(px/1632*width,py/960*height):ctx.moveTo(px/1632*width,py/960*height));ctx.closePath();}else if(insideAlchemist||insideFishing){ctx.ellipse(x,y,t.w*width*.5,t.h*height*.5,0,0,Math.PI*2);}else if(insideHome||t.villager){if(!insideHome||!traceHome(t)){ctx.ellipse(x,y,w*.43,h*.48,0,0,Math.PI*2);}}else if(!(panel===18&&traceMazeGate(t))&&!(panel===1&&tracePanel1Outline(t))&&!(panel===12&&tracePanel12Outline(t))&&!(panel===17&&tracePanel17Outline(t))&&!(panel===19&&tracePanel19Outline(t))&&!(panel===24&&tracePanel24Outline(t))&&!(panel===23&&tracePanel23Outline(t))&&!(panel===22&&tracePanel22Outline(t))&&!(panel===13&&tracePanel13Outline(t))&&!(panel===8&&tracePanel8Outline(t))&&!(panel===3&&tracePanel3Outline(t))&&!(panel===4&&tracePanel4Outline(t))&&!(panel===5&&tracePanel5Outline(t))&&!(panel===10&&tracePanel10Outline(t)))traceSceneryOutline(t);
     }else if(t.type==="H"||t.type==="HOME"){
       const w=unit*(t.type==="HOME"?.29:.255),h=unit*(t.type==="HOME"?.23:.205);
       // Trace the cottage's actual roof and walls, not a circle.
@@ -1584,7 +1597,7 @@
 
   // Illustrated village screens. Load each independently, retaining vector
   // fallback if an image is unavailable.
-  const illustratedPanels = new Set([1,2,3,4,5,6,7,8,11,12,13,16,17,18,19,21,22,23,24]);
+  const illustratedPanels = new Set([1,2,3,4,5,6,7,8,10,11,12,13,16,17,18,19,21,22,23,24]);
   const panelArt = new Map();
   for(const id of illustratedPanels){
     const img=new Image();
@@ -2344,6 +2357,12 @@
       if(!mazeGateOpen&&y<.135&&x>.425&&x<.575)return true;
       return false;
     }
+    if(panel===10){
+      if(x<.065||x>.935)return true;
+      if(y<.10&&(x<.55||x>.64))return true;
+      if(y>.91&&(x<.455||x>.55))return true;
+      return [[.11,.24,.11,.12],[.77,.17,.09,.10],[.91,.24,.10,.12],[.30,.15,.12,.07],[.70,.43,.17,.10],[.85,.31,.08,.07],[.77,.67,.05,.05],[.10,.81,.10,.08],[.04,.69,.09,.13],[.94,.73,.10,.15],[.86,.86,.08,.07],[.18,.52,.04,.04],[.74,.25,.04,.04],[.72,.82,.04,.04]].some(([cx,cy,w,h])=>((x-cx)/(w/2+.005))**2+((y-cy)/(h/2+.009))**2<1);
+    }
     if(panel===5){
       if(y<.10||x>.945)return true;
       if(x<.055&&(y<.36||y>.48))return true;
@@ -2636,20 +2655,7 @@
       0.52
     ]
   },
-  "10": {
-    "top": [
-      5,
-      0.65
-    ],
-    "left": [
-      9,
-      0.52
-    ],
-    "bottom": [
-      15,
-      0.65
-    ]
-  },
+  "10": {"top":[5,0.595],"bottom":[15,0.50]},
   "11": {
     "top": [
       6,
@@ -2775,7 +2781,7 @@
         : Math.max(.045,Math.min(.085,48/width));
       // Story gates cannot be bypassed through screen transitions.
       if(exit && !((panel===18&&direction==='top'||panel===13&&direction==='bottom')&&!mazeGateOpen) && !((panel===2||panel===7)&&direction==="right") && !(panel===7&&direction==="bottom") && !(panel===6&&direction==="bottom"&&!villageGateOpen) && !(panel===11&&direction==="right"&&!forceFieldRemoved) && !(panel===16&&direction==="right"&&!doorOpen) &&
-          ((panel===11&&direction==="right"||panel===12&&direction==="left") ? Math.abs(coordinate-exit[1])<=tolerance : ((panel===5||exit[0]===5||panel===4||exit[0]===4||panel===3||exit[0]===3||panel===8||exit[0]===8||panel===13||exit[0]===13||panel===19||exit[0]===19||panel===24||exit[0]===24||panel===23||exit[0]===23)?Math.abs(coordinate-exit[1])<=tolerance:(villageLink || Math.abs(coordinate-exit[1])<=tolerance))) &&
+          ((panel===11&&direction==="right"||panel===12&&direction==="left") ? Math.abs(coordinate-exit[1])<=tolerance : ((panel===10||exit[0]===10||panel===5||exit[0]===5||panel===4||exit[0]===4||panel===3||exit[0]===3||panel===8||exit[0]===8||panel===13||exit[0]===13||panel===19||exit[0]===19||panel===24||exit[0]===24||panel===23||exit[0]===23)?Math.abs(coordinate-exit[1])<=tolerance:(villageLink || Math.abs(coordinate-exit[1])<=tolerance))) &&
           panels.has(exit[0])){
         if([1,2,6,7].includes(panel)&&![1,2,6,7].includes(exit[0])&&talkedVillagers.size<6){
           dialogOpen=true;keys.clear();modal.classList.add("open");modal.querySelector("#interaction-title").textContent="Talk To Villagers";const p=modal.querySelector("#interaction-description");p.hidden=false;p.textContent="You need to talk to all the villagers before leaving the village.";modal.querySelector("#interaction-actions").replaceChildren(button("OK",closeInteraction));return;
@@ -2793,7 +2799,7 @@
         panel=exit[0];
         // Place arrivals on clear ground, not inside the new panel's
         // houses, trees, perimeter fence, or other solid scenery.
-        const preferred=panel===5?(previousPanel===4?.415:.545):panel===4?(previousPanel===3?.205:.43):panel===3?(previousPanel===8?.46:.205):panel===8?(previousPanel===13?.465:.5):(panel===13||previousPanel===13)?.5:panel===23?.52:previousPanel===23&&panel===22?.51:panel===24&&previousPanel===19?.505:panel===24&&previousPanel===23?.57:previousPanel===24&&panel===23?.52:panel===19&&previousPanel===18?.42:panel===19&&previousPanel===24?.50:previousPanel===19&&panel===18?.50:(villageLink ? coordinate : exit[1]);
+        const preferred=panel===10?(previousPanel===5?.595:.50):panel===5?(previousPanel===4?.415:.545):panel===4?(previousPanel===3?.205:.43):panel===3?(previousPanel===8?.46:.205):panel===8?(previousPanel===13?.465:.5):(panel===13||previousPanel===13)?.5:panel===23?.52:previousPanel===23&&panel===22?.51:panel===24&&previousPanel===19?.505:panel===24&&previousPanel===23?.57:previousPanel===24&&panel===23?.52:panel===19&&previousPanel===18?.42:panel===19&&previousPanel===24?.50:previousPanel===19&&panel===18?.50:(villageLink ? coordinate : exit[1]);
         const offsets=[0,.035,-.035,.07,-.07,.11,-.11,.16,-.16,.22,-.22,.30,-.30];
         const depths=[.065,.09,.12,.16,.21,.28,.36];
         let landing=null;
