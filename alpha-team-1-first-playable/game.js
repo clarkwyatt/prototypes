@@ -36,6 +36,30 @@
     [20,"Oliver","gray_tabby",.39,.37,"We will keep the dogs busy inside. You free your parents from their cages!"],
     [20,"Felix","black",.67,.25,"Together, we can stand up to those dogs. We are right behind you!"]
   ].map(([panel,title,id,x,y,...cards],i)=>({panel,title,id,x,y,homeX:x,homeY:y,cards,dir:"down",timer:1+i*.35,step:0,moving:false,uid:200+i}));
+  function villagerDescription(g){
+    const village={
+      Milo:"A sharp-eyed tuxedo cat who knows every winding lane in the village. His beloved evening strolls have become a thing of the past.",
+      Luna:"A gentle calico whose warmth has given way to worry. She keeps searching the familiar lanes for a glimpse of her missing kitten.",
+      Oliver:"A thoughtful gray tabby who pays close attention to the world beyond the village fence. Since his kitten vanished, even distant barking makes him uneasy.",
+      Cleo:"A sleek black cat with a determined spirit. Though frightened for her missing kitten, she refuses to give up hope.",
+      Felix:"A watchful black cat who listens for trouble beyond the village gate. He knows that courage and caution often go paw in paw.",
+      Willow:"A keen-eared gray tabby who notices even the smallest changes around the village. Lately, the growing chorus of barking has disturbed her peaceful days."
+    };
+    const reunited={
+      Luna:"Relief shines in Luna's eyes now that her kitten is safely home. Her gratitude has rekindled her courage.",
+      Oliver:"With his kitten safely home, Oliver can finally turn his attention to the dangers beyond the village.",
+      Cleo:"Cleo's anxious expression has softened into joy. Her little kitten is safe, and hope has returned to her home."
+    };
+    const raid={
+      Milo:"The once-cautious wanderer now stands ready to face the dogs. Your bravery has inspired him to take a stand.",
+      Luna:"With her kitten safe, Luna has come to repay your kindness. She is determined to help reunite your family.",
+      Oliver:"Oliver studies the stronghold with a steady gaze, ready to draw the guards away while you reach the prisoners.",
+      Felix:"Felix watches the stronghold entrance, his ears alert for danger. This time, he is not turning back."
+    };
+    if(g.panel===20)return raid[g.title];
+    const kittenIndex={Luna:2,Oliver:1,Cleo:0}[g.title];
+    return kittenIndex!==undefined&&rescuedKittens[kittenIndex]?reunited[g.title]:village[g.title];
+  }
   function activeVillagers(){return insideHome?[]:villagers.filter(g=>g.panel===panel&&catBounds[g.id]);}
   function updateVillagers(dt){
     if(dialogOpen)return;
@@ -836,7 +860,7 @@
     if(illustratedPanels.has(panel)){
       const list=[...flowerTargets(),...villageTargets()];
       if(panel===25&&!parentsReunited&&parents.every(p=>p.released&&p.route>=3))for(const [i,p] of parents.entries())list.push({type:"VILLAGE_ART",title:p.title,description:"Your rescued parent.",x:p.x,y:p.y-7/height,w:48/width,h:53/height,id:850+i,parent:true});
-      for(const g of activeVillagers())list.push({type:"VILLAGE_ART",title:g.title,description:"A friendly village cat.",x:g.x,y:g.y-7/height,w:48/width,h:53/height,id:g.uid,villager:g});
+      for(const g of activeVillagers())list.push({type:"VILLAGE_ART",title:g.title,description:villagerDescription(g),x:g.x,y:g.y-7/height,w:48/width,h:53/height,id:g.uid,villager:g});
       if(panel===11&&!forceFieldRemoved)list.push({type:"FORCE",x:.925,y:.475,id:101});
       return list;
     }
