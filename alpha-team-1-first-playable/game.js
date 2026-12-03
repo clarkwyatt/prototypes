@@ -2391,7 +2391,7 @@
       if(brewAudio){const audio=brewAudio;brewAudio=null;audio.close().catch(()=>{});}
       dialogOpen=true;keys.clear();modal.classList.add("open");
       modal.querySelector("#interaction-title").textContent="Alchemist";
-      const p=modal.querySelector("#interaction-description");p.hidden=false;p.style.whiteSpace="pre-line";p.textContent="YOU GOT A\\nMAGIC POTION!";
+      const p=modal.querySelector("#interaction-description");p.hidden=false;p.style.whiteSpace="pre-line";p.textContent="YOU GOT A\nMAGIC POTION!";
       modal.querySelector("#interaction-actions").replaceChildren(button("OK",closeInteraction));
     }
   }
