@@ -3,6 +3,12 @@
 (() => {
   const canvas = document.querySelector("#world");
   const ctx = canvas.getContext("2d");
+  // Disable native browser dragging and accidental text selection within the game.
+  const gameRoot=document.querySelector("#game");
+  gameRoot.style.userSelect="none";
+  gameRoot.style.webkitUserSelect="none";
+  gameRoot.addEventListener("dragstart",e=>e.preventDefault(),true);
+  gameRoot.addEventListener("selectstart",e=>{if(!e.target.closest?.("input,textarea,select,[contenteditable=true]"))e.preventDefault();},true);
   const keys = new Set();
   const hero = { x: .51, y: .81, speed: 220 };
   const panels = new Set(Array.from({length:25},(_,i)=>i+1));
@@ -1966,7 +1972,8 @@
     card.style.cssText = "display:flex;flex-direction:column;align-items:center;gap:5px;min-width:0;padding:10px;border:3px solid #e7d7ad;border-radius:16px;background:#fffdf6;color:#254a37;font:900 16px Nunito,system-ui,sans-serif;cursor:pointer";
     const portrait = document.createElement("img");
     portrait.alt = ""; portrait.width = 80; portrait.height = 80;
-    portrait.style.cssText = "width:80px;height:80px;object-fit:contain;image-rendering:pixelated";
+    portrait.draggable = false;
+    portrait.style.cssText = "width:80px;height:80px;object-fit:contain;image-rendering:pixelated;-webkit-user-drag:none;pointer-events:none";
     card.append(portrait,document.createTextNode(name));
     card.addEventListener("click",()=>chooseCat(id));
     catChoices.appendChild(card); catCards.set(id,card);
