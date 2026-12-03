@@ -146,6 +146,9 @@
   let villageGateOpen=false;
   let hasDogHouseKey=false, rescueStarted=false, mazeGateOpen=false;
   const rescuedKittens=[false,false,false];
+  let bossStarted=false,bossMeat=0,bossFed=0,bossClock=0,bossChase=0,bossEntry={x:.08,y:.23},bossWasHere=false;
+  const boss={x:.49,y:.49,mode:"watch",heading:-Math.PI/2,timer:0,boss:true};
+  const bossBait=[];const bossSources=new Set();
   const talkedVillagers=new Set();
   let examinedForce=false, examinedWoodenGate=false;
   let insideAlchemist=false, recipeStarted=false;
@@ -168,8 +171,9 @@
         if(!leftVillage)quests.splice(1,0,"   Leave the Village");
       }
     }
+    if(bossStarted&&bossFed<5)quests.push("   "+(bossSources.size<5?"Find 5 Meat ("+bossSources.size+"/5)":"Feed Big Bad Rosco ("+bossFed+"/5)"));
     questEl.style.whiteSpace="pre-wrap";questEl.textContent=quests.join("\n");
-    itemsEl.textContent=[hasRod?"Fishing Rod":"",fish?"Fish ×"+fish:"",hasKey?"Silver Key":"",hasPotion?"Magic Potion":"",hasGateKey?"Gate Key":"",hasDogHouseKey?"Dog House Key":"",...ingredients].filter(Boolean).join(" · ")||"Empty";
+    itemsEl.textContent=[hasRod?"Fishing Rod":"",fish?"Fish ×"+fish:"",hasKey?"Silver Key":"",hasPotion?"Magic Potion":"",hasGateKey?"Gate Key":"",hasDogHouseKey?"Dog House Key":"",bossMeat?"Meat ×"+bossMeat:"",...ingredients].filter(Boolean).join(" · ")||"Empty";
   }
   const modal=document.createElement("section");
   modal.id="interaction-modal";
@@ -269,6 +273,7 @@
     if(panel===18&&target.title==='Northern Gate'&&!mazeGateOpen&&hasDogHouseKey&&rescuedKittens.every(Boolean))options.push(button('USE DOG HOUSE KEY',()=>{mazeGateOpen=true;playGateUnlockSfx();updateHud();p.textContent='The northern gate is unlocked!';p.hidden=false;actions.replaceChildren(button('OK',closeInteraction));}));
     if(panel===22&&!insideDogHouse&&target.title==="Dog House")options.push(button("ENTER",()=>{insideDogHouse=true;hero.x=.5;hero.y=.74;facing="up";closeInteraction();}));
     if(insideDogHouse&&target.title==="Door")options.push(button("EXIT",()=>{insideDogHouse=false;hero.x=.747;hero.y=.54;facing="down";closeInteraction();}));
+    if(insideDogHouse&&bossStarted&&bossFed<5&&["Large Chest","Barrel Bed","Food Sack","Supply Table","Storage Crate"].includes(target.title)&&!bossSources.has(target.title))options.push(button("GET MEAT",()=>{bossSources.add(target.title);bossMeat++;updateHud();p.hidden=false;p.style.whiteSpace="pre-line";p.textContent="YOU GOT A PIECE OF MEAT!";actions.replaceChildren(button("OK",closeInteraction));}));
     if(insideDogHouse&&target.title==="Small Chest"&&!hasDogHouseKey){
       options.push(button("GET KEY",()=>{
         hasDogHouseKey=true;rescueStarted=true;updateHud();
@@ -1037,6 +1042,9 @@
   canvas.addEventListener("click",e=>{
     if(fishingGame){const b=canvas.getBoundingClientRect(),x=(e.clientX-b.left)/b.width,y=(e.clientY-b.top)/b.height;if(x<.15&&y<.09){stopFishing();return;}if(fishingGame.state==="aim"){castFishing();}return;}
     if(caught||dialogOpen||brewing)return;
+    if(panel===4&&bossStarted&&bossFed<5&&bossSources.size>=5&&bossMeat>0){
+      bossBait.push({x:hero.x,y:hero.y});bossMeat--;updateHud();return;
+    }
     if(panel===18){
       const bounds=canvas.getBoundingClientRect();
       const x=(e.clientX-bounds.left)/bounds.width,y=(e.clientY-bounds.top)/bounds.height;
@@ -1135,7 +1143,7 @@
   catchModal.setAttribute("aria-label","You got caught");
   catchModal.innerHTML='<div class="interaction-card"><h2>YOU GOT CAUGHT!</h2><div id="caught-actions"><button type="button" class="interaction-btn">TRY AGAIN</button></div></div>';
   document.querySelector("#game").appendChild(catchModal);
-  catchModal.querySelector("button").addEventListener("click",resetMaze);
+  catchModal.querySelector("button").addEventListener("click",()=>{if(panel===4){bossMeat+=bossBait.length;bossBait.length=0;boss.x=.49;boss.y=.49;boss.mode="watch";bossClock=0;bossChase=0;caught=false;hero.x=bossEntry.x;hero.y=bossEntry.y;catchModal.classList.remove("open");keys.clear();updateHud();}else resetMaze();});
   function resetMaze(){
     dogs=dogSeeds.map((d,i)=>({...d,id:i,mode:"watch",timer:0,target:null,x:d.x,y:d.y}));
     // Each bait sits beyond a guarded sightline, requiring a timed crossing to collect it, then a return to bait the dog.
@@ -1148,6 +1156,7 @@
   resetMaze();
   hero.x=.5;hero.y=.57;facing="down";
   function dogFacing(d){
+    if(d.boss)return [-Math.PI/2,0,Math.PI/2,Math.PI][Math.floor(bossClock/3)%4];
     const alternate=Math.floor((mazeClock+d.phase)/3)%2===0;
     return d.axis==="horizontal"?(alternate?0:Math.PI):(alternate?Math.PI/2:-Math.PI/2);
   }
@@ -1373,6 +1382,54 @@
     ctx.drawImage(img,-w/2,-h*.70,w,h);
     ctx.restore();
     return true;
+  }
+  const bossFrames={up:[],down:[],left:[],right:[]};
+  async function loadBossSprites(){
+    const res=await fetch("assets/dogs/team1_final_dog_boss_sprites_v1.zip");if(!res.ok)return;
+    const data=new Uint8Array(await res.arrayBuffer()),v=new DataView(data.buffer),decoder=new TextDecoder();
+    for(let p=0;p+46<=data.length;p++){
+      if(v.getUint32(p,true)!==0x02014b50)continue;
+      const n=v.getUint16(p+28,true),extra=v.getUint16(p+30,true),comment=v.getUint16(p+32,true),name=decoder.decode(data.subarray(p+46,p+46+n)),method=v.getUint16(p+10,true),size=v.getUint32(p+20,true),local=v.getUint32(p+42,true);
+      p+=45+n+extra+comment;
+      const m=/(?:^|[/_-])(up|down|front|forward|back|left|right)[_-]0?([0-9]+)\.png$/i.exec(name);if(!m||name.includes("__MACOSX"))continue;
+      const dir=({front:"down",forward:"down",back:"up"})[m[1].toLowerCase()]||m[1].toLowerCase();
+      const offset=local+30+v.getUint16(local+26,true)+v.getUint16(local+28,true);
+      let raw=data.slice(offset,offset+size);if(method===8)raw=new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer());else if(method!==0)continue;
+      const img=new Image(),url=URL.createObjectURL(new Blob([raw],{type:"image/png"}));try{img.src=url;await img.decode();bossFrames[dir][Number(m[2])]=img;}finally{URL.revokeObjectURL(url);}
+    }
+  }
+  loadBossSprites().catch(console.warn);
+  function updateBoss(dt){
+    if(panel!==4){bossWasHere=false;return;}
+    if(!bossWasHere){bossWasHere=true;bossEntry={x:hero.x,y:hero.y};if(bossFed<5){boss.x=.49;boss.y=.49;boss.mode="watch";bossClock=0;bossMeat+=bossBait.length;bossBait.length=0;updateHud();}}
+    if(!bossStarted&&!dialogOpen){bossStarted=true;updateHud();dialogOpen=true;keys.clear();modal.classList.add("open");modal.querySelector("#interaction-title").textContent="BIG BAD ROSCO!";const p=modal.querySelector("#interaction-description");p.hidden=false;p.textContent="Oh no! It's Big Bad Rosco! You'll need a lot of meat to put this big guy to sleep. Look for five pieces of meat back at the dog house.";modal.querySelector("#interaction-actions").replaceChildren(button("OK",closeInteraction));return;}
+    if(dialogOpen||caught||bossFed>=5)return;
+    if(boss.mode==="watch"){
+      bossClock+=dt;
+      if(catOverlapsVisionCone(boss)){boss.mode="chase";bossChase=0;playGuardDogBark();}
+      else{const bait=bossBait.find(m=>sight(boss,m.x,m.y));if(bait){boss.target=bait;boss.mode="investigate";}}
+    }
+    if(boss.mode==="chase"||boss.mode==="investigate"||boss.mode==="return"){
+      const target=boss.mode==="chase"?hero:boss.mode==="return"?{x:.49,y:.49}:boss.target;
+      const dx=(target.x-boss.x)*width,dy=(target.y-boss.y)*height,d=Math.hypot(dx,dy),step=Math.min(d,Math.min(width,height)*(boss.mode==="chase"?.62:.18)*dt);
+      if(d>1){boss.heading=Math.atan2(dy,dx);boss.x+=dx/d*step/width;boss.y+=dy/d*step/height;}
+      if(boss.mode==="chase"){bossChase+=dt;if(bossChase>.45||d<30){caught=true;keys.clear();catchModal.classList.add("open");}}
+      else if(d<9){if(boss.mode==="return"){boss.mode="watch";}else{boss.mode="eating";boss.timer=0;}}
+    }else if(boss.mode==="eating"){
+      boss.timer+=dt;if(boss.timer>=3){bossBait.splice(bossBait.indexOf(boss.target),1);bossFed++;boss.mode=bossFed===5?"asleep":"return";updateHud();}
+    }
+  }
+  function drawBoss(){
+    if(panel!==4)return;
+    const u=Math.min(width,height),x=boss.x*width,y=boss.y*height,a=boss.mode==="watch"?dogFacing(boss):boss.heading;
+    for(const m of bossBait)drawMeat(m.x*width,m.y*height,Math.max(.7,u/850));
+    if(boss.mode==="watch"){ctx.fillStyle="rgba(225,45,45,.24)";ctx.beginPath();ctx.moveTo(x,y);ctx.arc(x,y,u*.37,a-Math.PI/5,a+Math.PI/5);ctx.closePath();ctx.fill();}
+    const frames=bossFrames[dogDirection(a)].filter(Boolean),img=frames[boss.mode==="asleep"?0:Math.floor(performance.now()/(boss.mode==="watch"?650:150))%frames.length];
+    ctx.save();ctx.translate(x,y);
+    if(img){const h=u*.17,w=h*img.naturalWidth/img.naturalHeight;ctx.imageSmoothingEnabled=false;ctx.drawImage(img,-w/2,-h*.70,w,h);}
+    else drawGuardDogSprite(boss,u*2);
+    ctx.restore();
+    if(boss.mode==="asleep"){ctx.fillStyle="#fff5d9";ctx.font="bold "+Math.round(u*.03)+"px sans-serif";ctx.fillText("Z z z",x+u*.05,y-u*.12);}
   }
   function drawMazeActors(){
     if(panel!==18)return;
@@ -2252,6 +2309,7 @@
     for(const g of actors.filter(g=>g.y>hero.y).sort((a,b)=>a.y-b.y))drawGrandparent(g);
     if(insideAlchemist&&brewing)drawBrewingVfx();
     drawMazeActors();
+    drawBoss();
     highlight();
   }
   function blocked(x,y) {
@@ -2783,6 +2841,7 @@
     }
     if(!brewing&&!dialogOpen&&!caught&&catAssetsReady&&!catScreen.isConnected)move(dx*hero.speed*dt,dy*hero.speed*dt);
     updateDogs(dt);
+    updateBoss(dt);
     updateGrandparents(dt);
     updateFisherman(dt);
     updateVillagers(dt);
