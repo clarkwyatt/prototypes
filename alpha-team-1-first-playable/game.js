@@ -173,7 +173,7 @@
   modal.innerHTML='<div class="interaction-card"><button class="interaction-close" type="button" aria-label="Close">×</button><h2 id="interaction-title"></h2><p id="interaction-description"></p><div id="interaction-actions"></div></div>';
   document.querySelector("#game").appendChild(modal);
   modal.querySelector(".interaction-close").addEventListener("click",closeInteraction);
-  function closeInteraction(){dialogOpen=false;modal.classList.remove("open");keys.clear();}
+  function closeInteraction(){dialogOpen=false;modal.classList.remove("open");keys.clear();if(brewing?.phase==="intro")brewing.phase="walk";}
   function button(label,action){
     const b=document.createElement("button");b.textContent=label;b.type="button";
     b.className="interaction-btn"+(label==="EXAMINE"||label==="CLOSE"||label==="OK"?" secondary":"");
@@ -321,7 +321,7 @@
     if(insideAlchemist&&target.title==="Alchemist")options.push(button("TALK",()=>{
       if(forceFieldRemoved)p.textContent="I'm glad my potion helped!";
       else if(hasPotion)p.textContent="The potion is ready. Use it on the force field.";
-      else if(recipeStarted&&recipe.every(n=>ingredients.has(n))){ingredients.clear();hasPotion=true;p.textContent="Wonderful! Here is your potion.\n\nYOU GOT A MAGIC POTION!";}
+      else if(recipeStarted&&recipe.every(n=>ingredients.has(n))){brewing={phase:"intro",elapsed:0};p.textContent="Wonderful! I have everything I need. I’ll get started brewing your potion!";try{const AC=window.AudioContext||window.webkitAudioContext;if(AC){brewAudio=new AC();brewAudio.resume().catch(()=>{});}}catch(e){}}
       else{recipeStarted=true;examinedForce=true;p.textContent="I can brew a potion to dissolve the force field. Bring me Catnip, Moonblossom, and Sunpetal.";}
       p.hidden=false;p.style.whiteSpace="pre-line";updateHud();actions.replaceChildren(button("OK",closeInteraction));
     }));
@@ -902,6 +902,7 @@
   }
   const HIGHLIGHT_STYLE="sparkle"; // Set to "outline" to restore the previous treatment.
   function highlight(){
+    if(brewing){nearby=null;return;}
     nearby=nearestTarget();
     if(!nearby)return;
     const t=nearby,unit=Math.min(width,height),x=t.x*width,y=t.y*height;
@@ -995,7 +996,7 @@
     }
   }
   canvas.addEventListener("click",e=>{
-    if(caught||dialogOpen)return;
+    if(caught||dialogOpen||brewing)return;
     if(panel===18){
       const bounds=canvas.getBoundingClientRect();
       const x=(e.clientX-bounds.left)/bounds.width,y=(e.clientY-bounds.top)/bounds.height;
@@ -1872,6 +1873,7 @@
   loadCatSprites(false,true).catch(error=>console.error("Alchemist sprite loading failed:",error));
   const alchemistActor={id:"alchemist",uid:600,x:.28,y:.53,dir:"up",moving:false,step:0};
   let alchemistArrival=0,alchemistLastFrame=0;
+  let brewing=null, brewAudio=null;
   function drawPixelCat(){
     const sprites=catFrames[selectedCat];
     const frames=sprites && sprites[facing];
@@ -2026,6 +2028,57 @@
       ctx.restore();
     }
   }
+  function brewSound(final=false){
+    if(!brewAudio)return;
+    try{
+      const t=brewAudio.currentTime;
+      const notes=final?[523,659,784,1047]:[220,310,260,390,330,440];
+      notes.forEach((pitch,i)=>{
+        const start=t+i*(final?.09:.27),o=brewAudio.createOscillator(),g=brewAudio.createGain();
+        o.type=final?"triangle":"sine";o.frequency.setValueAtTime(pitch,start);
+        if(!final)o.frequency.exponentialRampToValueAtTime(pitch*1.5,start+.16);
+        g.gain.setValueAtTime(.0001,start);g.gain.exponentialRampToValueAtTime(.055,start+.025);g.gain.exponentialRampToValueAtTime(.0001,start+.22);
+        o.connect(g);g.connect(brewAudio.destination);o.start(start);o.stop(start+.24);
+      });
+    }catch(e){}
+  }
+  function updateBrewing(g,dt){
+    const b=brewing;
+    if(b.phase==="walk"){
+      const dx=.28-g.x,dy=.53-g.y,dist=Math.hypot(dx*width,dy*height);
+      if(dist>2){const amount=Math.min(1,dt*width*.11/dist);g.x+=dx*amount;g.y+=dy*amount;g.moving=true;g.step+=dt;g.dir=Math.abs(dx*width)>Math.abs(dy*height)?(dx<0?"left":"right"):(dy<0?"up":"down");}
+      else{g.dir="up";g.moving=false;b.phase="brew";b.elapsed=0;brewSound();}
+      return;
+    }
+    b.elapsed+=dt;
+    if(b.phase==="brew"){
+      g.moving=true;g.step+=dt*.7;
+      if(b.elapsed>=2.4){b.phase="flash";b.elapsed=0;g.moving=false;brewSound(true);}
+    }else if(b.phase==="flash"&&b.elapsed>=.9){
+      brewing=null;ingredients.clear();hasPotion=true;updateHud();g.dir="down";
+      if(brewAudio){const audio=brewAudio;brewAudio=null;audio.close().catch(()=>{});}
+      dialogOpen=true;keys.clear();modal.classList.add("open");
+      modal.querySelector("#interaction-title").textContent="Alchemist";
+      const p=modal.querySelector("#interaction-description");p.hidden=false;p.style.whiteSpace="pre-line";p.textContent="YOU GOT A\\nMAGIC POTION!";
+      modal.querySelector("#interaction-actions").replaceChildren(button("OK",closeInteraction));
+    }
+  }
+  function drawBrewingVfx(){
+    const b=brewing;if(b.phase!=="brew"&&b.phase!=="flash")return;
+    const x=.28*width,y=.46*height,t=b.elapsed,flash=b.phase==="flash",r=width*.075;
+    ctx.save();
+    const glow=ctx.createRadialGradient(x,y,0,x,y,r);
+    glow.addColorStop(0,flash?"rgba(255,246,180,"+(.85*(1-t/.9))+")":"rgba(116,255,174,.35)");glow.addColorStop(1,"rgba(130,255,180,0)");
+    ctx.fillStyle=glow;ctx.fillRect(x-r,y-r,r*2,r*2);
+    for(let i=0;i<22;i++){
+      const p=flash?Math.min(1,t/.9):(t*.65+ambientHash(i+510))%1;
+      const angle=i*2.399,spread=flash?r*p:r*.32;
+      const px=x+Math.cos(angle)*spread*(.4+ambientHash(i+530)),py=y+(flash?Math.sin(angle)*spread:-p*r);
+      ctx.globalAlpha=(1-p)*.9;ctx.fillStyle=i%3===0?"#fff6b0":i%3===1?"#a8ffcb":"#d3baff";
+      const size=Math.max(2,width*.003*(1-p));ctx.fillRect(px-size/2,py-size/2,size,size);
+    }
+    ctx.restore();
+  }
   function draw() {
     itemsEl.parentElement.style.transform=panel===18?'translateX(clamp(80px, 15vw, 240px))':'';
     scenery();
@@ -2033,7 +2086,8 @@
     if(insideAlchemist){
       const now=performance.now(),dt=Math.min(.05,Math.max(0,(now-alchemistLastFrame)/1000));alchemistLastFrame=now;
       const g=alchemistActor;
-      if(!dialogOpen&&now-alchemistArrival>1200){
+      if(brewing&&brewing.phase!=="intro"){updateBrewing(g,dt);}
+      else if(!dialogOpen&&now-alchemistArrival>1200){
         const dx=.48-g.x,dy=.60-g.y,dist=Math.hypot(dx*width,dy*height);
         if(dist>2){const amount=Math.min(1,dt*width*.11/dist);g.x+=dx*amount;g.y+=dy*amount;g.moving=true;g.step+=dt;g.dir=Math.abs(dx*width)>Math.abs(dy*height)?"right":"down";}
         else{g.moving=false;const hx=hero.x-g.x,hy=hero.y-g.y;g.dir=Math.abs(hx*width)>Math.abs(hy*height)?(hx<0?"left":"right"):(hy<0?"up":"down");}
@@ -2049,6 +2103,7 @@
     else drawHero();
     ctx.restore();
     for(const g of actors.filter(g=>g.y>hero.y).sort((a,b)=>a.y-b.y))drawGrandparent(g);
+    if(insideAlchemist&&brewing)drawBrewingVfx();
     drawMazeActors();
     highlight();
   }
@@ -2562,13 +2617,13 @@
     if(keys.has("ArrowDown")||keys.has("s")) dy++;
     if(dx&&dy){dx*=Math.SQRT1_2;dy*=Math.SQRT1_2;}
     showMazeWarning();
-    walking = !dialogOpen && !caught && (dx !== 0 || dy !== 0);
+    walking = !brewing && !dialogOpen && !caught && (dx !== 0 || dy !== 0);
     if (walking) {
       if (Math.abs(dx) > Math.abs(dy)) facing = dx > 0 ? "right" : "left";
       else facing = dy > 0 ? "down" : "up";
       walkTime += dt;
     }
-    if(!dialogOpen&&!caught&&catAssetsReady&&!catScreen.isConnected)move(dx*hero.speed*dt,dy*hero.speed*dt);
+    if(!brewing&&!dialogOpen&&!caught&&catAssetsReady&&!catScreen.isConnected)move(dx*hero.speed*dt,dy*hero.speed*dt);
     updateDogs(dt);
     updateGrandparents(dt);
     updateVillagers(dt);
@@ -2606,6 +2661,7 @@
   for(let i=1;i<=25;i++){const option=document.createElement("option");option.value=i;option.textContent="Panel "+i;debugSelect.appendChild(option);}
   debugBox.querySelector("#debug-toggle").onclick=()=>{const menu=debugBox.querySelector("#debug-panel");menu.style.display=menu.style.display==="none"?"block":"none";debugSelect.value=panel;if(menu.style.display==="block")refreshDebugCommit();};
   debugBox.querySelector("#debug-go").onclick=()=>{
+    if(brewing){brewing=null;if(brewAudio){brewAudio.close().catch(()=>{});brewAudio=null;}}
     insideHome=false;insideAlchemist=false;panel=Number(debugSelect.value);hero.x=panel===18?.065:.5;hero.y=panel===18?.5:.65;
     // Debug navigation must not reset completed dog encounters.
     if(typeof closeInteraction==="function")closeInteraction();
