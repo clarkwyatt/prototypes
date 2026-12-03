@@ -15,6 +15,46 @@
     {id:"grandma",title:"Grandma",x:.39,y:.52,dir:"down",timer:1,step:0,moving:false,route:[[.39,.52],[.39,.70],[.35,.56],[.39,.52]],next:1},
     {id:"grandpa",title:"Grandpa",x:.65,y:.66,dir:"left",timer:2,step:0,moving:false,route:[[.65,.66],[.65,.49],[.58,.49],[.58,.70],[.65,.66]],next:1}
   ];
+  const villagers=[
+    [1,"Milo","tuxedo",.39,.76,"I used to take evening walks. Lately, the barking has made me think twice."],
+    [1,"Luna","calico",.76,.53,"Good morning! Have you seen the lovely flowers around the village?"],
+    [2,"Oliver","gray_tabby",.47,.53,"The dogs seem to be getting bolder every night. I hope everyone stays safe."],
+    [2,"Cleo","black",.68,.79,"I love finding a sunny spot for an afternoon nap."],
+    [6,"Felix","black",.49,.48,"I heard a terrible racket beyond the village last night.","Even the bravest cats should be careful out there."],
+    [6,"Poppy","calico",.72,.58,"The village feels quieter than usual. I hope your family is all right."],
+    [7,"Jasper","tuxedo",.40,.51,"I wonder what adventures lie beyond our little village."],
+    [7,"Willow","gray_tabby",.64,.70,"There seem to be more dogs around lately. They used to keep their distance."]
+  ].map(([panel,title,id,x,y,...cards],i)=>({panel,title,id,x,y,homeX:x,homeY:y,cards,dir:"down",timer:1+i*.35,step:0,moving:false,uid:200+i}));
+  function activeVillagers(){return insideHome?[]:villagers.filter(g=>g.panel===panel&&catBounds[g.id]);}
+  function updateVillagers(dt){
+    if(dialogOpen)return;
+    const cats=activeVillagers();
+    for(const g of cats){
+      if(blocked(g.x,g.y)){
+        let best=null,dist=Infinity;
+        for(let y=.18;y<=.76;y+=.025)for(let x=.12;x<=.88;x+=.025){
+          const d=Math.hypot((x-g.homeX)*width,(y-g.homeY)*height);
+          if(d<dist&&!blocked(x,y)&&cats.every(o=>o===g||Math.hypot((x-o.x)*width,(y-o.y)*height)>55)){best=[x,y];dist=d;}
+        }
+        if(!best)continue;
+        [g.x,g.y]=best;g.homeX=g.x;g.homeY=g.y;
+      }
+      if(g.timer>0){g.timer-=dt;g.moving=false;continue;}
+      if(!g.destination){
+        const angle=Math.random()*Math.PI*2,r=35+Math.random()*65;
+        const x=g.x+Math.cos(angle)*r/width,y=g.y+Math.sin(angle)*r/height;
+        if(x<.10||x>.90||y<.16||y>.75||Math.hypot((x-g.homeX)*width,(y-g.homeY)*height)>135||blocked(x,y)){g.timer=.5;continue;}
+        g.destination=[x,y];
+      }
+      const [tx,ty]=g.destination,dx=(tx-g.x)*width,dy=(ty-g.y)*height,d=Math.hypot(dx,dy);
+      const step=Math.min(d,42*dt);
+      const nx=d?g.x+dx/d*step/width:g.x,ny=d?g.y+dy/d*step/height:g.y;
+      if(d<2||blocked(nx,ny)||Math.hypot((nx-hero.x)*width,(ny-hero.y)*height)<42||cats.some(o=>o!==g&&Math.hypot((nx-o.x)*width,(ny-o.y)*height)<45)){
+        g.destination=null;g.timer=1.5+Math.random()*3;g.moving=false;continue;
+      }
+      g.x=nx;g.y=ny;g.dir=Math.abs(dx)>Math.abs(dy)?(dx>0?"right":"left"):(dy>0?"down":"up");g.moving=true;g.step+=dt;
+    }
+  }
   function updateGrandparents(dt){
     if(!insideHome||dialogOpen)return;
     for(const g of grandparents){
@@ -30,7 +70,7 @@
   }
   function drawGrandparent(g){
     const b=catBounds[g.id],frames=catFrames[g.id]?.[g.dir];if(!b||!frames)return;
-    const img=frames[g.moving&&!dialogOpen?Math.floor(g.step*7)%4:0],scale=53/b.h;
+    const idle=performance.now()/1000;const img=frames[g.moving&&!dialogOpen?Math.floor(g.step*7)%4:(!dialogOpen&&g.uid&&((idle+g.uid)%5.5)>5.2?1:0)],scale=53/b.h;
     ctx.save();ctx.imageSmoothingEnabled=false;
     const x=g.x*width,y=g.y*height+19;
     ellipse(x,y,16,4,"rgba(35,55,36,.24)");
@@ -178,6 +218,7 @@
     p.hidden=true;p.textContent=description;actions.replaceChildren();
     const look=button("EXAMINE",()=>{p.hidden=false;actions.replaceChildren(button("OK",closeInteraction));});
     const options=[look];
+    if(target.villager)options.push(button("TALK",()=>{let index=0;const cards=target.villager.cards;function show(){p.hidden=false;p.textContent=cards[index];actions.replaceChildren(button(index<cards.length-1?"NEXT":"OK",()=>{if(index<cards.length-1){index++;show();}else closeInteraction();}));}show();}));
     if(insideHome&&target.grandparent)options.push(button("TALK",()=>{
       const grandma=target.title==="Grandma";
       const cards=homeKeyCollected?(grandma?["Be brave, sweetheart. We know you can find your parents."]:["Keep your ears open, little one. Follow any clues you find."]):(grandma?[
@@ -631,6 +672,7 @@
     if(insideHome)return [...homeObjects.map(([title,description,x,y,w,h],id)=>({type:'VILLAGE_ART',title,description,x,y,w,h,id})),...grandparents.filter(g=>catBounds[g.id]).map((g,i)=>({type:"VILLAGE_ART",title:g.title,description:g.id==="grandma"?"Your loving grandma.":"Your kind grandpa.",x:g.x,y:g.y-7/height,w:48/width,h:53/height,id:100+i,grandparent:true}))];
     if(illustratedPanels.has(panel)){
       const list=villageTargets();
+      for(const g of activeVillagers())list.push({type:"VILLAGE_ART",title:g.title,description:"A friendly village cat.",x:g.x,y:g.y-7/height,w:48/width,h:53/height,id:g.uid,villager:g});
       if(panel===11&&!forceFieldRemoved)list.push({type:"FORCE",x:.925,y:.475,id:101});
       return list;
     }
@@ -844,7 +886,7 @@
       const left=(t.x-t.w/2)*width-pad;
       const top=(t.y-t.h/2)*height-pad;
       const w=t.w*width+pad*2,h=t.h*height+pad*2;
-      if(insideHome){ctx.roundRect(left,top,w,h,8);}else if(!(panel===18&&traceMazeGate(t))&&!(panel===1&&tracePanel1Outline(t))&&!(panel===12&&tracePanel12Outline(t))&&!(panel===17&&tracePanel17Outline(t))&&!(panel===19&&tracePanel19Outline(t))&&!(panel===24&&tracePanel24Outline(t))&&!(panel===23&&tracePanel23Outline(t))&&!(panel===22&&tracePanel22Outline(t))&&!(panel===13&&tracePanel13Outline(t))&&!(panel===8&&tracePanel8Outline(t))&&!(panel===3&&tracePanel3Outline(t))&&!(panel===4&&tracePanel4Outline(t))&&!(panel===5&&tracePanel5Outline(t)))traceSceneryOutline(t);
+      if(insideHome||t.villager){ctx.roundRect(left,top,w,h,8);}else if(!(panel===18&&traceMazeGate(t))&&!(panel===1&&tracePanel1Outline(t))&&!(panel===12&&tracePanel12Outline(t))&&!(panel===17&&tracePanel17Outline(t))&&!(panel===19&&tracePanel19Outline(t))&&!(panel===24&&tracePanel24Outline(t))&&!(panel===23&&tracePanel23Outline(t))&&!(panel===22&&tracePanel22Outline(t))&&!(panel===13&&tracePanel13Outline(t))&&!(panel===8&&tracePanel8Outline(t))&&!(panel===3&&tracePanel3Outline(t))&&!(panel===4&&tracePanel4Outline(t))&&!(panel===5&&tracePanel5Outline(t)))traceSceneryOutline(t);
     }else if(t.type==="H"||t.type==="HOME"){
       const w=unit*(t.type==="HOME"?.29:.255),h=unit*(t.type==="HOME"?.23:.205);
       // Trace the cottage's actual roof and walls, not a circle.
@@ -1879,15 +1921,16 @@
   function draw() {
     itemsEl.parentElement.style.transform=panel===18?'translateX(clamp(80px, 15vw, 240px))':'';
     scenery();
+    const actors=insideHome?grandparents:activeVillagers();
+    for(const g of actors.filter(g=>g.y<=hero.y).sort((a,b)=>a.y-b.y))drawGrandparent(g);
     ctx.save();
-    if(insideHome)for(const g of grandparents.filter(g=>g.y<=hero.y))drawGrandparent(g);
     ctx.translate(hero.x*width,hero.y*height);
     // Keep the cat proportional to houses and maze dogs across all panels.
     ctx.scale(.8712,.8712);
     if(catAssetsReady && selectedCat) drawPixelCat();
     else drawHero();
     ctx.restore();
-    if(insideHome)for(const g of grandparents.filter(g=>g.y>hero.y))drawGrandparent(g);
+    for(const g of actors.filter(g=>g.y>hero.y).sort((a,b)=>a.y-b.y))drawGrandparent(g);
     drawMazeActors();
     highlight();
   }
@@ -2404,6 +2447,7 @@
     if(!dialogOpen&&!caught&&catAssetsReady&&!catScreen.isConnected)move(dx*hero.speed*dt,dy*hero.speed*dt);
     updateDogs(dt);
     updateGrandparents(dt);
+    updateVillagers(dt);
     try { draw(); } catch(error) { console.error("Rendering failed:",error); }
     requestAnimationFrame(update);
   }
