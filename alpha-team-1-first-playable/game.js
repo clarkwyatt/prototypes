@@ -231,6 +231,8 @@
   let bossStarted=false,bossMeat=0,bossFed=0,bossClock=0,bossChase=0,bossEntry={x:.08,y:.23},bossWasHere=false;
   const boss={x:.49,y:.49,mode:"watch",heading:-Math.PI/2,timer:0,boss:true};
   const bossBait=[];const bossSources=new Set();
+  const bossMeatLocations={"Large Chest":"A piece of meat is hidden inside the heavy chest.","Barrel Bed":"A piece of meat is tucked beneath the straw.","Food Sack":"A piece of meat is nestled among the dog food.","Supply Table":"A piece of meat rests among the supplies.","Storage Crate":"A piece of meat is hidden inside the crate."};
+  function availableBossMeat(title){return bossStarted&&bossFed<5&&Object.hasOwn(bossMeatLocations,title)&&!bossSources.has(title);}
   const talkedVillagers=new Set();
   let examinedForce=false, examinedWoodenGate=false;
   let insideAlchemist=false, recipeStarted=false;
@@ -369,7 +371,7 @@
     if(panel===18&&target.title==='Northern Gate'&&!mazeGateOpen&&hasDogHouseKey&&rescuedKittens.every(Boolean))options.push(button('USE DOG HOUSE KEY',()=>{mazeGateOpen=true;playGateUnlockSfx();updateHud();p.textContent='The northern gate is unlocked!';p.hidden=false;actions.replaceChildren(button('OK',closeInteraction));}));
     if(panel===22&&!insideDogHouse&&target.title==="Dog House")options.push(button("ENTER",()=>{insideDogHouse=true;hero.x=.5;hero.y=.74;facing="up";closeInteraction();}));
     if(insideDogHouse&&target.title==="Door")options.push(button("EXIT",()=>{insideDogHouse=false;hero.x=.747;hero.y=.54;facing="down";closeInteraction();}));
-    if(insideDogHouse&&bossStarted&&bossFed<5&&["Large Chest","Barrel Bed","Food Sack","Supply Table","Storage Crate"].includes(target.title)&&!bossSources.has(target.title))options.push(button("GET MEAT",()=>{bossSources.add(target.title);bossMeat++;updateHud();p.hidden=false;p.style.whiteSpace="pre-line";p.textContent="YOU GOT A PIECE OF MEAT!";actions.replaceChildren(button("OK",closeInteraction));}));
+    if(insideDogHouse&&availableBossMeat(target.title))options.push(button("GET MEAT",()=>{bossSources.add(target.title);bossMeat++;updateHud();p.hidden=false;p.style.whiteSpace="pre-line";p.textContent="YOU GOT A PIECE OF MEAT!";actions.replaceChildren(button("OK",closeInteraction));}));
     if(insideDogHouse&&target.title==="Small Chest"&&!hasDogHouseKey){
       options.push(button("GET KEY",()=>{
         hasDogHouseKey=true;rescueStarted=true;updateHud();
@@ -852,7 +854,7 @@
   function targets(){
     if(insideDogHouse)return dogHouseObjects.map(([title,description,points],i)=>{
       const xs=points.map(p=>p[0]),ys=points.map(p=>p[1]),l=Math.min(...xs),r=Math.max(...xs),t=Math.min(...ys),b=Math.max(...ys);
-      return {type:"VILLAGE_ART",title,description:title==="Small Chest"&&hasDogHouseKey?"The chest is empty.":description,x:(l+r)/3264,y:(t+b)/1920,w:(r-l)/1632,h:(b-t)/960,id:620+i,outline:points};
+      return {type:"VILLAGE_ART",title,description:availableBossMeat(title)?bossMeatLocations[title]:title==="Small Chest"&&hasDogHouseKey?"The chest is empty.":description,x:(l+r)/3264,y:(t+b)/1920,w:(r-l)/1632,h:(b-t)/960,id:620+i,outline:points};
     });
     if(insideFishing)return [{type:"VILLAGE_ART",title:"Fisherman",description:"An elderly fisherman cat.",x:fisherman.x,y:fisherman.y-7/height,w:48/width,h:53/height,id:610},{type:"VILLAGE_ART",title:"Door",description:"The way back outside.",x:.5,y:.87,w:.13,h:.14,id:611}];
     if(insideAlchemist)return [{type:"VILLAGE_ART",title:"Alchemist",description:"A wise potion maker.",x:alchemistActor.x,y:alchemistActor.y-7/height,w:48/width,h:53/height,id:600},{type:"VILLAGE_ART",title:"Door",description:"The way back outside.",x:.5,y:.87,w:.13,h:.14,id:601}];
@@ -908,7 +910,8 @@
       }else{
         d=Math.hypot((hero.x-target.x)*width,(hero.y-target.y)*height);
       }
-      const reach=panel===16&&target.title==="Wooden Gate"?unit*.085:
+      const reach=insideDogHouse&&availableBossMeat(target.title)?unit*.12:
+        panel===16&&target.title==="Wooden Gate"?unit*.085:
         target.type==="FORCE"&&panel===11?unit*.105:
         home||cottage?unit*.085:
         dock?unit*.075:
@@ -917,7 +920,7 @@
         target.type==="LAKE"?unit*.065:
         ["FORCE","DOOR","NPC","DOCK"].includes(target.type)?unit*.075:
         unit*.065;
-      if(d<reach&&d<dist){found=target;dist=d;}
+      if(d<reach){const score=d+(insideDogHouse&&bossStarted&&!availableBossMeat(target.title)&&target.title!=="Door"&&target.title!=="Small Chest"?unit*.035:0);if(score<dist){found=target;dist=score;}}
     }
     return found;
   }
