@@ -2263,10 +2263,47 @@
     }
     ctx.restore();
   }
+  function drawForceFieldAmbient(time){
+    // Match the four corners of the luminous membrane, not the stone pillars.
+    const corners=[[.872,.365],[.963,.282],[.956,.676],[.869,.579]];
+    const point=(u,v)=>{
+      const topX=corners[0][0]+(corners[1][0]-corners[0][0])*u;
+      const topY=corners[0][1]+(corners[1][1]-corners[0][1])*u;
+      const botX=corners[3][0]+(corners[2][0]-corners[3][0])*u;
+      const botY=corners[3][1]+(corners[2][1]-corners[3][1])*u;
+      return [(topX+(botX-topX)*v)*width,(topY+(botY-topY)*v)*height];
+    };
+    ctx.save();ambientClip(corners);ctx.globalCompositeOperation="screen";
+    const [cx,cy]=point(.5,.5),radius=width*.065;
+    const glow=ctx.createRadialGradient(cx,cy,0,cx,cy,radius);
+    glow.addColorStop(0,"rgba(175,220,255,"+(.12+.08*Math.sin(time*2.1))+")");
+    glow.addColorStop(1,"rgba(120,160,255,0)");
+    ctx.fillStyle=glow;ctx.fillRect(cx-radius,cy-radius,radius*2,radius*2);
+    // Expanding rings follow the perspective of the magical surface.
+    for(let i=0;i<3;i++){
+      const p=(time*.38+i/3)%1;
+      ctx.strokeStyle="rgba(220,235,255,"+(.42*Math.sin(Math.PI*p))+")";
+      ctx.lineWidth=Math.max(1,width*.0015);ctx.beginPath();
+      for(let j=0;j<=48;j++){
+        const a=j/48*Math.PI*2,[x,y]=point(.5+Math.cos(a)*p*.72,.5+Math.sin(a)*p*.62);
+        if(j===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
+      }
+      ctx.stroke();
+    }
+    // Thin energy filaments travel upward along the barrier.
+    for(let i=0;i<8;i++){
+      const u=(i+.5)/8,v=(1-(time*(.24+ambientHash(i+700)*.15)+ambientHash(i+720))%1);
+      const [x,y]=point(u,v),[ex,ey]=point(u,Math.max(0,v-.09));
+      ctx.strokeStyle="rgba(185,225,255,"+(.25*Math.sin(Math.PI*v))+")";
+      ctx.lineWidth=Math.max(1,width*.001);ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(ex,ey);ctx.stroke();
+    }
+    ctx.restore();
+  }
   function drawEnvironmentalVfx(){
     if(!environmentalVfx||insideAlchemist||insideFishing||insideDogHouse)return;
     const time=performance.now()/1000;
     if(!insideHome)drawOutdoorAmbient(time);
+    if(!insideHome&&panel===11&&!forceFieldRemoved)drawForceFieldAmbient(time);
     if(insideHome){
       // Hearth opening: normalized within the existing fireplace contour.
       const x=.5*width,y=.315*height,w=.065*width,h=.092*height;
