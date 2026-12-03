@@ -151,7 +151,7 @@
   let hasDogHouseKey=false, rescueStarted=false, mazeGateOpen=false;
   const rescuedKittens=[false,false,false];
   const parents=[{title:"Mom",x:.29,y:.84,dir:"down",step:0,moving:false,released:false,route:0},{title:"Dad",x:.71,y:.84,dir:"down",step:0,moving:false,released:false,route:0}];
-  let strongholdVisited=false,raidTime=0;
+  let strongholdVisited=false,raidTime=0,parentsReunited=false;
   const raidCats=["tuxedo","calico","gray_tabby","black"].map((id,i)=>({id,x:.5,y:.5,dir:"down",step:0,moving:true,uid:800+i}));
   const raidDogs=raidCats.map(()=>({x:.5,y:.5,mode:"chase",heading:0}));
   function updateStronghold(dt){
@@ -168,9 +168,11 @@
       }
     }
     for(const p of parents)if(p.released&&!p.gone){
-      const route=[[p.x<.5?.29:.71,.59],[.5,.59],[.5,.04], [.5,-.08]];
+      const left=p.title==="Mom";
+      const route=[[left?.29:.71,.935],[left?.46:.54,.935],[left?.46:.54,.65],[.5,.59],[.5,.04],[.5,-.08]];
+      if(p.route===3&&!parentsReunited){p.moving=false;p.dir="down";continue;}
       const [tx,ty]=route[p.route],dx=(tx-p.x)*width,dy=(ty-p.y)*height,d=Math.hypot(dx,dy);
-      if(d<3){p.route++;if(p.route>=route.length)p.gone=true;continue;}
+      if(d<3){p.route++;p.moving=false;if(p.route>=route.length)p.gone=true;continue;}
       const step=Math.min(d,Math.min(width,height)*.19*dt);p.x+=dx/d*step/width;p.y+=dy/d*step/height;p.dir=dogDirection(Math.atan2(dy,dx));p.moving=true;p.step+=dt;
     }
   }
@@ -213,7 +215,7 @@
         if(!leftVillage)quests.splice(1,0,"   Leave the Village");
       }
     }
-    if(strongholdVisited){if(parents.every(p=>p.released)){const i=quests.indexOf("• Find Your Parents");if(i>=0)quests.splice(i,1);quests.push("• Return to the Village");}else quests.push("   Rescue Your Parents ("+parents.filter(p=>p.released).length+"/2)");}
+    if(strongholdVisited){if(parentsReunited){const i=quests.indexOf("• Find Your Parents");if(i>=0)quests.splice(i,1);quests.push("• Return to the Village");}else if(parents.every(p=>p.released))quests.push("   Talk to Your Parents");else quests.push("   Rescue Your Parents ("+parents.filter(p=>p.released).length+"/2)");}
     if(bossStarted&&bossFed<5)quests.push("   "+(bossSources.size<5?"Find 5 Meat ("+bossSources.size+"/5)":"Feed Big Bad Rosco ("+bossFed+"/5)"));
     questEl.style.whiteSpace="pre-wrap";questEl.textContent=quests.join("\n");
     itemsEl.textContent=[hasRod?"Fishing Rod":"",fish?"Fish ×"+fish:"",hasKey?"Silver Key":"",hasPotion?"Magic Potion":"",hasGateKey?"Gate Key":"",hasDogHouseKey?"Dog House Key":"",bossMeat?"Meat ×"+bossMeat:"",...ingredients].filter(Boolean).join(" · ")||"Empty";
@@ -286,15 +288,15 @@
     p.hidden=true;p.textContent=description;actions.replaceChildren();
     const look=button("EXAMINE",()=>{if(type==="FORCE"&&!forceFieldRemoved)examinedForce=true;if(panel===16&&(target.title==="Wooden Gate"||type==="DOOR")&&!doorOpen)examinedWoodenGate=true;updateHud();p.hidden=false;actions.replaceChildren(button("OK",closeInteraction));});
     const options=[look];
-    if(panel===25&&target.title.endsWith(" Cage")){
-      const parent=parents.find(p=>target.title===p.title+" Cage");
-      if(parent&&!parent.released&&hasDogHouseKey)options.push(button("UNLOCK",()=>{
-        parent.released=true;playGateUnlockSfx();updateHud();
-        const cards=parent.title==="Mom"?["My little one! I was so worried about you. Look how brave you have become!","You brought the whole village together. I am so proud of you.","We will meet you back in the village. Take the magical portal when you are ready."]:["You found us! I knew you had a brave heart, but you have shown courage beyond anything I imagined.","You did not just save us. You helped our friends find their courage too.","I will see you back in the village. Use the portal to get home safely."];
-        let i=0;modal.querySelector("#interaction-title").textContent=parent.title;
-        function show(){p.hidden=false;p.textContent=cards[i];actions.replaceChildren(button(i<cards.length-1?"NEXT":"OK",()=>{if(++i<cards.length)show();else closeInteraction();}));}show();
-      }));
-    }
+    if(panel===25&&target.title.endsWith(" Cage")&&!parents[0].released&&hasDogHouseKey)options.push(button("UNLOCK",()=>{
+      for(const parent of parents)parent.released=true;
+      playGateUnlockSfx();updateHud();closeInteraction();
+    }));
+    if(panel===25&&target.parent&&!parentsReunited&&parents.every(q=>q.route>=3))options.push(button("TALK",()=>{
+      const cards=[["Mom","My little one! I was so worried about you. Look how brave you have become!"],["Dad","You found us! You brought the whole village together. We are so proud of you."],["Mom","We will meet you back in the village. Take the magical portal when you are ready."]];
+      let i=0;
+      function show(){modal.querySelector("#interaction-title").textContent=cards[i][0];p.hidden=false;p.textContent=cards[i][1];actions.replaceChildren(button(i<cards.length-1?"NEXT":"OK",()=>{if(++i<cards.length)show();else{parentsReunited=true;updateHud();closeInteraction();}}));}show();
+    }));
     if(target.villager)options.push(button("TALK",()=>{let index=0;const cards=target.villager.cards;function show(){p.hidden=false;p.textContent=cards[index];if(index===cards.length-1){if(target.villager.panel!==20)talkedVillagers.add(target.villager.uid);updateHud();}actions.replaceChildren(button(index<cards.length-1?"NEXT":"OK",()=>{if(index<cards.length-1){index++;show();}else closeInteraction();}));}show();}));
     if(insideHome&&target.grandparent)options.push(button("TALK",()=>{
       const grandma=target.title==="Grandma";
@@ -784,7 +786,7 @@
     // Keep the wooden gate interactive after unlocking so it can be clicked to enter Panel 17.
     if(panel===6&&villageGateOpen)return art.filter(entry=>entry[0]!=="Village Gate").map(([title,description,x,y,w,h],i)=>({type:"VILLAGE_ART",title,description,x,y,w,h,id:i}));
     return art.map(([title,description,x,y,w,h],i)=>({
-      type:"VILLAGE_ART",title,description:panel===22&&title.startsWith("Kitten Cage")&&rescuedKittens[Number(title.slice(-1))-1]?"The cage is empty. The kitten has returned to the village.":description,x,y,w,h,id:i
+      type:"VILLAGE_ART",title,description:panel===25&&title.endsWith(" Cage")&&parents[0].released?"The cage is open and empty.":panel===22&&title.startsWith("Kitten Cage")&&rescuedKittens[Number(title.slice(-1))-1]?"The cage is empty. The kitten has returned to the village.":description,x,y,w,h,id:i
     }));
   }
   const flowerLocations={"11":[[0,490,337,45,50],[0,151,490,65,55],[0,550,592,75,75],[0,848,582,50,65],[0,1134,311,75,65],[1,381,400,112,112],[1,944,267,112,90],[1,1012,653,120,110],[1,1262,694,135,95],[2,578,130,85,75],[2,273,556,80,80],[2,407,728,80,85],[2,865,149,80,80]],"16":[[0,490,337,45,50],[0,151,490,65,55],[0,488,565,80,80],[0,848,582,50,65],[0,1118,335,75,65],[0,1290,490,70,65],[1,381,400,112,112],[1,944,267,112,90],[1,1012,653,120,110],[1,1262,694,135,95],[2,578,130,85,75],[2,273,556,80,80],[2,407,728,80,85],[2,865,149,80,80]],"21":[[0,548,563,110,70],[0,1208,557,95,90],[0,688,756,65,65],[1,536,146,100,100],[1,871,208,115,110],[1,811,382,95,80],[1,1295,483,115,100],[1,144,420,85,105],[1,409,672,130,100],[1,958,734,150,105],[2,639,337,95,85]]};
@@ -815,6 +817,7 @@
     if(insideHome)return [...homeObjects.map(([title,description,x,y,w,h],id)=>({type:'VILLAGE_ART',title,description,x,y,w,h,id})),...grandparents.filter(g=>catBounds[g.id]).map((g,i)=>({type:"VILLAGE_ART",title:g.title,description:g.id==="grandma"?"Your loving grandma.":"Your kind grandpa.",x:g.x,y:g.y-7/height,w:48/width,h:53/height,id:100+i,grandparent:true}))];
     if(illustratedPanels.has(panel)){
       const list=[...flowerTargets(),...villageTargets()];
+      if(panel===25&&!parentsReunited&&parents.every(p=>p.released&&p.route>=3))for(const [i,p] of parents.entries())list.push({type:"VILLAGE_ART",title:p.title,description:"Your rescued parent.",x:p.x,y:p.y-7/height,w:48/width,h:53/height,id:850+i,parent:true});
       for(const g of activeVillagers())list.push({type:"VILLAGE_ART",title:g.title,description:"A friendly village cat.",x:g.x,y:g.y-7/height,w:48/width,h:53/height,id:g.uid,villager:g});
       if(panel===11&&!forceFieldRemoved)list.push({type:"FORCE",x:.925,y:.475,id:101});
       return list;
@@ -1036,7 +1039,7 @@
       const left=(t.x-t.w/2)*width-pad;
       const top=(t.y-t.h/2)*height-pad;
       const w=t.w*width+pad*2,h=t.h*height+pad*2;
-      if(t.ingredient){traceSceneryOutline({...t,title:"Flower Patch"});}else if(insideDogHouse&&t.outline){t.outline.forEach(([px,py],i)=>i?ctx.lineTo(px/1632*width,py/960*height):ctx.moveTo(px/1632*width,py/960*height));ctx.closePath();}else if(insideAlchemist||insideFishing){ctx.ellipse(x,y,t.w*width*.5,t.h*height*.5,0,0,Math.PI*2);}else if(insideHome||t.villager){if(!insideHome||!traceHome(t)){ctx.ellipse(x,y,w*.43,h*.48,0,0,Math.PI*2);}}else if(!(panel===18&&traceMazeGate(t))&&!(panel===1&&tracePanel1Outline(t))&&!(panel===12&&tracePanel12Outline(t))&&!(panel===17&&tracePanel17Outline(t))&&!(panel===19&&tracePanel19Outline(t))&&!(panel===24&&tracePanel24Outline(t))&&!(panel===23&&tracePanel23Outline(t))&&!(panel===22&&tracePanel22Outline(t))&&!(panel===13&&tracePanel13Outline(t))&&!(panel===8&&tracePanel8Outline(t))&&!(panel===3&&tracePanel3Outline(t))&&!(panel===4&&tracePanel4Outline(t))&&!(panel===5&&tracePanel5Outline(t))&&!(panel===10&&tracePanel10Outline(t))&&!(panel===15&&tracePanel15Outline(t))&&!(panel===20&&tracePanel20Outline(t))&&!(panel===25&&tracePanel25Outline(t)))traceSceneryOutline(t);
+      if(t.ingredient){traceSceneryOutline({...t,title:"Flower Patch"});}else if(insideDogHouse&&t.outline){t.outline.forEach(([px,py],i)=>i?ctx.lineTo(px/1632*width,py/960*height):ctx.moveTo(px/1632*width,py/960*height));ctx.closePath();}else if(insideAlchemist||insideFishing){ctx.ellipse(x,y,t.w*width*.5,t.h*height*.5,0,0,Math.PI*2);}else if(insideHome||t.villager||t.parent){if(!insideHome||!traceHome(t)){ctx.ellipse(x,y,w*.43,h*.48,0,0,Math.PI*2);}}else if(!(panel===18&&traceMazeGate(t))&&!(panel===1&&tracePanel1Outline(t))&&!(panel===12&&tracePanel12Outline(t))&&!(panel===17&&tracePanel17Outline(t))&&!(panel===19&&tracePanel19Outline(t))&&!(panel===24&&tracePanel24Outline(t))&&!(panel===23&&tracePanel23Outline(t))&&!(panel===22&&tracePanel22Outline(t))&&!(panel===13&&tracePanel13Outline(t))&&!(panel===8&&tracePanel8Outline(t))&&!(panel===3&&tracePanel3Outline(t))&&!(panel===4&&tracePanel4Outline(t))&&!(panel===5&&tracePanel5Outline(t))&&!(panel===10&&tracePanel10Outline(t))&&!(panel===15&&tracePanel15Outline(t))&&!(panel===20&&tracePanel20Outline(t))&&!(panel===25&&tracePanel25Outline(t)))traceSceneryOutline(t);
     }else if(t.type==="H"||t.type==="HOME"){
       const w=unit*(t.type==="HOME"?.29:.255),h=unit*(t.type==="HOME"?.23:.205);
       // Trace the cottage's actual roof and walls, not a circle.
@@ -1662,9 +1665,11 @@
   const panelArt = new Map();
   for(const id of illustratedPanels){
     const img=new Image();
-    img.src="art/team1_panel_"+String(id).padStart(2,"0")+([6,11,16,18].includes(id)?"_locked":"")+".webp";
+    img.src="art/team1_panel_"+String(id).padStart(2,"0")+([6,11,16,18,25].includes(id)?"_locked":"")+".webp";
     panelArt.set(id,img);
   }
+  const panel25Unlocked=new Image();
+  panel25Unlocked.src="art/team1_panel_25_unlocked.webp";
   const panel18Unlocked=new Image();
   panel18Unlocked.src='art/team1_panel_18_unlocked.webp';
   const panel6Unlocked=new Image();
@@ -1713,7 +1718,7 @@
   }
   function drawIllustratedPanel(){
     const fallback=panelArt.get(panel);
-    const img=panel===18&&mazeGateOpen&&panel18Unlocked.complete&&panel18Unlocked.naturalWidth?panel18Unlocked:panel===16&&doorOpen&&panel16Unlocked.complete&&panel16Unlocked.naturalWidth?panel16Unlocked:
+    const img=panel===25&&parents[0].released&&panel25Unlocked.complete&&panel25Unlocked.naturalWidth?panel25Unlocked:panel===18&&mazeGateOpen&&panel18Unlocked.complete&&panel18Unlocked.naturalWidth?panel18Unlocked:panel===16&&doorOpen&&panel16Unlocked.complete&&panel16Unlocked.naturalWidth?panel16Unlocked:
       panel===6&&villageGateOpen&&panel6Unlocked.complete&&panel6Unlocked.naturalWidth?panel6Unlocked:
       panel===11&&forceFieldRemoved&&panel11Unlocked.complete&&panel11Unlocked.naturalWidth?panel11Unlocked:fallback;
     if(!img||!img.complete||!img.naturalWidth)return false;
@@ -2850,6 +2855,9 @@
           panels.has(exit[0])){
         if([1,2,6,7].includes(panel)&&![1,2,6,7].includes(exit[0])&&talkedVillagers.size<6){
           dialogOpen=true;keys.clear();modal.classList.add("open");modal.querySelector("#interaction-title").textContent="Talk To Villagers";const p=modal.querySelector("#interaction-description");p.hidden=false;p.textContent="You need to talk to all the villagers before leaving the village.";modal.querySelector("#interaction-actions").replaceChildren(button("OK",closeInteraction));return;
+        }
+        if(panel===25&&parents[0].released&&!parentsReunited){
+          dialogOpen=true;keys.clear();modal.classList.add("open");modal.querySelector("#interaction-title").textContent="Talk to Your Parents";const p=modal.querySelector("#interaction-description");p.hidden=false;p.textContent="You should talk to your parents before leaving.";modal.querySelector("#interaction-actions").replaceChildren(button("OK",closeInteraction));return;
         }
         if(panel===22&&!rescuedKittens.every(Boolean)){
           dialogOpen=true;keys.clear();modal.classList.add("open");
