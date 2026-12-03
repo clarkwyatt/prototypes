@@ -1985,7 +1985,7 @@
     const time=performance.now()/1000;
     if(insideHome){
       // Hearth opening: normalized within the existing fireplace contour.
-      const x=.5*width,y=.347*height,w=.065*width,h=.092*height;
+      const x=.5*width,y=.315*height,w=.065*width,h=.092*height;
       ctx.save();
       const glow=ctx.createRadialGradient(x,y,0,x,y,w*1.7);
       glow.addColorStop(0,"rgba(255,158,45,"+(.12+.035*Math.sin(time*5))+")");glow.addColorStop(1,"rgba(255,158,45,0)");
@@ -2005,11 +2005,11 @@
       }
       ctx.restore();
     }else if(panel===5){
-      ctx.save();ambientClip(panel5Outlines[0]);
+      ctx.save();ambientClip(panel5Outlines[0]);ctx.beginPath();ctx.rect(0,.045*height,width,.155*height);ctx.clip();
       ctx.lineCap="round";
       for(let i=0;i<36;i++){
         const a=ambientHash(i+200),p=(time*(.65+a*.55)+ambientHash(i+240))%1;
-        const x=(.625+a*.105)*width,y=(-.025+p*.25)*height;
+        const x=(.625+a*.105)*width,y=(.035+p*.19)*height;
         ctx.strokeStyle=i%3===0?"rgba(230,252,255,.36)":"rgba(143,219,255,.20)";
         ctx.lineWidth=Math.max(1,width*(.001+.0015*a));ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-width*.003,y+height*(.015+.045*a));ctx.stroke();
       }
