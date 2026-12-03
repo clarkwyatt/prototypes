@@ -145,6 +145,9 @@
   const rescuedKittens=[false,false,false];
   const talkedVillagers=new Set();
   let examinedForce=false, examinedWoodenGate=false;
+  let insideAlchemist=false, recipeStarted=false;
+  const ingredients=new Set(), recipe=["Catnip","Moonblossom","Sunpetal"];
+  const alchemistInterior=new Image();alchemistInterior.src="art/team1_alchemist_hut_interior.webp";
   let leftVillage=false;
   const questEl=document.querySelector("#quest"),itemsEl=document.querySelector("#items");
   function updateHud(){
@@ -152,7 +155,7 @@
     if(!homeKeyCollected)quests.push("• Talk to Grandparents");
     else{
       quests.push("• Find Your Parents");
-      if(examinedForce&&!forceFieldRemoved)quests.push("   Get Past Force Field");
+      if(examinedForce&&!forceFieldRemoved){quests.push(hasPotion?"   Use Potion on Force Field":"   Get Past Force Field");if(recipeStarted&&!hasPotion)for(const name of recipe)quests.push("      Collect "+name+" ("+(ingredients.has(name)?1:0)+"/1)");}
       if(examinedWoodenGate&&!doorOpen)quests.push("   Unlock Gate");
       if(talkedVillagers.size<6)quests.push("   Talk To Villagers ("+talkedVillagers.size+"/6)");
       else{
@@ -161,7 +164,7 @@
       }
     }
     questEl.style.whiteSpace="pre-wrap";questEl.textContent=quests.join("\n");
-    itemsEl.textContent=[hasRod?"Fishing Rod":"",fish?"Fish":"",hasKey?"Silver Key":"",hasPotion?"Magic Potion":"",hasGateKey?"Gate Key":"",hasDogHouseKey?"Dog House Key":""].filter(Boolean).join(" · ")||"Empty";
+    itemsEl.textContent=[hasRod?"Fishing Rod":"",fish?"Fish":"",hasKey?"Silver Key":"",hasPotion?"Magic Potion":"",hasGateKey?"Gate Key":"",hasDogHouseKey?"Dog House Key":"",...ingredients].filter(Boolean).join(" · ")||"Empty";
   }
   const modal=document.createElement("section");
   modal.id="interaction-modal";
@@ -313,11 +316,16 @@
         else{panel=oldPanel;hero.x=oldX;hero.y=oldY;}
       }));
     }
-    if(panel===21&&type==="VILLAGE_ART"&&target.title==="Alchemist\'s Cottage"&&!hasPotion&&!forceFieldRemoved)options.push(button("GET POTION",()=>{
-      hasPotion=true;
-      p.textContent="You found a Magic Potion! It has been added to your inventory.";
-      p.hidden=false;updateHud();actions.replaceChildren(button("OK",closeInteraction));
+    if(!insideAlchemist&&panel===21&&target.title==="Alchemist's Cottage")options.push(button("ENTER",()=>{insideAlchemist=true;hero.x=.5;hero.y=.70;facing="up";closeInteraction();}));
+    if(insideAlchemist&&target.title==="Door")options.push(button("EXIT",()=>{insideAlchemist=false;hero.x=.78;hero.y=.64;facing="down";closeInteraction();}));
+    if(insideAlchemist&&target.title==="Alchemist")options.push(button("TALK",()=>{
+      if(forceFieldRemoved)p.textContent="I'm glad my potion helped!";
+      else if(hasPotion)p.textContent="The potion is ready. Use it on the force field.";
+      else if(recipeStarted&&recipe.every(n=>ingredients.has(n))){ingredients.clear();hasPotion=true;p.textContent="Wonderful! Here is your potion.\n\nYOU GOT A MAGIC POTION!";}
+      else{recipeStarted=true;examinedForce=true;p.textContent="I can brew a potion to dissolve the force field. Bring me white Catnip, pink or purple Moonblossom, and yellow or orange Sunpetal.";}
+      p.hidden=false;p.style.whiteSpace="pre-line";updateHud();actions.replaceChildren(button("OK",closeInteraction));
     }));
+    if(target.ingredient&&recipeStarted&&!hasPotion&&!forceFieldRemoved&&!ingredients.has(target.ingredient))options.push(button("COLLECT",()=>{ingredients.add(target.ingredient);updateHud();p.hidden=false;p.style.whiteSpace="pre-line";p.textContent="YOU GOT "+target.ingredient.toUpperCase()+"!";actions.replaceChildren(button("OK",closeInteraction));}));
     if(type==="FORCE"&&hasPotion&&!forceFieldRemoved)options.push(button("USE POTION",()=>{
       hasPotion=false;forceFieldRemoved=true;
       forceVfxStart=performance.now();playForceFieldSfx();
@@ -682,10 +690,13 @@
       type:"VILLAGE_ART",title,description:panel===22&&title.startsWith("Kitten Cage")&&rescuedKittens[Number(title.slice(-1))-1]?"The cage is empty. The kitten has returned to the village.":description,x,y,w,h,id:i
     }));
   }
+  const flowerLocations={"11":[[0,490,337,45,50],[0,151,490,65,55],[0,550,592,75,75],[0,848,582,50,65],[0,1134,311,75,65],[1,381,400,112,112],[1,944,267,112,90],[1,1012,653,120,110],[1,1262,694,135,95],[2,578,130,85,75],[2,273,556,80,80],[2,407,728,80,85],[2,865,149,80,80]],"16":[[0,490,337,45,50],[0,151,490,65,55],[0,488,565,80,80],[0,848,582,50,65],[0,1118,335,75,65],[0,1290,490,70,65],[1,381,400,112,112],[1,944,267,112,90],[1,1012,653,120,110],[1,1262,694,135,95],[2,578,130,85,75],[2,273,556,80,80],[2,407,728,80,85],[2,865,149,80,80]],"21":[[0,548,563,110,70],[0,1208,557,95,90],[0,688,756,65,65],[1,536,146,100,100],[1,871,208,115,110],[1,811,382,95,80],[1,1295,483,115,100],[1,144,420,85,105],[1,409,672,130,100],[1,958,734,150,105],[2,639,337,95,85]]};
+  function flowerTargets(){return (flowerLocations[panel]||[]).map(([kind,x,y,w,h],i)=>({type:"VILLAGE_ART",title:recipe[kind],ingredient:recipe[kind],description:"A patch of "+recipe[kind]+".",x:x/1440,y:y/846,w:w/1440,h:h/846,id:500+i}));}
   function targets(){
+    if(insideAlchemist)return [{type:"VILLAGE_ART",title:"Alchemist",description:"A wise potion maker.",x:.5,y:.43,w:.065,h:.10,id:600},{type:"VILLAGE_ART",title:"Door",description:"The way back outside.",x:.5,y:.87,w:.13,h:.14,id:601}];
     if(insideHome)return [...homeObjects.map(([title,description,x,y,w,h],id)=>({type:'VILLAGE_ART',title,description,x,y,w,h,id})),...grandparents.filter(g=>catBounds[g.id]).map((g,i)=>({type:"VILLAGE_ART",title:g.title,description:g.id==="grandma"?"Your loving grandma.":"Your kind grandpa.",x:g.x,y:g.y-7/height,w:48/width,h:53/height,id:100+i,grandparent:true}))];
     if(illustratedPanels.has(panel)){
-      const list=villageTargets();
+      const list=[...flowerTargets(),...villageTargets()];
       for(const g of activeVillagers())list.push({type:"VILLAGE_ART",title:g.title,description:"A friendly village cat.",x:g.x,y:g.y-7/height,w:48/width,h:53/height,id:g.uid,villager:g});
       if(panel===11&&!forceFieldRemoved)list.push({type:"FORCE",x:.925,y:.475,id:101});
       return list;
@@ -906,7 +917,7 @@
       const left=(t.x-t.w/2)*width-pad;
       const top=(t.y-t.h/2)*height-pad;
       const w=t.w*width+pad*2,h=t.h*height+pad*2;
-      if(insideHome||t.villager){if(!insideHome||!traceHome(t)){ctx.ellipse(x,y,w*.43,h*.48,0,0,Math.PI*2);}}else if(!(panel===18&&traceMazeGate(t))&&!(panel===1&&tracePanel1Outline(t))&&!(panel===12&&tracePanel12Outline(t))&&!(panel===17&&tracePanel17Outline(t))&&!(panel===19&&tracePanel19Outline(t))&&!(panel===24&&tracePanel24Outline(t))&&!(panel===23&&tracePanel23Outline(t))&&!(panel===22&&tracePanel22Outline(t))&&!(panel===13&&tracePanel13Outline(t))&&!(panel===8&&tracePanel8Outline(t))&&!(panel===3&&tracePanel3Outline(t))&&!(panel===4&&tracePanel4Outline(t))&&!(panel===5&&tracePanel5Outline(t)))traceSceneryOutline(t);
+      if(t.ingredient){traceSceneryOutline({...t,title:"Flower Patch"});}else if(insideAlchemist){ctx.ellipse(x,y,t.w*width*.5,t.h*height*.5,0,0,Math.PI*2);}else if(insideHome||t.villager){if(!insideHome||!traceHome(t)){ctx.ellipse(x,y,w*.43,h*.48,0,0,Math.PI*2);}}else if(!(panel===18&&traceMazeGate(t))&&!(panel===1&&tracePanel1Outline(t))&&!(panel===12&&tracePanel12Outline(t))&&!(panel===17&&tracePanel17Outline(t))&&!(panel===19&&tracePanel19Outline(t))&&!(panel===24&&tracePanel24Outline(t))&&!(panel===23&&tracePanel23Outline(t))&&!(panel===22&&tracePanel22Outline(t))&&!(panel===13&&tracePanel13Outline(t))&&!(panel===8&&tracePanel8Outline(t))&&!(panel===3&&tracePanel3Outline(t))&&!(panel===4&&tracePanel4Outline(t))&&!(panel===5&&tracePanel5Outline(t)))traceSceneryOutline(t);
     }else if(t.type==="H"||t.type==="HOME"){
       const w=unit*(t.type==="HOME"?.29:.255),h=unit*(t.type==="HOME"?.23:.205);
       // Trace the cottage's actual roof and walls, not a circle.
@@ -1592,6 +1603,7 @@
     return true;
   }
   function scenery() {
+    if(insideAlchemist){if(alchemistInterior.complete&&alchemistInterior.naturalWidth)ctx.drawImage(alchemistInterior,0,0,width,height);else{ctx.fillStyle="#59452f";ctx.fillRect(0,0,width,height);}ctx.fillStyle="#b99ae7";ctx.beginPath();ctx.ellipse(width*.5,height*.43,20,26,0,0,Math.PI*2);ctx.fill();ctx.fillStyle="#fff";ctx.textAlign="center";ctx.font="bold 12px sans-serif";ctx.fillText("Alchemist",width*.5,height*.43-32);return;}
     if(insideHome){if(homeInterior.complete&&homeInterior.naturalWidth)ctx.drawImage(homeInterior,0,0,width,height);return;}
     if(drawIllustratedPanel())return;
     // Soft grassy meadow, with tiny deterministic blades and flowers.
@@ -1979,6 +1991,7 @@
     highlight();
   }
   function blocked(x,y) {
+    if(insideAlchemist)return x<.08||x>.92||y<.35||y>.91||(Math.abs(x-.5)<.045&&Math.abs(y-.43)<.055);
     if(insideHome)return homeCollision(x,y);
     // Art-matched solid footprints, inset from the interaction outlines.
     // Trees collide at their trunks, cottages at their walls, and smaller
@@ -2413,6 +2426,7 @@
 };
   function move(dx,dy) {
     const nx=hero.x+dx/width, ny=hero.y+dy/height;
+    if(insideAlchemist){if(!blocked(nx,hero.y))hero.x=nx;if(!blocked(hero.x,ny))hero.y=ny;return;}
     if(insideHome){if(!homeCollision(nx,hero.y))hero.x=nx;if(!homeCollision(hero.x,ny))hero.y=ny;return;}
     const margin=22; // keep the cat's body on-screen at closed edges
     const edgeX=margin/width, edgeY=margin/height;
@@ -2529,7 +2543,7 @@
   for(let i=1;i<=25;i++){const option=document.createElement("option");option.value=i;option.textContent="Panel "+i;debugSelect.appendChild(option);}
   debugBox.querySelector("#debug-toggle").onclick=()=>{const menu=debugBox.querySelector("#debug-panel");menu.style.display=menu.style.display==="none"?"block":"none";debugSelect.value=panel;if(menu.style.display==="block")refreshDebugCommit();};
   debugBox.querySelector("#debug-go").onclick=()=>{
-    insideHome=false;panel=Number(debugSelect.value);hero.x=panel===18?.065:.5;hero.y=panel===18?.5:.65;
+    insideHome=false;insideAlchemist=false;panel=Number(debugSelect.value);hero.x=panel===18?.065:.5;hero.y=panel===18?.5:.65;
     // Debug navigation must not reset completed dog encounters.
     if(typeof closeInteraction==="function")closeInteraction();
     keys.clear();debugBox.querySelector("#debug-panel").style.display="none";
