@@ -1,5 +1,44 @@
 // Team 3 foundation. The level map and gameplay content will be supplied by the students.
 (() => {
+// Shared Team 1 gold sparkle treatment. Set false for the original outline.
+const GOLD_SPARKLE_HIGHLIGHTS=true;
+const sparkleMaskCanvas=document.createElement("canvas");
+const sparkleMaskCtx=sparkleMaskCanvas.getContext("2d");
+function goldSparkleHighlight(shape,ox,oy,w,h){
+  const time=performance.now()/1000,unit=Math.min(w,h);
+  // Measure the actual silhouette in a small offscreen mask, including local paths.
+  const scale=0.125,mw=Math.ceil(w*scale),mh=Math.ceil(h*scale);
+  if(sparkleMaskCanvas.width!==mw||sparkleMaskCanvas.height!==mh){sparkleMaskCanvas.width=mw;sparkleMaskCanvas.height=mh;}
+  const m=sparkleMaskCtx;m.setTransform(1,0,0,1,0,0);m.clearRect(0,0,mw,mh);
+  m.setTransform(scale,0,0,scale,ox*scale,oy*scale);m.fillStyle="#fff";m.fill(shape);
+  const pixels=m.getImageData(0,0,mw,mh).data;
+  let l=mw,r=-1,t=mh,b=-1;
+  for(let j=0;j<mh;j++)for(let i=0;i<mw;i++)if(pixels[(j*mw+i)*4+3]){l=Math.min(l,i);r=Math.max(r,i);t=Math.min(t,j);b=Math.max(b,j);}
+  if(r<l)return;
+  const x=(l+r+1)/(2*scale)-ox,y=(t+b+1)/(2*scale)-oy,bw=(r-l+1)/scale,bh=(b-t+1)/scale;
+  ctx.save();ctx.shadowBlur=0;ctx.clip(shape);
+  ctx.fillStyle="rgba(255,205,65,"+(.13+.11*(Math.sin(time*2.2)+1)/2)+")";
+  ctx.fillRect(-ox,-oy,w,h);
+  const rx=bw*.75,ry=bh*.75;
+  const hash=n=>{const v=Math.sin(n*127.1+311.7)*43758.5453;return v-Math.floor(v);};
+  const count=Math.min(260,Math.max(45,Math.round(rx*ry/90)));
+  for(let i=0;i<count;i++){
+    const sx=x+(hash(i*3+1)*2-1)*rx,sy=y+(hash(i*3+2)*2-1)*ry;
+    const tw=Math.pow((Math.sin(time*(1.5+hash(i*3+3)*2)+i*2.4)+1)/2,3);
+    const r=(.65+hash(i+500)*.85)*Math.max(.75,unit/960);
+    ctx.globalAlpha=.12+tw*.78;ctx.fillStyle=i%3===0?"#ffffff":"#ffe49a";
+    ctx.fillRect(sx-r,sy-r,r*2,r*2);
+    if(tw>.72){ctx.fillRect(sx-r*2,sy-.5,r*4,1);ctx.fillRect(sx-.5,sy-r*2,1,r*4);}
+  }
+  ctx.restore();ctx.save();
+  for(let i=0;i<5;i++){
+    const a=time*.65+i*Math.PI*2/5,sx=x+Math.cos(a)*bw*.54,sy=y+Math.sin(a)*bh*.54;
+    const r=2+3*Math.pow((Math.sin(time*3+i*2)+1)/2,3);
+    ctx.fillStyle="#fff4bd";ctx.shadowColor="#ffc34a";ctx.shadowBlur=6;
+    ctx.beginPath();ctx.moveTo(sx,sy-r);ctx.lineTo(sx+r*.3,sy-r*.3);ctx.lineTo(sx+r,sy);ctx.lineTo(sx+r*.3,sy+r*.3);ctx.lineTo(sx,sy+r);ctx.lineTo(sx-r*.3,sy+r*.3);ctx.lineTo(sx-r,sy);ctx.lineTo(sx-r*.3,sy-r*.3);ctx.closePath();ctx.fill();
+  }ctx.restore();
+}
+
   const canvas = document.querySelector("#world");
   const ctx = canvas.getContext("2d");
   const keys = new Set();
@@ -786,7 +825,12 @@
       ctx.lineWidth = 6 + Math.sin(now / 260) * 1.5;
       ctx.shadowColor = "#3aff65"; ctx.shadowBlur = 14;
       const h = o.highlight;
-      if (h.points?.length) {
+      if(GOLD_SPARKLE_HIGHLIGHTS){
+        const shape=new Path2D();
+        if(h.points?.length){shape.moveTo(...h.points[0]);for(const p of h.points.slice(1))shape.lineTo(...p);shape.closePath();}
+        else if(h.w&&h.h)shape.rect(h.x,h.y,h.w,h.h);
+        goldSparkleHighlight(shape,0,0,WORLD_W,WORLD_H);
+      }else if (h.points?.length) {
         ctx.beginPath(); ctx.moveTo(h.points[0][0], h.points[0][1]);
         for (const p of h.points.slice(1)) ctx.lineTo(p[0], p[1]);
         ctx.closePath(); ctx.stroke();
