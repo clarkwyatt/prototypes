@@ -2054,6 +2054,20 @@
         ctx.globalAlpha=(1-p)*.42;ctx.fillStyle="#e8faff";ctx.beginPath();ctx.ellipse(x,y,width*.0025*(1+p),height*.002,0,0,Math.PI*2);ctx.fill();
       }
       ctx.restore();
+    }else if(panel===12){
+      // Lily pad clusters: positions measured from the approved lake artwork.
+      const pads=[[310,126,61,22],[279,161,30,13],[1044,140,61,22],[1105,162,24,10],[1135,114,32,13],[1190,94,25,10],[1166,57,57,19]];
+      ctx.save();ctx.lineCap="round";
+      for(let j=0;j<pads.length;j++){
+        const [px,py,rx,ry]=pads[j];
+        for(let i=0;i<2;i++){
+          const p=(time*.36+j*.173+i*.5)%1;
+          ctx.strokeStyle="rgba(220,250,255,"+(.43*Math.sin(Math.PI*p))+")";
+          ctx.lineWidth=Math.max(1,width*.0013);
+          ctx.beginPath();ctx.ellipse(px/1444*width,py/846*height,(rx+4+16*p)/1444*width,(ry+3+9*p)/846*height,0,.12,Math.PI-.12);ctx.stroke();
+        }
+      }
+      ctx.restore();
     }
   }
   function brewSound(final=false){
