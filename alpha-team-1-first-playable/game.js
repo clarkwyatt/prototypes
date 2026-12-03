@@ -101,7 +101,7 @@
   let nearby=null, dialogOpen=false;
   let hasRod=false, fish=0, hasKey=false, doorOpen=false;
   let hasPotion=false, forceFieldRemoved=false;
-  let hasGateKey=false; // Temporary pickup at the cat\'s home
+  let hasGateKey=false; // Granted by grandparents
   let villageGateOpen=false;
   let hasDogHouseKey=false, rescueStarted=false, mazeGateOpen=false;
   const rescuedKittens=[false,false,false];
@@ -178,7 +178,32 @@
     p.hidden=true;p.textContent=description;actions.replaceChildren();
     const look=button("EXAMINE",()=>{p.hidden=false;actions.replaceChildren(button("OK",closeInteraction));});
     const options=[look];
-    if(insideHome&&target.grandparent)options.push(button("TALK",()=>{p.textContent=target.title==="Grandma"?"Hello, sweetheart!":"Hello, little one!";p.hidden=false;actions.replaceChildren(button("OK",closeInteraction));}));
+    if(insideHome&&target.grandparent)options.push(button("TALK",()=>{
+      const grandma=target.title==="Grandma";
+      const cards=homeKeyCollected?(grandma?["Be brave, sweetheart. We know you can find your parents."]:["Keep your ears open, little one. Follow any clues you find."]):(grandma?[
+        "Oh, sweetheart! Something terrible happened last night. Your mom and dad have been kidnapped!",
+        "We heard barking somewhere in the distance during the night. We don't know where they were taken.",
+        "Take this key to the village gate. Please find your parents, and be careful!"
+      ]:[
+        "Little one, your parents are missing. Someone kidnapped them while we were asleep!",
+        "I heard barking in the distance last night. Perhaps there's a clue somewhere beyond the village.",
+        "Here, take the village gate key. Stay brave, and bring your parents home!"
+      ]);
+      let index=0;
+      function showCard(){
+        p.hidden=false;p.textContent=cards[index];
+        actions.replaceChildren(button(index<cards.length-1?"NEXT":"OK",()=>{
+          if(index<cards.length-1){index++;showCard();}
+          else closeInteraction();
+        }));
+        if(index===cards.length-1&&!homeKeyCollected){
+          hasGateKey=true;homeKeyCollected=true;updateHud();
+          p.textContent+="\n\nYOU GOT A GATE KEY!";
+          p.style.whiteSpace="pre-line";
+        }
+      }
+      showCard();
+    }));
     if(panel===18&&target.title==='Northern Gate'&&!mazeGateOpen&&hasDogHouseKey&&rescuedKittens.every(Boolean))options.push(button('USE DOG HOUSE KEY',()=>{mazeGateOpen=true;playGateUnlockSfx();updateHud();p.textContent='The northern gate is unlocked!';p.hidden=false;actions.replaceChildren(button('OK',closeInteraction));}));
     if(panel===22&&target.title==="Dog House"&&!hasDogHouseKey){
       options.push(button("GET KEY",()=>{
@@ -203,15 +228,6 @@
     }
     if(insideHome&&target.title==="Door"){
       options.push(button("EXIT",()=>{insideHome=false;hero.x=.50;hero.y=.70;facing="down";closeInteraction();}));
-    }
-    if(insideHome&&target.title==="Table and Stools"&&!homeKeyCollected&&!villageGateOpen){
-      options.push(button("GET GATE KEY",()=>{
-        hasGateKey=true;homeKeyCollected=true;
-        p.textContent="You picked up the Gate Key!";
-        p.hidden=false;
-        updateHud();
-        actions.replaceChildren(button("OK",closeInteraction));
-      }));
     }
     if(panel===6&&type==="VILLAGE_ART"&&target.title==="Village Gate"&&!villageGateOpen){
       if(hasGateKey)options.push(button("USE GATE KEY",()=>{
