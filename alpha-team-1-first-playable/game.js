@@ -359,10 +359,7 @@
       }
       show();
     }));
-    if(((panel===12&&type==="VILLAGE_ART"&&target.title==="Fishing Dock")||type==="DOCK")&&hasRod&&fishingQuestStarted&&!fishingQuestDone&&fish<5)options.push(button("CATCH FISH",()=>{
-      fish++;p.textContent="YOU CAUGHT A FISH!\n\n"+fish+"/5";p.style.whiteSpace="pre-line";p.hidden=false;updateHud();
-      actions.replaceChildren(button("OK",closeInteraction));
-    }));
+    if(((panel===12&&type==="VILLAGE_ART"&&target.title==="Fishing Dock")||type==="DOCK")&&hasRod&&fishingQuestStarted&&!fishingQuestDone&&fish<5)options.push(button("FISH",startFishing));
     if(type==="NPC")options.push(button("TALK",()=>{
       p.textContent="The lake is peaceful today.";p.hidden=false;
       actions.replaceChildren(button("OK",closeInteraction));
@@ -1013,6 +1010,7 @@
     }
   }
   canvas.addEventListener("click",e=>{
+    if(fishingGame){const b=canvas.getBoundingClientRect(),x=(e.clientX-b.left)/b.width,y=(e.clientY-b.top)/b.height;if(x<.15&&y<.09){stopFishing();return;}if(fishingGame.state==="aim"){fishingGame.x=Math.max(.04,Math.min(.96,x));castFishing();}return;}
     if(caught||dialogOpen||brewing)return;
     if(panel===18){
       const bounds=canvas.getBoundingClientRect();
@@ -2109,7 +2107,86 @@
     }
     ctx.restore();
   }
+  let fishingGame=null;
+  const fishingBg=new Image();fishingBg.src="art/team1_fishing_background.webp";
+  const fishingSprites={};
+  async function loadFishingArt(){
+    const response=await fetch("assets/fishing/team1_fishing_sprites_v1.zip");if(!response.ok)return;
+    const data=new Uint8Array(await response.arrayBuffer()),v=new DataView(data.buffer),decoder=new TextDecoder();
+    for(let p=0;p+46<=data.length;p++){
+      if(v.getUint32(p,true)!==0x02014b50)continue;
+      const n=v.getUint16(p+28,true),extra=v.getUint16(p+30,true),comment=v.getUint16(p+32,true),name=decoder.decode(data.subarray(p+46,p+46+n)),method=v.getUint16(p+10,true),size=v.getUint32(p+20,true),local=v.getUint32(p+42,true);
+      p+=45+n+extra+comment;
+      if(!/\.png$/i.test(name)||name.includes("__MACOSX"))continue;
+      const offset=local+30+v.getUint16(local+26,true)+v.getUint16(local+28,true);
+      let raw=data.slice(offset,offset+size);
+      if(method===8)raw=new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer());else if(method!==0)continue;
+      const img=new Image(),url=URL.createObjectURL(new Blob([raw],{type:"image/png"}));try{img.src=url;await img.decode();fishingSprites[name.split("/").pop().replace(/\.png$/i,"")]=img;}finally{URL.revokeObjectURL(url);}
+    }
+  }
+  loadFishingArt().catch(()=>{});
+  function startFishing(){
+    closeInteraction();keys.clear();
+    fishingGame={x:.5,y:.13,state:"aim",objects:[],caught:null,msg:"",timer:0,age:0};
+    const types=["fish_01","fish_02","fish_03","weeds","tin_can","driftwood","boot"];
+    for(let row=0;row<4;row++)for(let j=0;j<5;j++){
+      const type=j%2===0?types[(j+row)%3]:types[3+(j+row)%4];
+      fishingGame.objects.push({x:j*.24+row*.06,y:.27+row*.16,dir:row%2?-1:1,speed:.065+row*.013,type});
+    }
+  }
+  function stopFishing(){fishingGame=null;keys.clear();updateHud();}
+  function castFishing(){if(fishingGame?.state==="aim"){fishingGame.state="drop";fishingGame.msg="";}}
+  function fishItem(o,x,y){
+    const img=fishingSprites[o.type],w=o.type.startsWith("fish")?width*.065:width*.052,h=height*.065;
+    ctx.save();ctx.translate(x,y);ctx.scale(o.dir,1);
+    if(img){const scale=Math.min(w/img.naturalWidth,h/img.naturalHeight);ctx.imageSmoothingEnabled=false;ctx.drawImage(img,-img.naturalWidth*scale/2,-img.naturalHeight*scale/2,img.naturalWidth*scale,img.naturalHeight*scale);}
+    else if(o.type.startsWith("fish")){
+      ctx.fillStyle=({"fish_01":"#efb45f","fish_02":"#a9d8ed","fish_03":"#a7d69b"})[o.type];ctx.beginPath();ctx.moveTo(-w*.25,0);ctx.lineTo(-w*.52,-h*.38);ctx.lineTo(-w*.52,h*.38);ctx.fill();ctx.beginPath();ctx.ellipse(0,0,w*.38,h*.38,0,0,Math.PI*2);ctx.fill();ctx.fillStyle="#263e47";ctx.beginPath();ctx.arc(w*.21,-h*.1,h*.065,0,Math.PI*2);ctx.fill();
+    }else if(o.type==="weeds"){ctx.strokeStyle="#7eb45b";ctx.lineWidth=w*.09;for(let i=-1;i<=1;i++){ctx.beginPath();ctx.moveTo(0,h*.4);ctx.quadraticCurveTo(i*w*.55,0,i*w*.23,-h*.45);ctx.stroke();}}
+    else if(o.type==="tin_can"){ctx.rotate(.3);ctx.fillStyle="#aebfc6";ctx.fillRect(-w*.22,-h*.4,w*.44,h*.8);ctx.fillStyle="#a85848";ctx.fillRect(-w*.22,-h*.14,w*.44,h*.28);}
+    else if(o.type==="boot"){ctx.fillStyle="#70503b";ctx.fillRect(-w*.3,-h*.42,w*.3,h*.72);ctx.fillRect(-w*.3,h*.08,w*.65,h*.28);}
+    else{ctx.fillStyle="#966640";ctx.fillRect(-w*.48,-h*.18,w*.96,h*.36);ctx.strokeStyle="#64442d";ctx.beginPath();ctx.moveTo(-w*.4,0);ctx.lineTo(w*.4,0);ctx.stroke();}
+    ctx.restore();
+  }
+  function updateFishing(dt){
+    const g=fishingGame;g.age+=dt;
+    if(g.state==="aim"||g.state==="drop")g.x=Math.max(.04,Math.min(.96,g.x+((keys.has("ArrowRight")||keys.has("d")?1:0)-(keys.has("ArrowLeft")||keys.has("a")?1:0))*.38*dt));
+    for(const o of g.objects){o.x+=o.speed*o.dir*dt;if(o.x>1.1)o.x=-.1;if(o.x<-.1)o.x=1.1;}
+    if(g.state==="drop"){
+      g.y+=.24*dt;
+      const hit=g.objects.find(o=>Math.abs(o.x-g.x)<.035&&Math.abs(o.y-g.y)<.035);
+      if(hit){g.caught={...hit};hit.x=hit.dir>0?-.09:1.09;g.state="reel";}
+      else if(g.y>.84)g.state="reel";
+    }else if(g.state==="reel"){
+      g.y-=.48*dt;
+      if(g.y<=.13){g.y=.13;
+        if(g.caught?.type.startsWith("fish")){fish++;updateHud();playGateUnlockSfx();g.msg=fish===5?"YOU CAUGHT 5 FISH!":"YOU CAUGHT A FISH!";g.state=fish===5?"done":"aim";g.timer=fish===5?2.2:1.4;}
+        else{g.msg=g.caught?({"weeds":"Just some weeds!","tin_can":"An old tin can!","driftwood":"A piece of driftwood!","boot":"An old boot!"})[g.caught.type]:"Nothing this time!";g.timer=1.4;g.state="aim";}
+        g.caught=null;
+      }
+    }
+    if(g.timer>0){g.timer-=dt;if(g.timer<=0){if(g.state==="done"){stopFishing();return;}g.msg="";}}
+  }
+  function drawFishing(){
+    const g=fishingGame;if(!g)return;
+    if(fishingBg.complete&&fishingBg.naturalWidth)ctx.drawImage(fishingBg,0,0,width,height);
+    else{const grad=ctx.createLinearGradient(0,0,0,height);grad.addColorStop(0,"#54a9bb");grad.addColorStop(1,"#194c70");ctx.fillStyle=grad;ctx.fillRect(0,0,width,height);ctx.fillStyle="#c3ddd1";ctx.fillRect(0,0,width,height*.10);ctx.fillStyle="#887d58";ctx.fillRect(0,height*.91,width,height*.09);}
+    for(const o of g.objects)fishItem(o,o.x*width,o.y*height);
+    const x=g.x*width,y=g.y*height;
+    ctx.strokeStyle="#f5f1d8";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,y);ctx.stroke();
+    if(fishingSprites.hook){const img=fishingSprites.hook,h=height*.045,w=h*img.naturalWidth/img.naturalHeight;ctx.drawImage(img,x-w*.5,y-h*.15,w,h);}
+    else{ctx.strokeStyle="#e6e9e9";ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x,y+height*.018);ctx.quadraticCurveTo(x+width*.012,y+height*.036,x+width*.014,y+height*.009);ctx.stroke();}
+    if(g.caught)fishItem(g.caught,x+width*.008,y+height*.04);
+    if(g.state==="aim"){ctx.fillStyle="#ffe18a";ctx.beginPath();ctx.moveTo(x-10,y-18);ctx.lineTo(x+10,y-18);ctx.lineTo(x,y-5);ctx.fill();}
+    const font=Math.max(15,height*.027);ctx.font="bold "+font+"px sans-serif";ctx.textBaseline="middle";
+    ctx.fillStyle="#173d50";ctx.fillRect(width*.75,height*.015,width*.23,height*.065);ctx.fillStyle="#fff";ctx.textAlign="center";ctx.fillText("FISH: "+fish+" / 5",width*.865,height*.047);
+    ctx.fillStyle="#173d50";ctx.fillRect(width*.02,height*.015,width*.12,height*.065);ctx.fillStyle="#fff";ctx.fillText("EXIT",width*.08,height*.047);
+    ctx.fillStyle="#173d50";ctx.fillRect(width*.18,height*.93,width*.64,height*.055);ctx.fillStyle="#fff";ctx.fillText("← / →  MOVE     •     CLICK / SPACE  DROP LINE",width*.5,height*.958);
+    if(g.msg){ctx.fillStyle="#173d50dd";ctx.fillRect(width*.24,height*.43,width*.52,height*.12);ctx.fillStyle="#ffe3a3";ctx.fillText(g.msg,width*.5,height*.49);}
+    ctx.textAlign="left";ctx.textBaseline="alphabetic";
+  }
   function draw() {
+    if(fishingGame){drawFishing();return;}
     itemsEl.parentElement.style.transform=panel===18?'translateX(clamp(80px, 15vw, 240px))':'';
     scenery();
     drawEnvironmentalVfx();
@@ -2641,6 +2718,7 @@
   }
   function update(now) {
     const dt=Math.min((now-lastTime)/1000,.04);lastTime=now;
+    if(fishingGame){updateFishing(dt);draw();requestAnimationFrame(update);return;}
     let dx=0,dy=0;
     if(keys.has("ArrowLeft")||keys.has("a")) dx--;
     if(keys.has("ArrowRight")||keys.has("d")) dx++;
@@ -2663,7 +2741,7 @@
     requestAnimationFrame(update);
   }
   addEventListener("resize",resize);
-  addEventListener("keydown",e=>{const k=e.key.length===1?e.key.toLowerCase():e.key;if(k==="Escape"&&dialogOpen)closeInteraction();keys.add(k);if(k.startsWith("Arrow"))e.preventDefault();});
+  addEventListener("keydown",e=>{const k=e.key.length===1?e.key.toLowerCase():e.key;if(fishingGame){if(k==="Escape"){stopFishing();return;}if(k===" "&&!e.repeat){castFishing();e.preventDefault();return;}}if(k==="Escape"&&dialogOpen)closeInteraction();keys.add(k);if(k.startsWith("Arrow"))e.preventDefault();});
   addEventListener("keyup",e=>keys.delete(e.key.length===1?e.key.toLowerCase():e.key));
   addEventListener("blur",()=>keys.clear());
   updateHud();
@@ -2693,6 +2771,7 @@
   for(let i=1;i<=25;i++){const option=document.createElement("option");option.value=i;option.textContent="Panel "+i;debugSelect.appendChild(option);}
   debugBox.querySelector("#debug-toggle").onclick=()=>{const menu=debugBox.querySelector("#debug-panel");menu.style.display=menu.style.display==="none"?"block":"none";debugSelect.value=panel;if(menu.style.display==="block")refreshDebugCommit();};
   debugBox.querySelector("#debug-go").onclick=()=>{
+    if(fishingGame)stopFishing();
     if(brewing){brewing=null;if(brewAudio){brewAudio.close().catch(()=>{});brewAudio=null;}}
     insideHome=false;insideAlchemist=false;insideFishing=false;panel=Number(debugSelect.value);hero.x=panel===18?.065:.5;hero.y=panel===18?.5:.65;
     // Debug navigation must not reset completed dog encounters.
