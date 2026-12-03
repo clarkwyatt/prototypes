@@ -2323,6 +2323,10 @@
     if(insideAlchemist&&brewing)drawBrewingVfx();
     drawMazeActors();
     drawBoss();
+    if(bossMeat>0&&facing!=="up"&&!(panel===18&&carrying)){
+      const mouth=mouthPosition();
+      drawMeat(mouth.x,mouth.y,.65+(Math.min(5,bossMeat)-1)*.16);
+    }
     highlight();
   }
   function blocked(x,y) {
