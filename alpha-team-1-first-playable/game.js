@@ -322,7 +322,7 @@
       if(forceFieldRemoved)p.textContent="I'm glad my potion helped!";
       else if(hasPotion)p.textContent="The potion is ready. Use it on the force field.";
       else if(recipeStarted&&recipe.every(n=>ingredients.has(n))){ingredients.clear();hasPotion=true;p.textContent="Wonderful! Here is your potion.\n\nYOU GOT A MAGIC POTION!";}
-      else{recipeStarted=true;examinedForce=true;p.textContent="I can brew a potion to dissolve the force field. Bring me white Catnip, pink or purple Moonblossom, and yellow or orange Sunpetal.";}
+      else{recipeStarted=true;examinedForce=true;p.textContent="I can brew a potion to dissolve the force field. Bring me Catnip, Moonblossom, and Sunpetal.";}
       p.hidden=false;p.style.whiteSpace="pre-line";updateHud();actions.replaceChildren(button("OK",closeInteraction));
     }));
     if(target.ingredient&&recipeStarted&&!hasPotion&&!forceFieldRemoved&&!ingredients.has(target.ingredient))options.push(button("COLLECT",()=>{ingredients.add(target.ingredient);updateHud();p.hidden=false;p.style.whiteSpace="pre-line";p.textContent="YOU GOT "+target.ingredient.toUpperCase()+"!";actions.replaceChildren(button("OK",closeInteraction));}));
