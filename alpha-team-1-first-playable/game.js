@@ -138,7 +138,7 @@
     NPC: ["Lake Keeper", "A friendly keeper watches over the lake and knows the secret of the locked door."]
   };
   let nearby=null, dialogOpen=false;
-  let hasRod=false, fish=0, hasKey=false, doorOpen=false;
+  let hasRod=false, fish=0, hasKey=false, doorOpen=false, fishingQuestStarted=false, fishingQuestDone=false;
   let hasPotion=false, forceFieldRemoved=false;
   let hasGateKey=false; // Granted by grandparents
   let villageGateOpen=false;
@@ -157,6 +157,7 @@
     else{
       quests.push("• Find Your Parents");
       if(examinedForce&&!forceFieldRemoved){quests.push(hasPotion?"   Use Potion on Force Field":"   Get Past Force Field");if(recipeStarted&&!hasPotion)for(const name of recipe)quests.push("      Collect "+name+" ("+(ingredients.has(name)?1:0)+"/1)");}
+      if(fishingQuestStarted&&!fishingQuestDone)quests.push("   Catch Fish ("+fish+"/5)");
       if(examinedWoodenGate&&!doorOpen)quests.push("   Unlock Gate");
       if(talkedVillagers.size<6)quests.push("   Talk To Villagers ("+talkedVillagers.size+"/6)");
       else{
@@ -165,7 +166,7 @@
       }
     }
     questEl.style.whiteSpace="pre-wrap";questEl.textContent=quests.join("\n");
-    itemsEl.textContent=[hasRod?"Fishing Rod":"",fish?"Fish":"",hasKey?"Silver Key":"",hasPotion?"Magic Potion":"",hasGateKey?"Gate Key":"",hasDogHouseKey?"Dog House Key":"",...ingredients].filter(Boolean).join(" · ")||"Empty";
+    itemsEl.textContent=[hasRod?"Fishing Rod":"",fish?"Fish ×"+fish:"",hasKey?"Silver Key":"",hasPotion?"Magic Potion":"",hasGateKey?"Gate Key":"",hasDogHouseKey?"Dog House Key":"",...ingredients].filter(Boolean).join(" · ")||"Empty";
   }
   const modal=document.createElement("section");
   modal.id="interaction-modal";
@@ -335,19 +336,31 @@
     }));
     if(!insideFishing&&panel===12&&type==="VILLAGE_ART"&&target.title==="Fishing Cottage")options.push(button("ENTER",()=>{insideFishing=true;hero.x=.5;hero.y=.72;facing="up";closeInteraction();}));
     if(insideFishing&&target.title==="Door")options.push(button("EXIT",()=>{insideFishing=false;hero.x=.815;hero.y=.69;facing="down";closeInteraction();}));
-    if(insideFishing&&target.title==="Fishing Supplies"){
-      if(!hasRod)options.push(button("GET FISHING ROD",()=>{
-        hasRod=true;p.textContent="You picked up a Fishing Rod!";p.hidden=false;updateHud();
-        actions.replaceChildren(button("OK",closeInteraction));
-      }));
-      if(fish>0&&!hasKey)options.push(button("GIVE FISH",()=>{
-        fish=0;hasKey=true;
-        p.textContent="You traded your fish for a Silver Key!";
-        p.hidden=false;updateHud();actions.replaceChildren(button("OK",closeInteraction));
-      }));
-    }
-    if(((panel===12&&type==="VILLAGE_ART"&&target.title==="Fishing Dock")||type==="DOCK")&&hasRod&&!fish&&!hasKey)options.push(button("CATCH FISH",()=>{
-      fish=1;p.textContent="You caught a fish!";p.hidden=false;updateHud();
+    if(insideFishing&&target.title==="Fisherman")options.push(button("TALK",()=>{
+      const ready=fishingQuestStarted&&fish>=5&&!fishingQuestDone;
+      const cards=fishingQuestDone?["Keep your wits about you, little one. The road ahead is dangerous."]:ready?[
+        "Five fish! Well done, little one. You've shown me you can fend for yourself.",
+        "The road ahead is dangerous, but I believe you're ready. Take this key, and be careful.",
+        "YOU GOT A\nSILVER KEY!"
+      ]:fishingQuestStarted?["You've caught "+fish+" of the five fish I need. The lake is just outside."]: [
+        "Ah, a young adventurer! I used to spend all day fishing, but these old paws aren't what they used to be.",
+        "Would you catch five fish for me? The road ahead is dangerous, and I need to know you can fend for yourself.",
+        "Take my fishing rod. If you can bring me five fish, I'll give you the key to the gate.\n\nYOU GOT A FISHING ROD!"
+      ];
+      let index=0;
+      function show(){
+        p.hidden=false;p.style.whiteSpace="pre-line";p.textContent=cards[index];
+        if(index===cards.length-1){
+          if(ready){fish=0;hasKey=true;fishingQuestDone=true;playGateUnlockSfx();}
+          else if(!fishingQuestStarted&&!fishingQuestDone){fishingQuestStarted=true;hasRod=true;}
+          updateHud();
+        }
+        actions.replaceChildren(button(index<cards.length-1?"NEXT":"OK",()=>{if(index<cards.length-1){index++;show();}else closeInteraction();}));
+      }
+      show();
+    }));
+    if(((panel===12&&type==="VILLAGE_ART"&&target.title==="Fishing Dock")||type==="DOCK")&&hasRod&&fishingQuestStarted&&!fishingQuestDone&&fish<5)options.push(button("CATCH FISH",()=>{
+      fish++;p.textContent="YOU CAUGHT A FISH!\n\n"+fish+"/5";p.style.whiteSpace="pre-line";p.hidden=false;updateHud();
       actions.replaceChildren(button("OK",closeInteraction));
     }));
     if(type==="NPC")options.push(button("TALK",()=>{
@@ -696,7 +709,7 @@
   const flowerLocations={"11":[[0,490,337,45,50],[0,151,490,65,55],[0,550,592,75,75],[0,848,582,50,65],[0,1134,311,75,65],[1,381,400,112,112],[1,944,267,112,90],[1,1012,653,120,110],[1,1262,694,135,95],[2,578,130,85,75],[2,273,556,80,80],[2,407,728,80,85],[2,865,149,80,80]],"16":[[0,490,337,45,50],[0,151,490,65,55],[0,488,565,80,80],[0,848,582,50,65],[0,1118,335,75,65],[0,1290,490,70,65],[1,381,400,112,112],[1,944,267,112,90],[1,1012,653,120,110],[1,1262,694,135,95],[2,578,130,85,75],[2,273,556,80,80],[2,407,728,80,85],[2,865,149,80,80]],"21":[[0,548,563,110,70],[0,1208,557,95,90],[0,688,756,65,65],[1,536,146,100,100],[1,871,208,115,110],[1,811,382,95,80],[1,1295,483,115,100],[1,144,420,85,105],[1,409,672,130,100],[1,958,734,150,105],[2,639,337,95,85]]};
   function flowerTargets(){return (flowerLocations[panel]||[]).map(([kind,x,y,w,h],i)=>({type:"VILLAGE_ART",title:recipe[kind],ingredient:recipe[kind],description:"A patch of "+recipe[kind]+".",x:x/1440,y:y/846,w:w/1440,h:h/846,id:500+i}));}
   function targets(){
-    if(insideFishing)return [{type:"VILLAGE_ART",title:"Fishing Supplies",description:"Fishing equipment and supplies.",x:.5,y:.48,w:.16,h:.12,id:610},{type:"VILLAGE_ART",title:"Door",description:"The way back outside.",x:.5,y:.87,w:.13,h:.14,id:611}];
+    if(insideFishing)return [{type:"VILLAGE_ART",title:"Fisherman",description:"An elderly fisherman cat.",x:fisherman.x,y:fisherman.y-7/height,w:48/width,h:53/height,id:610},{type:"VILLAGE_ART",title:"Door",description:"The way back outside.",x:.5,y:.87,w:.13,h:.14,id:611}];
     if(insideAlchemist)return [{type:"VILLAGE_ART",title:"Alchemist",description:"A wise potion maker.",x:alchemistActor.x,y:alchemistActor.y-7/height,w:48/width,h:53/height,id:600},{type:"VILLAGE_ART",title:"Door",description:"The way back outside.",x:.5,y:.87,w:.13,h:.14,id:601}];
     if(insideHome)return [...homeObjects.map(([title,description,x,y,w,h],id)=>({type:'VILLAGE_ART',title,description,x,y,w,h,id})),...grandparents.filter(g=>catBounds[g.id]).map((g,i)=>({type:"VILLAGE_ART",title:g.title,description:g.id==="grandma"?"Your loving grandma.":"Your kind grandpa.",x:g.x,y:g.y-7/height,w:48/width,h:53/height,id:100+i,grandparent:true}))];
     if(illustratedPanels.has(panel)){
@@ -1791,8 +1804,8 @@
     try { localStorage.setItem("alpha-team1-cat",selectedCat); } catch (_) {}
     catScreen.remove(); keys.clear();
   });
-  async function loadCatSprites(grandparents=false,alchemist=false) {
-    const response = await fetch(alchemist?"assets/cats/team1_alchemist_cat_sprites_v1.zip":grandparents?"assets/cats/team1_grandparent_cat_sprites_v1.zip":"assets/cats/team1_cat_sprites_v1.zip");
+  async function loadCatSprites(grandparents=false,alchemist=false,fisher=false) {
+    const response = await fetch(fisher?"assets/cats/team1_fisherman_cat_sprites_v1.zip":alchemist?"assets/cats/team1_alchemist_cat_sprites_v1.zip":grandparents?"assets/cats/team1_grandparent_cat_sprites_v1.zip":"assets/cats/team1_cat_sprites_v1.zip");
     if (!response.ok) throw Error("Sprite archive HTTP "+response.status);
     const data = new Uint8Array(await response.arrayBuffer());
     const view = new DataView(data.buffer);
@@ -1811,7 +1824,7 @@
       p+=45+nameLen+extra+comment;
     }
     const expected=catKinds.length*4*4;
-    if(!grandparents&&!alchemist&&[...files.keys()].filter(n=>/_(up|down|left|right)_[0-3]\.png$/.test(n)).length!==expected)throw Error("Expected 64 directional cat frames");
+    if(!grandparents&&!alchemist&&!fisher&&[...files.keys()].filter(n=>/_(up|down|left|right)_[0-3]\.png$/.test(n)).length!==expected)throw Error("Expected 64 directional cat frames");
     async function unpack(name){
       const f=files.get(name);
       if(!f)throw Error("Missing sprite: "+name);
@@ -1830,10 +1843,10 @@
       try {img.src=url;await img.decode();return img;}
       finally {URL.revokeObjectURL(url);}
     }
-    for(const [id] of (alchemist?[["alchemist"]]:grandparents?[["grandma"],["grandpa"]]:catKinds)){
+    for(const [id] of (fisher?[["fisherman"]]:alchemist?[["alchemist"]]:grandparents?[["grandma"],["grandpa"]]:catKinds)){
       catFrames[id]={};
       for(const direction of ["up","down","left","right"]){
-        catFrames[id][direction]=await Promise.all([0,1,2,3].map(i=>unpack(alchemist?(()=>{const names=[...files.keys()].filter(n=>!n.includes("__MACOSX"));const aliases=direction==="up"?["up","back"]:direction==="down"?["down","front"]:[direction];const match=names.find(n=>aliases.some(d=>new RegExp("(?:^|[/_-])"+d+"[_-]0?"+i+"\\.png$","i").test(n)));if(!match)throw Error("Missing alchemist frame "+direction+" "+i);return match;})():grandparents?id+"/"+({up:"back",down:"front"}[direction]||direction)+"_"+i+".png":id+"_"+direction+"_"+i+".png")));
+        catFrames[id][direction]=await Promise.all([0,1,2,3].map(i=>unpack((alchemist||fisher)?(()=>{const names=[...files.keys()].filter(n=>!n.includes("__MACOSX"));const aliases=direction==="up"?["up","back"]:direction==="down"?["down","front","forward"]:[direction];const match=names.find(n=>aliases.some(d=>new RegExp("(?:^|[/_-])"+d+"[_-]0?"+i+"\\.png$","i").test(n)));if(!match)throw Error("Missing alchemist frame "+direction+" "+i);return match;})():grandparents?id+"/"+({up:"back",down:"front"}[direction]||direction)+"_"+i+".png":id+"_"+direction+"_"+i+".png")));
       }
       // Find one consistent visible bounding box for every frame of this cat.
       // Cropping transparent padding prevents the cat from hovering above its shadow.
@@ -1854,7 +1867,7 @@
         }
       }
       catBounds[id]=Number.isFinite(minX)?{x:minX,y:minY,w:maxX-minX,h:maxY-minY}:null;
-      if(grandparents||alchemist)continue;
+      if(grandparents||alchemist||fisher)continue;
       const portrait=catCards.get(id).querySelector("img");
       const img=await unpack(id+"_portrait.png");
       const portraitCanvas=document.createElement("canvas");
@@ -1862,7 +1875,7 @@
       portraitCanvas.getContext("2d").drawImage(img,0,0);
       portrait.src=portraitCanvas.toDataURL("image/png");
     }
-    if(grandparents||alchemist)return;
+    if(grandparents||alchemist||fisher)return;
     catAssetsReady=true;
     catStatus.textContent="";
     let saved=null;try{saved=localStorage.getItem("alpha-team1-cat");}catch(_){}
@@ -1876,6 +1889,18 @@
   });
   loadCatSprites(true).catch(error=>console.error("Grandparent sprite loading failed:",error));
   loadCatSprites(false,true).catch(error=>console.error("Alchemist sprite loading failed:",error));
+  loadCatSprites(false,false,true).catch(error=>console.error("Fisherman sprite loading failed:",error));
+  const fisherman={id:"fisherman",uid:610,x:.42,y:.57,dir:"down",moving:false,step:0,timer:1,next:0,route:[[.60,.57],[.60,.68],[.40,.68],[.40,.57]]};
+  function updateFisherman(dt){
+    if(!insideFishing||dialogOpen)return;
+    const g=fisherman;
+    if(g.timer>0){g.timer-=dt;g.moving=false;return;}
+    const [tx,ty]=g.route[g.next],dx=(tx-g.x)*width,dy=(ty-g.y)*height,d=Math.hypot(dx,dy);
+    if(d<3){g.next=(g.next+1)%g.route.length;g.timer=1.5+Math.random()*2;g.moving=false;return;}
+    const step=Math.min(d,35*dt),nx=g.x+dx/d*step/width,ny=g.y+dy/d*step/height;
+    if(Math.hypot((nx-hero.x)*width,(ny-hero.y)*height)<38){g.moving=false;return;}
+    g.x=nx;g.y=ny;g.dir=Math.abs(dx)>Math.abs(dy)?(dx>0?"right":"left"):(dy>0?"down":"up");g.moving=true;g.step+=dt;
+  }
   const alchemistActor={id:"alchemist",uid:600,x:.28,y:.53,dir:"up",moving:false,step:0};
   let alchemistArrival=0,alchemistLastFrame=0;
   let brewing=null, brewAudio=null;
@@ -2098,7 +2123,7 @@
         else{g.moving=false;const hx=hero.x-g.x,hy=hero.y-g.y;g.dir=Math.abs(hx*width)>Math.abs(hy*height)?(hx<0?"left":"right"):(hy<0?"up":"down");}
       }else g.moving=false;
     }
-    const actors=insideFishing?[]:insideAlchemist?(catBounds.alchemist?[alchemistActor]:[]):insideHome?grandparents:activeVillagers();
+    const actors=insideFishing?(catBounds.fisherman?[fisherman]:[]):insideAlchemist?(catBounds.alchemist?[alchemistActor]:[]):insideHome?grandparents:activeVillagers();
     for(const g of actors.filter(g=>g.y<=hero.y).sort((a,b)=>a.y-b.y))drawGrandparent(g);
     ctx.save();
     ctx.translate(hero.x*width,hero.y*height);
@@ -2113,7 +2138,7 @@
     highlight();
   }
   function blocked(x,y) {
-    if(insideFishing)return x<.10||x>.90||y<.40||y>.91;
+    if(insideFishing)return x<.10||x>.90||y<.40||y>.91||Math.hypot((x-fisherman.x)*width,(y-fisherman.y)*height)<30;
     if(insideAlchemist)return x<.08||x>.92||y<.35||y>.91||(Math.abs(x-alchemistActor.x)<.025&&Math.abs(y-alchemistActor.y)<.035);
     if(insideHome)return homeCollision(x,y);
     // Art-matched solid footprints, inset from the interaction outlines.
@@ -2632,6 +2657,7 @@
     if(!brewing&&!dialogOpen&&!caught&&catAssetsReady&&!catScreen.isConnected)move(dx*hero.speed*dt,dy*hero.speed*dt);
     updateDogs(dt);
     updateGrandparents(dt);
+    updateFisherman(dt);
     updateVillagers(dt);
     try { draw(); } catch(error) { console.error("Rendering failed:",error); }
     requestAnimationFrame(update);
