@@ -243,7 +243,7 @@
     if(!homeKeyCollected)quests.push("• Talk to Grandparents");
     else{
       quests.push("• Find Your Parents");
-      if(examinedForce&&!forceFieldRemoved){quests.push(hasPotion?"   Use Potion on Force Field":"   Get Past Force Field");if(recipeStarted&&!hasPotion)for(const name of recipe)quests.push("      Collect "+name+" ("+(ingredients.has(name)?1:0)+"/1)");}
+      if(examinedForce&&!forceFieldRemoved){quests.push(hasPotion?"   Use Potion on Force Field":"   Remove Force Field");if(recipeStarted&&!hasPotion)for(const name of recipe)quests.push("      Collect "+name+" ("+(ingredients.has(name)?1:0)+"/1)");}
       if(fishingQuestStarted&&!fishingQuestDone)quests.push("   Catch Fish ("+fish+"/5)");
       if(examinedWoodenGate&&!doorOpen)quests.push("   Unlock Gate");
       if(rescuedKittens.every(Boolean)&&!mazeGateOpen)quests.push("   Unlock Maze Gate");
