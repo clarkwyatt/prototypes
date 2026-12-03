@@ -269,10 +269,10 @@
     if(panel===18&&target.title==='Northern Gate'&&!mazeGateOpen&&hasDogHouseKey&&rescuedKittens.every(Boolean))options.push(button('USE DOG HOUSE KEY',()=>{mazeGateOpen=true;playGateUnlockSfx();updateHud();p.textContent='The northern gate is unlocked!';p.hidden=false;actions.replaceChildren(button('OK',closeInteraction));}));
     if(panel===22&&!insideDogHouse&&target.title==="Dog House")options.push(button("ENTER",()=>{insideDogHouse=true;hero.x=.5;hero.y=.74;facing="up";closeInteraction();}));
     if(insideDogHouse&&target.title==="Door")options.push(button("EXIT",()=>{insideDogHouse=false;hero.x=.747;hero.y=.54;facing="down";closeInteraction();}));
-    if(insideDogHouse&&target.title==="Storage Crate"&&!hasDogHouseKey){
+    if(insideDogHouse&&target.title==="Small Chest"&&!hasDogHouseKey){
       options.push(button("GET KEY",()=>{
         hasDogHouseKey=true;rescueStarted=true;updateHud();
-        p.style.whiteSpace="pre-line";p.textContent="Hidden beneath the supplies is a key.\n\nYOU GOT A DOG HOUSE KEY!";
+        p.style.whiteSpace="pre-line";p.textContent="Inside the chest is a hidden key.\n\nYOU GOT A DOG HOUSE KEY!";
         p.hidden=false;actions.replaceChildren(button("OK",closeInteraction));
       }));
     }
@@ -710,8 +710,27 @@
   }
   const flowerLocations={"11":[[0,490,337,45,50],[0,151,490,65,55],[0,550,592,75,75],[0,848,582,50,65],[0,1134,311,75,65],[1,381,400,112,112],[1,944,267,112,90],[1,1012,653,120,110],[1,1262,694,135,95],[2,578,130,85,75],[2,273,556,80,80],[2,407,728,80,85],[2,865,149,80,80]],"16":[[0,490,337,45,50],[0,151,490,65,55],[0,488,565,80,80],[0,848,582,50,65],[0,1118,335,75,65],[0,1290,490,70,65],[1,381,400,112,112],[1,944,267,112,90],[1,1012,653,120,110],[1,1262,694,135,95],[2,578,130,85,75],[2,273,556,80,80],[2,407,728,80,85],[2,865,149,80,80]],"21":[[0,548,563,110,70],[0,1208,557,95,90],[0,688,756,65,65],[1,536,146,100,100],[1,871,208,115,110],[1,811,382,95,80],[1,1295,483,115,100],[1,144,420,85,105],[1,409,672,130,100],[1,958,734,150,105],[2,639,337,95,85]]};
   function flowerTargets(){return (flowerLocations[panel]||[]).map(([kind,x,y,w,h],i)=>({type:"VILLAGE_ART",title:recipe[kind],ingredient:recipe[kind],description:"A patch of "+recipe[kind]+".",x:x/1440,y:y/846,w:w/1440,h:h/846,id:500+i}));}
+  const dogHouseObjects=[
+    ["Large Chest","A heavy chest decorated with a paw print.",[[100,451],[136,421],[309,403],[348,427],[367,475],[367,544],[119,579],[99,548]]],
+    ["Small Chest","A small wooden chest with a metal clasp.",[[687,409],[712,389],[827,389],[850,411],[850,480],[688,483]]],
+    ["Supply Shelf","A shelf full of collars, bones and rope.",[[40,249],[370,250],[370,409],[45,431]]],
+    ["Barrel Bed","A barrel lined with straw and a blanket.",[[391,405],[411,353],[464,321],[525,318],[584,342],[624,389],[628,453],[599,494],[527,519],[443,490]]],
+    ["Dog Bed","A wooden sleeping nook lined with straw.",[[957,389],[1037,319],[1137,303],[1194,323],[1194,489],[957,486]]],
+    ["Food Sack","A sack of dog food.",[[791,386],[803,332],[829,306],[814,285],[850,278],[883,294],[900,335],[913,395],[875,411]]],
+    ["Food Bowl","A bowl filled with dog food.",[[348,606],[363,568],[389,550],[469,550],[494,572],[510,609],[486,628],[374,629]]],
+    ["Second Food Bowl","Another bowl filled with dog food.",[[1120,609],[1137,567],[1167,550],[1235,550],[1260,568],[1277,609],[1250,629],[1145,629]]],
+    ["Blanket Crate","A crate of old blankets.",[[0,594],[77,565],[215,574],[272,593],[272,758],[172,826],[0,809]]],
+    ["Supply Table","A table covered with dog supplies.",[[1231,389],[1365,366],[1632,427],[1632,505],[1510,513],[1507,578],[1250,550]]],
+    ["Storage Crate","A crate tucked beneath the table.",[[1271,496],[1384,476],[1457,512],[1457,581],[1382,613],[1271,577]]],
+    ["Rag Crate","A crate containing old rags.",[[1198,668],[1308,630],[1405,666],[1405,776],[1301,813],[1198,774]]],
+    ["Laundry Crate","A wooden crate filled with blankets.",[[1409,592],[1511,558],[1632,600],[1632,857],[1515,861],[1409,796]]],
+    ["Door","The way back outside.",[[586,801],[1046,801],[1110,960],[515,960]]]
+  ];
   function targets(){
-    if(insideDogHouse)return [{type:"VILLAGE_ART",title:"Storage Crate",description:"A crate filled with old dog supplies.",x:.25,y:.48,w:.16,h:.16,id:620},{type:"VILLAGE_ART",title:"Door",description:"The way back outside.",x:.5,y:.87,w:.15,h:.15,id:621}];
+    if(insideDogHouse)return dogHouseObjects.map(([title,description,points],i)=>{
+      const xs=points.map(p=>p[0]),ys=points.map(p=>p[1]),l=Math.min(...xs),r=Math.max(...xs),t=Math.min(...ys),b=Math.max(...ys);
+      return {type:"VILLAGE_ART",title,description:title==="Small Chest"&&hasDogHouseKey?"The chest is empty.":description,x:(l+r)/3264,y:(t+b)/1920,w:(r-l)/1632,h:(b-t)/960,id:620+i,outline:points};
+    });
     if(insideFishing)return [{type:"VILLAGE_ART",title:"Fisherman",description:"An elderly fisherman cat.",x:fisherman.x,y:fisherman.y-7/height,w:48/width,h:53/height,id:610},{type:"VILLAGE_ART",title:"Door",description:"The way back outside.",x:.5,y:.87,w:.13,h:.14,id:611}];
     if(insideAlchemist)return [{type:"VILLAGE_ART",title:"Alchemist",description:"A wise potion maker.",x:alchemistActor.x,y:alchemistActor.y-7/height,w:48/width,h:53/height,id:600},{type:"VILLAGE_ART",title:"Door",description:"The way back outside.",x:.5,y:.87,w:.13,h:.14,id:601}];
     if(insideHome)return [...homeObjects.map(([title,description,x,y,w,h],id)=>({type:'VILLAGE_ART',title,description,x,y,w,h,id})),...grandparents.filter(g=>catBounds[g.id]).map((g,i)=>({type:"VILLAGE_ART",title:g.title,description:g.id==="grandma"?"Your loving grandma.":"Your kind grandpa.",x:g.x,y:g.y-7/height,w:48/width,h:53/height,id:100+i,grandparent:true}))];
@@ -938,7 +957,7 @@
       const left=(t.x-t.w/2)*width-pad;
       const top=(t.y-t.h/2)*height-pad;
       const w=t.w*width+pad*2,h=t.h*height+pad*2;
-      if(t.ingredient){traceSceneryOutline({...t,title:"Flower Patch"});}else if(insideAlchemist||insideFishing||insideDogHouse){ctx.ellipse(x,y,t.w*width*.5,t.h*height*.5,0,0,Math.PI*2);}else if(insideHome||t.villager){if(!insideHome||!traceHome(t)){ctx.ellipse(x,y,w*.43,h*.48,0,0,Math.PI*2);}}else if(!(panel===18&&traceMazeGate(t))&&!(panel===1&&tracePanel1Outline(t))&&!(panel===12&&tracePanel12Outline(t))&&!(panel===17&&tracePanel17Outline(t))&&!(panel===19&&tracePanel19Outline(t))&&!(panel===24&&tracePanel24Outline(t))&&!(panel===23&&tracePanel23Outline(t))&&!(panel===22&&tracePanel22Outline(t))&&!(panel===13&&tracePanel13Outline(t))&&!(panel===8&&tracePanel8Outline(t))&&!(panel===3&&tracePanel3Outline(t))&&!(panel===4&&tracePanel4Outline(t))&&!(panel===5&&tracePanel5Outline(t)))traceSceneryOutline(t);
+      if(t.ingredient){traceSceneryOutline({...t,title:"Flower Patch"});}else if(insideDogHouse&&t.outline){t.outline.forEach(([px,py],i)=>i?ctx.lineTo(px/1632*width,py/960*height):ctx.moveTo(px/1632*width,py/960*height));ctx.closePath();}else if(insideAlchemist||insideFishing){ctx.ellipse(x,y,t.w*width*.5,t.h*height*.5,0,0,Math.PI*2);}else if(insideHome||t.villager){if(!insideHome||!traceHome(t)){ctx.ellipse(x,y,w*.43,h*.48,0,0,Math.PI*2);}}else if(!(panel===18&&traceMazeGate(t))&&!(panel===1&&tracePanel1Outline(t))&&!(panel===12&&tracePanel12Outline(t))&&!(panel===17&&tracePanel17Outline(t))&&!(panel===19&&tracePanel19Outline(t))&&!(panel===24&&tracePanel24Outline(t))&&!(panel===23&&tracePanel23Outline(t))&&!(panel===22&&tracePanel22Outline(t))&&!(panel===13&&tracePanel13Outline(t))&&!(panel===8&&tracePanel8Outline(t))&&!(panel===3&&tracePanel3Outline(t))&&!(panel===4&&tracePanel4Outline(t))&&!(panel===5&&tracePanel5Outline(t)))traceSceneryOutline(t);
     }else if(t.type==="H"||t.type==="HOME"){
       const w=unit*(t.type==="HOME"?.29:.255),h=unit*(t.type==="HOME"?.23:.205);
       // Trace the cottage's actual roof and walls, not a circle.
@@ -2236,7 +2255,15 @@
     highlight();
   }
   function blocked(x,y) {
-    if(insideDogHouse)return x<.09||x>.91||y<.39||y>.91||(x>.17&&x<.33&&y>.40&&y<.56);
+    if(insideDogHouse){
+      const px=x*1632,py=y*960;
+      if(px<28||px>1604||py<490||py>925)return true;
+      if(py>875&&(px<550||px>1080))return true;
+      if(py>800&&((px>420&&px<585)||(px>1045&&px<1205)))return true;
+      const solids=[[0,490,370,565],[390,490,635,520],[685,470,850,490],[955,470,1200,515],[1225,490,1632,610],[0,585,280,825],[1190,660,1410,815],[1405,590,1632,865]];
+      if(solids.some(([l,t,r,b])=>px>l-12&&px<r+12&&py>t-8&&py<b+8))return true;
+      return Math.hypot((px-430)/82,(py-600)/36)<1||Math.hypot((px-1198)/82,(py-600)/36)<1;
+    }
     if(insideFishing)return x<.10||x>.90||y<.40||y>.91||Math.hypot((x-fisherman.x)*width,(y-fisherman.y)*height)<30;
     if(insideAlchemist)return x<.08||x>.92||y<.35||y>.91||(Math.abs(x-alchemistActor.x)<.025&&Math.abs(y-alchemistActor.y)<.035);
     if(insideHome)return homeCollision(x,y);
