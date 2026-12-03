@@ -151,7 +151,15 @@
   let hasDogHouseKey=false, rescueStarted=false, mazeGateOpen=false;
   const rescuedKittens=[false,false,false];
   const parents=[{title:"Mom",x:.29,y:.84,dir:"down",step:0,moving:false,released:false,route:0},{title:"Dad",x:.71,y:.84,dir:"down",step:0,moving:false,released:false,route:0}];
-  let strongholdVisited=false,raidTime=0,parentsReunited=false;
+  let strongholdVisited=false,raidTime=0,parentsReunited=false,endingStarted=false;
+  function startEnding(){
+    if(endingStarted)return;
+    endingStarted=true;closeInteraction();keys.clear();walking=false;
+    const screen=document.createElement("div");
+    screen.setAttribute("role","status");screen.textContent="To Be Continued...";
+    Object.assign(screen.style,{position:"fixed",inset:"0",zIndex:"2147483647",background:"#000",color:"#fff",display:"grid",placeItems:"center",fontFamily:"inherit",fontSize:"clamp(28px,5vw,64px)",fontWeight:"700",textAlign:"center",opacity:"0",transition:"opacity 1.2s ease",pointerEvents:"auto"});
+    document.body.appendChild(screen);requestAnimationFrame(()=>requestAnimationFrame(()=>{screen.style.opacity="1";}));
+  }
   const raidCats=["tuxedo","calico","gray_tabby","black"].map((id,i)=>({id,x:.5,y:.5,dir:"down",step:0,moving:true,uid:800+i}));
   const raidDogs=raidCats.map(()=>({x:.5,y:.5,mode:"chase",heading:0}));
   function updateStronghold(dt){
@@ -288,6 +296,10 @@
     p.hidden=true;p.textContent=description;actions.replaceChildren();
     const look=button("EXAMINE",()=>{if(type==="FORCE"&&!forceFieldRemoved)examinedForce=true;if(panel===16&&(target.title==="Wooden Gate"||type==="DOOR")&&!doorOpen)examinedWoodenGate=true;updateHud();p.hidden=false;actions.replaceChildren(button("OK",closeInteraction));});
     const options=[look];
+    if(panel===15&&target.title==="Home Portal")options.push(button("USE",()=>{
+      if(parentsReunited){startEnding();return;}
+      p.hidden=false;p.textContent="You need to rescue your parents before returning to the village.";actions.replaceChildren(button("OK",closeInteraction));
+    }));
     if(panel===25&&target.title.endsWith(" Cage")&&!parents[0].released&&hasDogHouseKey)options.push(button("UNLOCK",()=>{
       for(const parent of parents)parent.released=true;
       playGateUnlockSfx();updateHud();closeInteraction();
@@ -2904,6 +2916,7 @@
   }
   function update(now) {
     const dt=Math.min((now-lastTime)/1000,.04);lastTime=now;
+    if(endingStarted)return;
     if(fishingGame){updateFishing(dt);draw();requestAnimationFrame(update);return;}
     let dx=0,dy=0;
     if(keys.has("ArrowLeft")||keys.has("a")) dx--;
@@ -2919,6 +2932,7 @@
       walkTime += dt;
     }
     if(!brewing&&!dialogOpen&&!caught&&catAssetsReady&&!catScreen.isConnected)move(dx*hero.speed*dt,dy*hero.speed*dt);
+    if(endingStarted)return;
     updateDogs(dt);
     updateBoss(dt);
     updateGrandparents(dt);
@@ -2929,7 +2943,7 @@
     requestAnimationFrame(update);
   }
   addEventListener("resize",resize);
-  addEventListener("keydown",e=>{const k=e.key.length===1?e.key.toLowerCase():e.key;if(fishingGame){if(k==="Escape"){stopFishing();return;}if(k===" "&&!e.repeat){castFishing();e.preventDefault();return;}}if(k==="Escape"&&dialogOpen)closeInteraction();keys.add(k);if(k.startsWith("Arrow"))e.preventDefault();});
+  addEventListener("keydown",e=>{if(endingStarted)return;const k=e.key.length===1?e.key.toLowerCase():e.key;if(fishingGame){if(k==="Escape"){stopFishing();return;}if(k===" "&&!e.repeat){castFishing();e.preventDefault();return;}}if(k==="Escape"&&dialogOpen)closeInteraction();keys.add(k);if(k.startsWith("Arrow"))e.preventDefault();});
   addEventListener("keyup",e=>keys.delete(e.key.length===1?e.key.toLowerCase():e.key));
   addEventListener("blur",()=>keys.clear());
   updateHud();
