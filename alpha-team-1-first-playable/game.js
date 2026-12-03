@@ -2432,11 +2432,25 @@
   function startFishing(){
     closeInteraction();keys.clear();
     fishingGame={x:.5,y:.13,state:"aim",objects:[],caught:null,msg:"",timer:0,age:0};
-    const types=["fish_01","fish_02","fish_03","weeds","tin_can","driftwood","boot"];
-    for(let row=0;row<4;row++)for(let j=0;j<3;j++){
-      const type=j%2===0?types[(j+row)%3]:types[3+(j+row)%4];
-      fishingGame.objects.push({x:j*.39+row*.06,y:.27+row*.16,dir:row%2?-1:1,speed:.065+row*.013,type});
-    }
+    // Shallow water is mostly debris; the richer fishing grounds are deeper.
+    const lanes=[
+      {y:.24,fish:0,junk:5},
+      {y:.34,fish:1,junk:5},
+      {y:.45,fish:2,junk:4},
+      {y:.56,fish:3,junk:3},
+      {y:.67,fish:4,junk:2},
+      {y:.78,fish:4,junk:2}
+    ];
+    const fishTypes=["fish_01","fish_02","fish_03"],junkTypes=["weeds","tin_can","driftwood","boot"];
+    lanes.forEach((lane,row)=>{
+      const types=[...Array.from({length:lane.fish},(_,i)=>fishTypes[(i+row)%3]),...Array.from({length:lane.junk},(_,i)=>junkTypes[(i+row)%4])];
+      for(let i=types.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[types[i],types[j]]=[types[j],types[i]];}
+      const phase=Math.random();
+      types.forEach((type,i)=>fishingGame.objects.push({
+        x:((i/types.length+phase)%1.2)-.1,y:lane.y+(Math.random()-.5)*.018,
+        dir:row%2?-1:1,speed:.055+row*.009,type
+      }));
+    });
   }
   function stopFishing(){fishingGame=null;keys.clear();updateHud();}
   function castFishing(){if(fishingGame?.state==="aim"){fishingGame.state="drop";fishingGame.msg="";}}
