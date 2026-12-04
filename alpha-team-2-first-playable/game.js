@@ -843,35 +843,38 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
    if(m.phase==="promise")comicBubble("I come back for you, keep you forever!",m.x+230,m.y-300,m.x+30,m.y-195);
  }
 
- const hidingCat={panel:16,name:"Frightened Cat",x:435,y:405,range:145,shape:oval(435,405,24,34),description:"A nervous black cat peeks out from beside the hollow chocolate roll.",dialogue:["You escaped the Candy Monster?! I hid inside this chocolate roll when I heard him coming.","Cats have been disappearing all over Candyland. Every time that monster shows up, another cat goes missing.","We never see them again! Please be careful."]};
- objects.push(hidingCat);footprints[16].push(oval(435,425,20,12));
- function drawHidingCat(){
-   if(panel!==16||!catAssetsReady)return;
-   const previous=[selectedCat,facing,walking];
-   ctx.save();ctx.translate(hidingCat.x,hidingCat.y);selectedCat="black";facing="down";walking=false;drawPixelCat();[selectedCat,facing,walking]=previous;ctx.restore();
+ const idleCats=[];
+ function registerIdleCat(o,kind,dir){
+   o.homeX=o.x;o.homeY=o.y;o.kind=kind;o.dir=dir;o.pause=1.5;o.step=0;o.moving=false;o.anim=0;
+   o.shape=()=>oval(o.x,o.y,24,34);o.foot=oval(o.x,o.y+20,20,12);footprints[o.panel].push(o.foot);idleCats.push(o);
  }
+ function updateIdleCats(dt){
+   for(const o of idleCats){if(o.panel!==panel)continue;o.moving=false;if(!overlay.hidden||Math.hypot(hero.x-o.x,hero.y-o.y)<85)continue;
+     if(o.pause>0){o.pause-=dt;continue;}
+     const dirs=[[1,0],[0,1],[-1,0],[0,-1]],v=dirs[o.step%4],tx=o.homeX+v[0]*30,ty=o.homeY+v[1]*24;
+     const dx=tx-o.x,dy=ty-o.y,d=Math.hypot(dx,dy);
+     if(d<2){o.step++;o.pause=1.2;continue;}
+     const nx=o.x+dx/d*Math.min(d,32*dt),ny=o.y+dy/d*Math.min(d,32*dt);
+     const shapes=footprints[o.panel],idx=shapes.indexOf(o.foot);if(idx>=0)shapes.splice(idx,1);
+     if(blocked(nx,ny+20)||Math.hypot(hero.x-nx,hero.y-ny)<48){o.step++;o.pause=1.4;}
+     else{o.x=nx;o.y=ny;o.dir=Math.abs(dx)>Math.abs(dy)?(dx>0?"right":"left"):(dy>0?"down":"up");o.moving=true;o.anim+=dt;}
+     o.foot=oval(o.x,o.y+20,20,12);shapes.push(o.foot);
+   }
+ }
+ function drawIdleCat(o){if(panel!==o.panel||!catAssetsReady)return;const prev=[selectedCat,facing,walking,walkTime];ctx.save();ctx.translate(o.x,o.y);selectedCat=o.kind;facing=o.dir;walking=o.moving;walkTime=o.anim;drawPixelCat();[selectedCat,facing,walking,walkTime]=prev;ctx.restore();}
+ const hidingCat={panel:16,name:"Frightened Cat",x:435,y:405,range:145,shape:oval(435,405,24,34),description:"A nervous black cat peeks out from beside the hollow chocolate roll.",dialogue:["You escaped the Candy Monster?! I hid inside this chocolate roll when I heard him coming.","Cats have been disappearing all over Candyland. Every time that monster shows up, another cat goes missing.","We never see them again! Please be careful."]};
+ objects.push(hidingCat);registerIdleCat(hidingCat,"black","down");
+ function drawHidingCat(){drawIdleCat(hidingCat);}
 
  const heightsCat={panel:21,name:"Nervous Cat",x:485,y:390,range:155,shape:oval(485,390,24,34),description:"A gray tabby looks worried about the journey ahead.",dialogue:["Are you heading to the Rock Candy Wall? You're not going to try climbing it, are you?","I couldn't do it. I'm afraid of heights!"]};
- objects.push(heightsCat);footprints[21].push(oval(485,410,20,12));
- function drawHeightsCat(){
-   if(panel!==21||!catAssetsReady)return;
-   const previous=[selectedCat,facing,walking];
-   ctx.save();ctx.translate(heightsCat.x,heightsCat.y);selectedCat="gray_tabby";facing="right";walking=false;drawPixelCat();[selectedCat,facing,walking]=previous;ctx.restore();
- }
+ objects.push(heightsCat);registerIdleCat(heightsCat,"gray_tabby","right");
+ function drawHeightsCat(){drawIdleCat(heightsCat);}
  const licoriceCat={panel:7,name:"Picky Cat",x:460,y:405,range:155,shape:oval(460,405,24,34),description:"A frustrated cat eyes the giant licorice vines.",dialogue:s=>s.world.vinesEaten?["You actually ate those things? Yuck! Well, thanks!"]:["I was supposed to meet my buddy at the foot of the Rock Candy Wall.","But these giant licorice vines sprouted up right after the Candy Monster came by!","I'd chew through them myself, but I HATE licorice! Almost as much as I hate taking a bath!"]};
- objects.push(licoriceCat);footprints[7].push(oval(460,425,20,12));
- function drawLicoriceCat(){
-   if(panel!==7||!catAssetsReady)return;
-   const previous=[selectedCat,facing,walking];
-   ctx.save();ctx.translate(licoriceCat.x,licoriceCat.y);selectedCat="tuxedo";facing="right";walking=false;drawPixelCat();[selectedCat,facing,walking]=previous;ctx.restore();
- }
+ objects.push(licoriceCat);registerIdleCat(licoriceCat,"tuxedo","right");
+ function drawLicoriceCat(){drawIdleCat(licoriceCat);}
  const warningCat={panel:19,name:"Concerned Cat",x:1190,y:282,range:170,shape:oval(1190,282,24,34),description:"A concerned gray tabby keeps a watchful eye on the path ahead.",dialogue:["Watch out! The bunny up ahead is HANGRY! You know, hungry AND angry!","I wouldn't try talking to him until you've found something to feed him.","Maybe there's something further along that could help. Good luck!"]};
- objects.push(warningCat);footprints[19].push(oval(1190,302,20,12));
- function drawWarningCat(){
-   if(panel!==19||!catAssetsReady)return;
-   const previous=[selectedCat,facing,walking];
-   ctx.save();ctx.translate(warningCat.x,warningCat.y);selectedCat="gray_tabby";facing="left";walking=false;drawPixelCat();[selectedCat,facing,walking]=previous;ctx.restore();
- }
+ objects.push(warningCat);registerIdleCat(warningCat,"gray_tabby","left");
+ function drawWarningCat(){drawIdleCat(warningCat);}
 
  const bunnyFrames={};let bunnyReady=false;
  const bunny={x:395,y:270,dir:"down",mode:"idle",t:0};
@@ -1111,7 +1114,7 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
    let dy=Number(keys.has("ArrowDown")||keys.has("s"))-Number(keys.has("ArrowUp")||keys.has("w"));
 
    const len=Math.hypot(dx,dy);walking=!!len&&overlay.hidden&&!catScreen.isConnected&&!scene;if(walking){facing=Math.abs(dx)>Math.abs(dy)?(dx>0?"right":"left"):(dy>0?"down":"up");walkTime+=dt;}if(catScreen.isConnected||!overlay.hidden){}else if(scene)updateKidnap(dt);else if(climbing)climbStep(dt);else if(len)move(dx/len*hero.speed*dt,dy/len*hero.speed*dt);
-   if(!scene&&!climbing&&overlay.hidden&&!catScreen.isConnected){updateCandyShot(dt);updateBunny(dt);}
+   if(!scene&&!climbing&&overlay.hidden&&!catScreen.isConnected){updateIdleCats(dt);updateCandyShot(dt);updateBunny(dt);}
    if(!climbing)el("t2controls").innerHTML='<span class="t2label">CONTROLS</span>Move: WASD / Arrow Keys'+(canFireCandy()?" · Fire: Mouse / SPACE":"");
    draw();requestAnimationFrame(update);
  }
