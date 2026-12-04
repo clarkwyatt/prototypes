@@ -873,7 +873,7 @@
     return list;
   }
   function nearestTarget(){
-    let found=null,dist=Infinity;
+    let found=null,dist=Infinity,priority=-1;
     const unit=Math.min(width,height);
     for(const target of targets()){
       // Measure distance to the closest reachable part of the object,
@@ -920,7 +920,7 @@
         target.type==="LAKE"?unit*.065:
         ["FORCE","DOOR","NPC","DOCK"].includes(target.type)?unit*.075:
         unit*.065;
-      if(d<reach){const score=d+(insideDogHouse&&bossStarted&&!availableBossMeat(target.title)&&target.title!=="Door"&&target.title!=="Small Chest"?unit*.035:0);if(score<dist){found=target;dist=score;}}
+      if(d<reach){const score=d+(insideDogHouse&&bossStarted&&!availableBossMeat(target.title)&&target.title!=="Door"&&target.title!=="Small Chest"?unit*.035:0);const rank=(target.type==="NPC"||target.villager||target.grandparent||target.parent||(insideFishing&&target.title==="Fisherman")||(insideAlchemist&&target.title==="Alchemist"))?1:0;if(rank>priority||(rank===priority&&score<dist)){found=target;dist=score;priority=rank;}}
     }
     return found;
   }
