@@ -836,20 +836,20 @@
   const flowerLocations={"11":[[0,490,337,45,50],[0,151,490,65,55],[0,550,592,75,75],[0,848,582,50,65],[0,1134,311,75,65],[1,381,400,112,112],[1,944,267,112,90],[1,1012,653,120,110],[1,1262,694,135,95],[2,578,130,85,75],[2,273,556,80,80],[2,407,728,80,85],[2,865,149,80,80]],"16":[[0,490,337,45,50],[0,151,490,65,55],[0,488,565,80,80],[0,848,582,50,65],[0,1118,335,75,65],[0,1290,490,70,65],[1,381,400,112,112],[1,944,267,112,90],[1,1012,653,120,110],[1,1262,694,135,95],[2,578,130,85,75],[2,273,556,80,80],[2,407,728,80,85],[2,865,149,80,80]],"21":[[0,548,563,110,70],[0,1208,557,95,90],[0,688,756,65,65],[1,536,146,100,100],[1,871,208,115,110],[1,811,382,95,80],[1,1295,483,115,100],[1,144,420,85,105],[1,409,672,130,100],[1,958,734,150,105],[2,639,337,95,85]]};
   function flowerTargets(){return (flowerLocations[panel]||[]).map(([kind,x,y,w,h],i)=>({type:"VILLAGE_ART",title:recipe[kind],ingredient:recipe[kind],description:"A patch of "+recipe[kind]+".",x:x/1440,y:y/846,w:w/1440,h:h/846,id:500+i}));}
   const dogHouseObjects=[
-    ["Large Chest","A heavy chest decorated with a paw print.",[[100,451],[136,421],[309,403],[348,427],[367,475],[367,544],[119,579],[99,548]]],
-    ["Small Chest","A small wooden chest with a metal clasp.",[[687,409],[712,389],[827,389],[850,411],[850,480],[688,483]]],
-    ["Supply Shelf","A shelf full of collars, bones and rope.",[[40,249],[370,250],[370,409],[45,431]]],
-    ["Barrel Bed","A barrel lined with straw and a blanket.",[[391,405],[411,353],[464,321],[525,318],[584,342],[624,389],[628,453],[599,494],[527,519],[443,490]]],
-    ["Dog Bed","A wooden sleeping nook lined with straw.",[[957,389],[1037,319],[1137,303],[1194,323],[1194,489],[957,486]]],
-    ["Food Sack","A sack of dog food.",[[791,386],[803,332],[829,306],[814,285],[850,278],[883,294],[900,335],[913,395],[875,411]]],
-    ["Food Bowl","A bowl filled with dog food.",[[348,606],[363,568],[389,550],[469,550],[494,572],[510,609],[486,628],[374,629]]],
-    ["Second Food Bowl","Another bowl filled with dog food.",[[1120,609],[1137,567],[1167,550],[1235,550],[1260,568],[1277,609],[1250,629],[1145,629]]],
-    ["Blanket Crate","A crate of old blankets.",[[0,594],[77,565],[215,574],[272,593],[272,758],[172,826],[0,809]]],
-    ["Supply Table","A table covered with dog supplies.",[[1231,389],[1365,366],[1632,427],[1632,505],[1510,513],[1507,578],[1250,550]]],
-    ["Storage Crate","A crate tucked beneath the table.",[[1271,496],[1384,476],[1457,512],[1457,581],[1382,613],[1271,577]]],
-    ["Rag Crate","A crate containing old rags.",[[1198,668],[1308,630],[1405,666],[1405,776],[1301,813],[1198,774]]],
-    ["Laundry Crate","A wooden crate filled with blankets.",[[1409,592],[1511,558],[1632,600],[1632,857],[1515,861],[1409,796]]],
-    ["Door","The way back outside.",[[586,801],[1046,801],[1110,960],[515,960]]]
+    ["Large Chest","A heavy chest decorated with a paw print.",[[139,449],[154,423],[272,399],[300,411],[315,443],[315,493],[193,525],[140,503]]],
+    ["Small Chest","A small wooden chest with a metal clasp.",[[700,386],[719,371],[820,371],[836,385],[836,448],[700,448]]],
+    ["Supply Shelf","A shelf full of collars, bones and rope.",[[80,256],[324,255],[324,400],[80,423]]],
+    ["Barrel Bed","A barrel lined with straw and a blanket.",[[399,402],[411,354],[451,325],[497,322],[542,345],[568,383],[571,430],[543,466],[480,480],[425,451]]],
+    ["Dog Bed","A wooden sleeping nook lined with straw.",[[1007,381],[1063,332],[1146,315],[1192,340],[1192,448],[1007,448]]],
+    ["Food Sack","A sack of dog food.",[[805,373],[815,337],[839,317],[828,300],[852,291],[879,304],[890,340],[899,381],[859,390]]],
+    ["Food Bowl","A bowl filled with dog food.",[[356,577],[367,548],[392,530],[449,530],[474,550],[484,579],[461,596],[379,596]]],
+    ["Second Food Bowl","Another bowl filled with dog food.",[[1137,578],[1149,548],[1174,530],[1229,530],[1251,550],[1263,578],[1240,596],[1160,596]]],
+    ["Blanket Crate","A crate of old blankets.",[[27,616],[132,576],[248,608],[248,724],[146,788],[29,755]]],
+    ["Supply Table","A table covered with dog supplies.",[[1300,393],[1390,379],[1605,419],[1605,455],[1594,541],[1475,565],[1306,515]]],
+    ["Storage Crate","A crate tucked beneath the table.",[[1326,476],[1387,455],[1457,479],[1457,529],[1395,552],[1326,524]]],
+    ["Rag Crate","A crate containing old rags.",[[1246,676],[1334,643],[1403,674],[1403,739],[1331,780],[1246,750]]],
+    ["Laundry Crate","A wooden crate filled with blankets.",[[1414,615],[1504,579],[1606,622],[1606,753],[1524,797],[1414,754]]],
+    ["Door","The way back outside.",[[579,805],[1048,805],[1105,960],[518,960]]]
   ];
   function targets(){
     if(insideDogHouse)return dogHouseObjects.map(([title,description,points],i)=>{
@@ -2544,12 +2544,12 @@
   function blocked(x,y) {
     if(insideDogHouse){
       const px=x*1632,py=y*960;
-      if(px<28||px>1604||py<490||py>925)return true;
+      if(px<28||px>1604||py<445||py>925)return true;
       if(py>875&&(px<550||px>1080))return true;
-      if(py>800&&((px>420&&px<585)||(px>1045&&px<1205)))return true;
-      const solids=[[0,490,370,565],[390,490,635,520],[685,470,850,490],[955,470,1200,515],[1225,490,1632,610],[0,585,280,825],[1190,660,1410,815],[1405,590,1632,865]];
-      if(solids.some(([l,t,r,b])=>px>l-12&&px<r+12&&py>t-8&&py<b+8))return true;
-      return Math.hypot((px-430)/82,(py-600)/36)<1||Math.hypot((px-1198)/82,(py-600)/36)<1;
+      if(py>805&&((px>420&&px<579)||(px>1048&&px<1205)))return true;
+      const solids=[[15,460,116,542],[139,440,315,525],[399,445,570,480],[700,420,836,448],[1007,425,1192,480],[1218,390,1325,446],[1300,445,1605,565],[27,610,248,788],[1246,675,1403,780],[1414,615,1606,797]];
+      if(solids.some(([l,t,r,b])=>px>l-10&&px<r+10&&py>t-6&&py<b+6))return true;
+      return Math.hypot((px-420)/66,(py-568)/31)<1||Math.hypot((px-1200)/66,(py-568)/31)<1;
     }
     if(insideFishing)return x<.10||x>.90||y<.40||y>.91||Math.hypot((x-fisherman.x)*width,(y-fisherman.y)*height)<30;
     if(insideAlchemist)return x<.08||x>.92||y<.35||y>.91||(Math.abs(x-alchemistActor.x)<.025&&Math.abs(y-alchemistActor.y)<.035);
