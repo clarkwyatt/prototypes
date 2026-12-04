@@ -920,8 +920,8 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
  loadBunny().catch(e=>console.error("Bunny sprites:",e));
  const bunnyObject={panel:14,name:"Snickers Bunny",canTalk:s=>s.world.bunnyFed,get x(){return bunny.x;},get y(){return bunny.y;},range:220,shape:()=>oval(bunny.x,bunny.y-40,40,55),visible:()=>bunnyReady,description:s=>s.world.bunnyFed?"A much happier bunny.":"A very hangry bunny!",dialogue:s=>s.world.bunnyFed?"Ahhh! That's much better. Thank you!":"I'M HANGRY! FEED ME!",actions:[{label:"FIRE CANDY LAUNCHER",primary:true,when:s=>s.world.launcherLoaded&&!s.world.bunnyFed,run:s=>{s.world.bunnyFed=true;s.world.launcherLoaded=false;bunny.mode="fed";s.inventory=s.inventory.filter(i=>i!=="Snickers");s.quest="";return "The Snickers Bunny happily munches on the candy!";}}]};
  objects.push(bunnyObject);
- const launcherObject={panel:20,name:"Candy Launcher",x:510,y:470,range:150,shape:oval(510,440,48,35),visible:s=>!s.world.launcher,description:"A launcher designed to fire candy.",actions:[{label:"TAKE",primary:true,run:s=>{s.world.launcher=true;s.inventory.push("Candy Launcher");s.quest="Find Snickers";closePopup();}}]};
- const snickersObject={panel:20,name:"Snickers",x:610,y:470,range:150,shape:oval(610,445,38,28),visible:s=>s.world.launcher&&!s.world.launcherLoaded&&!s.world.bunnyFed,description:"Chocolate bars filled with peanuts and caramel.",actions:[{label:"LOAD CANDY LAUNCHER",primary:true,run:s=>{s.world.launcherLoaded=true;s.inventory.push("Snickers");s.quest="Feed Snickers Bunny";closePopup();}}]};
+ const launcherObject={panel:15,name:"Candy Launcher",x:565,y:885,range:165,shape:oval(565,860,45,25),visible:s=>!s.world.launcher,description:"A launcher designed to fire candy.",actions:[{label:"TAKE",primary:true,run:s=>{s.world.launcher=true;s.inventory.push("Candy Launcher");s.quest="Find Snickers";closePopup();}}]};
+ const snickersObject={panel:15,name:"Snickers",x:475,y:900,range:165,shape:oval(475,880,35,20),visible:s=>s.world.launcher&&!s.world.launcherLoaded&&!s.world.bunnyFed,description:"Chocolate bars filled with peanuts and caramel.",actions:[{label:"LOAD CANDY LAUNCHER",primary:true,run:s=>{s.world.launcherLoaded=true;s.inventory.push("Snickers");s.quest="Feed Snickers Bunny";closePopup();}}]};
  objects.push(launcherObject,snickersObject);
  function updateBunny(dt){
    if(panel!==14){if(!state.world.bunnyFed){bunny.mode="idle";bunny.x=395;bunny.y=270;bunny.t=0;bunny.dir="down";}return;}
@@ -931,13 +931,13 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
    if(bunny.mode==="shout"&&bunny.t>=2.8){bunny.mode="chase";bunny.y=415;bunny.x=480;}
    if(bunny.mode!=="chase")return;
    const dx=hero.x-bunny.x,dy=hero.y-bunny.y,d=Math.hypot(dx,dy);
-   if(d<55){closePopup();panel=24;hero.x=850;hero.y=480;keys.clear();bunny.mode="idle";bunny.x=395;bunny.y=270;return;}
+   if(d<55){closePopup();panel=19;hero.x=850;hero.y=480;keys.clear();bunny.mode="idle";bunny.x=395;bunny.y=270;return;}
    bunny.dir=Math.abs(dx)>Math.abs(dy)?(dx>0?"right":"left"):(dy>0?"down":"up");
    bunny.x+=dx/d*290*dt;bunny.y+=dy/d*290*dt;
  }
  function drawBunny(){
    if(panel===14&&bunnyReady){const frames=bunnyFrames[bunny.dir],im=frames[bunny.mode==="chase"?Math.floor(bunny.t*7)%frames.length:0];const scale=110/Math.max(im.naturalWidth,im.naturalHeight),w=im.naturalWidth*scale,h=im.naturalHeight*scale;ctx.drawImage(im,bunny.x-w/2,bunny.y-h,w,h);if(bunny.mode==="shout")comicBubble("I'M HANGRY! FEED ME!",bunny.x,bunny.y-180,bunny.x,bunny.y-105);}
-   if(panel===20){ctx.save();if(launcherObject.visible(state)){ctx.fillStyle="#9c592c";ctx.fillRect(470,427,75,24);ctx.fillStyle="#e8b84e";ctx.fillRect(530,422,16,34);ctx.fillStyle="#754329";ctx.fillRect(486,450,17,19);}if(snickersObject.visible(state)){ctx.fillStyle="#6c391f";ctx.fillRect(580,431,60,26);ctx.fillStyle="#d9a36a";ctx.fillRect(580,431,60,6);}ctx.restore();}
+   if(panel===15){ctx.save();if(launcherObject.visible(state)){ctx.fillStyle="#9c592c";ctx.fillRect(525,847,75,24);ctx.fillStyle="#e8b84e";ctx.fillRect(585,842,16,34);ctx.fillStyle="#754329";ctx.fillRect(541,870,17,19);}if(snickersObject.visible(state)){ctx.fillStyle="#6c391f";ctx.fillRect(445,867,60,26);ctx.fillStyle="#d9a36a";ctx.fillRect(445,867,60,6);}ctx.restore();}
  }
  let lastDrawnPanel=0,hidingCatCallUntil=0;
  function draw(){
