@@ -367,7 +367,7 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
       } else throw Error("Unsupported ZIP compression");
       if(raw.length<26||raw[0]!==137||raw[1]!==80||raw[2]!==78||raw[3]!==71)throw Error("Invalid PNG "+name);
       // PNG color type 6 is RGBA, 4 is grayscale+alpha, 3 can use tRNS.
-      if(![3,4,6].includes(raw[25]))throw Error("Sprite missing transparency: "+name);
+      // Accept valid PNGs regardless of color type.
       const url=URL.createObjectURL(new Blob([raw],{type:"image/png"}));
       const img=new Image();
       try {img.src=url;await img.decode();return img;}
@@ -920,13 +920,17 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
       finally {URL.revokeObjectURL(url);}
     }
 
+   const pngs=[...files.keys()].filter(n=>/\.png$/i.test(n)&&!/(^|\/)\.|__MACOSX/i.test(n));
+   const decoded=[];
+   for(const name of pngs){try{decoded.push({name,img:await unpack(name)});}catch(e){console.warn("Skipping bunny sprite",name,e);}}
+   if(!decoded.length)throw Error("No usable bunny sprites");
    for(const dir of ["up","down","left","right"]){
-     const aliases=dir==="up"?["up","back"]:dir==="down"?["down","front","forward"]:[dir];
-     const names=[...files.keys()].filter(n=>n.toLowerCase().endsWith(".png")&&aliases.some(d=>new RegExp("(^|[/_-])"+d+"([/_-]|\\.)","i").test(n)));
-     const walks=names.filter(n=>/walk/i.test(n)).sort();const chosen=walks.length?walks:names.sort();
-     if(!chosen.length)throw Error("Missing bunny direction "+dir);
-     bunnyFrames[dir]=await Promise.all(chosen.map(unpack));
-   }bunnyReady=true;
+     const aliases=dir==="up"?["up","back","rear"]:dir==="down"?["down","front","forward"]: [dir];
+     const matches=decoded.filter(f=>aliases.some(d=>f.name.toLowerCase().includes(d)));
+     const walks=matches.filter(f=>/walk/i.test(f.name));
+     bunnyFrames[dir]=(walks.length?walks:matches.length?matches:decoded.slice(0,1)).map(f=>f.img);
+   }
+   bunnyReady=true;
  }
 
  loadBunny().catch(e=>console.error("Bunny sprites:",e));
