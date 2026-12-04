@@ -1278,7 +1278,7 @@
   resetMaze();
   hero.x=.5;hero.y=.57;facing="down";
   function dogFacing(d){
-    if(d.boss)return [-Math.PI/2,0,Math.PI/2,Math.PI][Math.floor(bossClock/3)%4];
+    if(d.boss)return [-Math.PI/2,0,Math.PI/2,Math.PI][Math.floor(bossClock/1)%4];
     const alternate=Math.floor((mazeClock+d.phase)/3)%2===0;
     return d.axis==="horizontal"?(alternate?0:Math.PI):(alternate?Math.PI/2:-Math.PI/2);
   }
