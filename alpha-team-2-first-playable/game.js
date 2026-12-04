@@ -1013,16 +1013,16 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
 
  let candyShot=null,shotCooldown=0;
  const aimVectors={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
- function canFireCandy(){return panel===14&&bunnyReady&&state.world.launcherLoaded&&!state.world.bunnyFed&&!scene&&!climbing&&overlay.hidden&&!catScreen.isConnected;}
- function fireCandy(){if(!canFireCandy()||candyShot||shotCooldown>0)return;const [dx,dy]=aimVectors[facing]||aimVectors.down;const [sx,sy]=launcherShoulder[facing]||launcherShoulder.down;candyShot={x:hero.x+sx+dx*22,y:hero.y+sy+dy*22,dx,dy,t:0};shotCooldown=.25;}
+ function canFireCandy(){return state.world.launcherLoaded&&!scene&&!climbing&&overlay.hidden&&!catScreen.isConnected;}
+ function fireCandy(){if(!canFireCandy()||candyShot||shotCooldown>0)return;const [dx,dy]=aimVectors[facing]||aimVectors.down;const [sx,sy]=launcherShoulder[facing]||launcherShoulder.down;candyShot={x:hero.x+sx+dx*22,y:hero.y+sy+dy*22,dx,dy,t:0,panel};shotCooldown=.25;}
  function updateCandyShot(dt){
    shotCooldown=Math.max(0,shotCooldown-dt);
-   if(panel!==14){candyShot=null;return;}
-   if(bunny.mode==="eating"){bunny.t+=dt;if(bunny.t>=1.6){bunny.mode="fed";bunny.t=0;}return;}
+   if(candyShot&&candyShot.panel!==panel)candyShot=null;
+   if(panel===14&&bunny.mode==="eating"){bunny.t+=dt;if(bunny.t>=1.6){bunny.mode="fed";bunny.t=0;}return;}
    if(!candyShot)return;const p=candyShot;p.t+=dt;
    const steps=Math.max(1,Math.ceil(720*dt/10));
    for(let i=0;i<steps;i++){p.x+=p.dx*720*dt/steps;p.y+=p.dy*720*dt/steps;
-     if(Math.abs(p.x-bunny.x)<55&&p.y>bunny.y-110&&p.y<bunny.y+15){
+     if(panel===14&&bunnyReady&&!state.world.bunnyFed&&Math.abs(p.x-bunny.x)<55&&p.y>bunny.y-110&&p.y<bunny.y+15){
        candyShot=null;state.world.bunnyFed=true;state.world.launcherLoaded=false;bunny.mode="eating";bunny.t=0;
        state.inventory=state.inventory.filter(i=>i!=="Snickers Ammo"&&i!=="Candy Launcher (Loaded)");state.inventory.push("Candy Launcher");state.quest="";refreshUI();return;
      }
@@ -1030,9 +1030,8 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
    if(p.t>1.5||p.x<0||p.x>width||p.y<0||p.y>height)candyShot=null;
  }
  function drawCandyCombat(){
-   if(panel!==14)return;
    if(candyShot){const p=candyShot;ctx.save();ctx.strokeStyle="rgba(255,213,118,.8)";ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(p.x-p.dx*24,p.y-p.dy*24);ctx.lineTo(p.x,p.y);ctx.stroke();if(ammoArt.complete&&ammoArt.naturalWidth)drawCampSprite(ammoArt,p.x,p.y+12,30);else{ctx.fillStyle="#86451e";ctx.fillRect(p.x-10,p.y-7,20,14);}ctx.restore();}
-   if(bunny.mode==="eating"){drawCampSprite(ammoArt,bunny.x+20,bunny.y-35,32);for(let i=0;i<5;i++){const a=i*1.26+bunny.t*3;ctx.fillStyle="#e6a64a";ctx.beginPath();ctx.arc(bunny.x+Math.cos(a)*35,bunny.y-50+Math.sin(a)*22,3,0,Math.PI*2);ctx.fill();}}
+   if(panel===14&&bunny.mode==="eating"){drawCampSprite(ammoArt,bunny.x+20,bunny.y-35,32);for(let i=0;i<5;i++){const a=i*1.26+bunny.t*3;ctx.fillStyle="#e6a64a";ctx.beginPath();ctx.arc(bunny.x+Math.cos(a)*35,bunny.y-50+Math.sin(a)*22,3,0,Math.PI*2);ctx.fill();}}
  }
  function updateBunny(dt){
    if(panel!==14){if(bunny.mode==="eating")bunny.mode="fed";if(!state.world.bunnyFed){bunny.mode="idle";bunny.x=395;bunny.y=270;bunny.t=0;bunny.dir="down";}return;}
@@ -1128,11 +1127,11 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
 
    const len=Math.hypot(dx,dy);walking=!!len&&overlay.hidden&&!catScreen.isConnected&&!scene;if(walking){facing=Math.abs(dx)>Math.abs(dy)?(dx>0?"right":"left"):(dy>0?"down":"up");walkTime+=dt;}if(catScreen.isConnected||!overlay.hidden){}else if(scene)updateKidnap(dt);else if(climbing)climbStep(dt);else if(len)move(dx/len*hero.speed*dt*.9,dy/len*hero.speed*dt*.9);
    if(!scene&&!climbing&&overlay.hidden&&!catScreen.isConnected){updateIdleCats(dt);updateCandyShot(dt);updateBunny(dt);}
-   if(!climbing)el("t2controls").innerHTML='<span class="t2label">CONTROLS</span>Move: WASD / Arrow Keys'+(canFireCandy()?" · Fire: Mouse / SPACE":"");
+   if(!climbing)el("t2controls").innerHTML='<span class="t2label">CONTROLS</span>Move: WASD / Arrow Keys'+(state.world.launcher?" · Fire: Mouse / SPACE":"");
    draw();requestAnimationFrame(update);
  }
 
- canvas.addEventListener("pointerdown",e=>{if((e.button===0||e.button===2)&&canFireCandy()){e.preventDefault();fireCandy();return;}if(e.button===0&&!climbing&&!scene)select(e);});
+ canvas.addEventListener("pointerdown",e=>{if(e.button===0&&!climbing&&!scene&&select(e))return;if((e.button===0||e.button===2)&&canFireCandy()){e.preventDefault();fireCandy();return;}});
  canvas.addEventListener("contextmenu",e=>{if(canFireCandy())e.preventDefault();});
 
 
