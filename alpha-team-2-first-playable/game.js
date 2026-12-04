@@ -223,7 +223,7 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
  #team2hud{position:absolute;inset:12px 14px auto;display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:start;pointer-events:none;font:800 13px system-ui,sans-serif;color:#28513e}
  .t2panel{background:linear-gradient(145deg,#fffdf5,#f8efd9);border:2px solid #e4d0a0;border-radius:15px;padding:8px 13px;box-shadow:0 4px 0 #28473724,0 8px 18px #1a352d35}
  .t2label{display:block;font-size:10px;letter-spacing:.08em;color:#80652f}
- #t2quest{justify-self:start;max-width:250px}#t2inventory{text-align:center;min-width:120px}
+ #t2quest{justify-self:start;max-width:250px}#t2inventory{text-align:center;min-width:120px;transform:translateX(clamp(45px,12vw,180px))}
  #t2compass{justify-self:end;width:70px;height:70px;border-radius:50%;position:relative;padding:0;font-size:11px}
  #t2compass b{position:absolute}#t2compass .n{top:4px;left:50%;transform:translateX(-50%)}#t2compass .s{bottom:4px;left:50%;transform:translateX(-50%)}#t2compass .e{right:6px;top:50%;transform:translateY(-50%)}#t2compass .w{left:6px;top:50%;transform:translateY(-50%)}
  #t2compass i{position:absolute;left:50%;top:50%;width:19px;height:19px;transform:translate(-50%,-50%) rotate(45deg);background:linear-gradient(135deg,#3d9b68 50%,#d5c28f 50%);border-radius:3px}
