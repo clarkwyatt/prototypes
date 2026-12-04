@@ -581,7 +581,7 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
  function drawChocolateRiver(time){
    if(panel!==21||climbing)return;
    ctx.save();ctx.scale(width/1439,height/846);ctx.lineCap="round";
-   if(panel===14){ctx.restore();return;}
+   if(panel===14||panel===15){ctx.restore();return;}
    const clip=points=>{ctx.beginPath();points.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();ctx.clip();};
    const h=ambientHash;
    // Two independent streams, clipped to their painted silhouettes.
@@ -665,9 +665,9 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
  }
 
  function drawPanel02Effects(time){
-   if((panel!==2&&panel!==14)||climbing)return;
+   if((panel!==2&&panel!==14&&panel!==15)||climbing)return;
    ctx.save();ctx.scale(width/1439,height/845);ctx.lineCap="round";
-   for(const [i,x,y] of (panel===14?[[0,34,225],[1,426,122],[2,573,155]]:[[0,10,174],[1,148,167],[2,221,126],[3,296,130]])){
+   for(const [i,x,y] of (panel===15?[[0,351,82],[1,484,37],[2,483,116],[3,602,101],[4,629,159],[5,733,94],[6,884,87],[7,867,234],[8,1092,270],[9,1217,250],[10,977,350],[11,1172,389],[12,1414,299],[13,1310,137]]:(panel===14?[[0,34,225],[1,426,122],[2,573,155]]:[[0,10,174],[1,148,167],[2,221,126],[3,296,130]]))){
      const pulse=.82+.12*Math.sin(time*2.3+i*1.7)+.06*Math.sin(time*5.7+i);
      const radius=57;
      const glow=ctx.createRadialGradient(x,y,3,x,y,radius);
