@@ -1052,7 +1052,7 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
  function draw(){
    if(panel!==lastDrawnPanel){lastDrawnPanel=panel;hidingCatCallUntil=0;}
    const calloutKey=({2:"vendorCalled",15:"twixDogCalled",16:"hidingCatCalled",19:"warningCatCalled"})[panel];
-   if(calloutKey&&!state.world[calloutKey]&&(panel!==15||dogReady)&&(panel!==2||!state.world.powerPaws)){state.world[calloutKey]=true;hidingCatCallUntil=performance.now()+2800;}
+   if(calloutKey&&!state.world[calloutKey]&&!catScreen.isConnected&&overlay.hidden&&!scene&&(panel!==2||!state.world.powerPaws)){state.world[calloutKey]=true;hidingCatCallUntil=performance.now()+2800;}
    const img=panel===7&&state.world.vinesEaten?unlocked7:backgrounds[panel];
    if(img.complete&&img.naturalWidth)ctx.drawImage(img,0,0,width,height);
    else{
@@ -1078,7 +1078,7 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
    if(img.complete&&img.naturalWidth){const time=performance.now()/1000;drawOutdoorAmbient(time);drawCandyLights(time);drawChocolateWaterfall(time);drawPinkWaterfall(time);drawChocolateRiver(time);drawPanel17Waterfalls(time);drawPanel02Effects(time);}
    drawHidingCat();drawHeightsCat();drawLicoriceCat();drawWarningCat();drawWallCat();drawPawVendor();drawBunny();if(!scene?.carry)drawHero();drawCandyCombat();if(scene)drawKidnap();else if(!climbing)highlights();
    if(panel===2&&performance.now()<hidingCatCallUntil&&!state.world.powerPaws)comicBubble("Psst! Wanna jump higher?",550,160,550,265);
-   if(panel===15&&dogReady&&performance.now()<hidingCatCallUntil)comicBubble("TO ATTENTION, SOLDIER!",1080,230,1080,315);
+   if(panel===15&&performance.now()<hidingCatCallUntil)comicBubble("TO ATTENTION, SOLDIER!",1080,230,1080,315);
    if(panel===19&&performance.now()<hidingCatCallUntil)comicBubble("HEY!",warningCat.x,warningCat.y-125,warningCat.x,warningCat.y-43);
    if(panel===16&&performance.now()<hidingCatCallUntil)comicBubble("Hey! Over Here!",hidingCat.x,hidingCat.y-125,hidingCat.x,hidingCat.y-43);
  }
