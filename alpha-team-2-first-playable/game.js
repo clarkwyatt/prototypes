@@ -468,26 +468,25 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
     const peaceful=true;
     if(climbing||(!village&&!forest))return;
     const seed=panel*1000, h=n=>ambientHash(seed+n);
-    const pixel=Math.max(1,Math.round(Math.min(width/816,height/480)));
+    const pixel=Math.max(1,Math.round(Math.min(width/408,height/240)));
     ctx.save();
     // Sparse drifting pollen throughout outdoor panels, reduced in danger areas.
-    for(let i=0;i<(peaceful?12:5);i++){
+    for(let i=0;i<(peaceful?20:5);i++){
       const phase=(time*(.018+h(i+40)*.012)+h(i+80))%1;
       const x=((h(i+120)+phase*.22)%1)*width;
       const y=(.08+.84*h(i+160)+.018*Math.sin(time*.7+i))*height;
-      ctx.globalAlpha=.30*Math.sin(Math.PI*phase);
-      ctx.fillStyle="#fff3c0";ctx.fillRect(Math.round(x),Math.round(y),pixel,pixel);
+      ctx.globalAlpha=.75*Math.sin(Math.PI*phase);
+      ctx.fillStyle="#fff3c0";ctx.shadowColor="#a36c18";ctx.shadowBlur=3;ctx.beginPath();ctx.arc(x,y,pixel*.7,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;
     }
     if(village||forest){
       // Small warm fireflies, with independent pulses and lazy local flight.
       for(let i=0;i<(village||peaceful?10:6);i++){
         const x=(.10+.80*h(i+200)+.035*Math.sin(time*.48+i))*width;
         const y=(.14+.70*h(i+230)+.025*Math.cos(time*.62+i*2))*height;
-        const pulse=Math.pow(.5+.5*Math.sin(time*(1.1+h(i+260))+i*2.4),2);
-        ctx.globalAlpha=.18*pulse;ctx.fillStyle="#ffe681";
-        ctx.fillRect(Math.round(x)-pixel*2,Math.round(y)-pixel*2,pixel*5,pixel*5);
+        const pulse=Math.pow(.5+.5*Math.sin(time*(1.1+h(i+260))+i*2.4),1.3);
+        ctx.globalAlpha=.8*pulse;const halo=ctx.createRadialGradient(x,y,0,x,y,18);halo.addColorStop(0,"#fff4a0");halo.addColorStop(1,"rgba(255,220,80,0)");ctx.fillStyle=halo;ctx.fillRect(x-18,y-18,36,36);
         ctx.globalAlpha=.85*pulse;ctx.fillStyle="#fff5ae";
-        ctx.fillRect(Math.round(x),Math.round(y),pixel*2,pixel*2);
+        ctx.beginPath();ctx.arc(x,y,3.5,0,Math.PI*2);ctx.fill();
       }
       // Pixel butterflies with alternating wing poses and meandering flight.
       for(let i=0;i<(village||peaceful?4:2);i++){
@@ -496,7 +495,7 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
         const y=(.18+.64*h(i+360)+.035*Math.sin(t*1.7))*height;
         const flap=Math.abs(Math.sin(time*9+i*2)),w=Math.max(1,Math.round(3*flap));
         ctx.save();ctx.translate(Math.round(x),Math.round(y));ctx.scale(pixel,pixel);
-        ctx.globalAlpha=.9;ctx.fillStyle=["#e9a74d","#f3d77a","#b8a0e6","#e9a1ac"][i];
+        ctx.globalAlpha=1;ctx.shadowColor="#4b2638";ctx.shadowBlur=1.2;ctx.fillStyle=["#e9a74d","#f3d77a","#b8a0e6","#e9a1ac"][i];
         for(const side of [-1,1]){
           const left=side<0?-w:1;
           ctx.fillRect(left,-3,w,3);ctx.fillRect(left,-1,w,3);
@@ -513,15 +512,15 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
  function drawCandyLights(time){
    if(panel!==1||climbing)return;
    ctx.save();
-   const x=1110,y=470,pulse=.82+.12*Math.sin(time*2.3)+.06*Math.sin(time*5.7);
-   const glow=ctx.createRadialGradient(x,y,5,x,y,85);
-   glow.addColorStop(0,"rgba(255,244,158,"+(.46*pulse)+")");
-   glow.addColorStop(.32,"rgba(255,198,67,"+(.26*pulse)+")");
+   const x=1110,y=470,pulse=.76+.20*Math.sin(time*2.3)+.04*Math.sin(time*5.7);
+   const glow=ctx.createRadialGradient(x,y,5,x,y,115);
+   glow.addColorStop(0,"rgba(255,244,158,"+(.92*pulse)+")");
+   glow.addColorStop(.32,"rgba(255,198,67,"+(.60*pulse)+")");
    glow.addColorStop(1,"rgba(255,185,45,0)");
-   ctx.fillStyle=glow;ctx.fillRect(x-85,y-85,170,170);
+   ctx.fillStyle=glow;ctx.fillRect(x-115,y-115,230,230);
    for(const [i,c] of [[0,[1395,595]],[1,[1460,563]],[2,[185,792]],[3,[370,65]]]){
      const q=Math.pow(Math.max(0,Math.sin(time*1.1+i*2.1)),14);
-     ctx.globalAlpha=q*.8;ctx.strokeStyle="#fff9e9";ctx.lineWidth=1.5;
+     ctx.globalAlpha=q;ctx.strokeStyle="#ffffff";ctx.shadowColor="#fff6c0";ctx.shadowBlur=10;ctx.lineWidth=3;
      ctx.beginPath();ctx.moveTo(c[0]-6,c[1]);ctx.lineTo(c[0]+6,c[1]);ctx.moveTo(c[0],c[1]-8);ctx.lineTo(c[0],c[1]+8);ctx.stroke();
    }
    ctx.restore();
