@@ -2307,11 +2307,11 @@
     const time=performance.now()/1000;
     if(!insideHome)drawOutdoorAmbient(time);
     if(!insideHome&&panel===11&&!forceFieldRemoved)drawForceFieldAmbient(time);
-    if(!insideHome&&panel===16){
+    if(!insideHome&&(panel===16||panel===21)){
       // Warm, independently flickering light centered on the two gate lanterns.
       ctx.save();
       ctx.globalCompositeOperation="screen";
-      for(const [nx,ny,phase] of [[.837,.241,0],[.964,.288,2.1]]){
+      for(const [nx,ny,phase] of (panel===16?[[.837,.241,0],[.964,.288,2.1]]:[[.731,.432,0],[.843,.447,2.1],[.219,.724,4.2],[.778,.279,1.2],[.676,.416,3.3]])){
         const x=nx*width,y=ny*height,r=Math.min(width,height)*.079;
         const flicker=.82+.11*Math.sin(time*4.2+phase)+.07*Math.sin(time*9.1+phase*2);
         const glow=ctx.createRadialGradient(x,y,0,x,y,r);
