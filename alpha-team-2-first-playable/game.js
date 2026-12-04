@@ -712,6 +712,106 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
    }
    ctx.restore();ctx.restore();
  }
+
+ const monsterFrames={};let monsterReady=false,scene=null;
+ async function loadMonster(){
+    const response = await fetch("assets/monster/team2_monster_sprites_v1.zip");
+    if (!response.ok) throw Error("Sprite archive HTTP "+response.status);
+    const data = new Uint8Array(await response.arrayBuffer());
+    const view = new DataView(data.buffer);
+    const decoder = new TextDecoder();
+    const files = new Map();
+    // Read the ZIP central directory, which supplies the authoritative sizes/offsets.
+    for(let p=0;p+46<=data.length;p++){
+      if(view.getUint32(p,true)!==0x02014b50)continue;
+      const method=view.getUint16(p+10,true), compressed=view.getUint32(p+20,true);
+      const nameLen=view.getUint16(p+28,true),extra=view.getUint16(p+30,true),comment=view.getUint16(p+32,true);
+      const name=decoder.decode(data.subarray(p+46,p+46+nameLen));
+      const local=view.getUint32(p+42,true);
+      if(view.getUint32(local,true)!==0x04034b50)throw Error("Invalid ZIP entry");
+      const start=local+30+view.getUint16(local+26,true)+view.getUint16(local+28,true);
+      files.set(name,{start,compressed,method});
+      p+=45+nameLen+extra+comment;
+    }
+    async function unpack(name){
+      const f=files.get(name);
+      if(!f)throw Error("Missing sprite: "+name);
+      const bytes=data.slice(f.start,f.start+f.compressed);
+      let raw;
+      if(f.method===0)raw=bytes;
+      else if(f.method===8){
+        const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+        raw=new Uint8Array(await new Response(stream).arrayBuffer());
+      } else throw Error("Unsupported ZIP compression");
+      if(raw.length<26||raw[0]!==137||raw[1]!==80||raw[2]!==78||raw[3]!==71)throw Error("Invalid PNG "+name);
+      // PNG color type 6 is RGBA, 4 is grayscale+alpha, 3 can use tRNS.
+      if(![3,4,6].includes(raw[25]))throw Error("Sprite missing transparency: "+name);
+      const url=URL.createObjectURL(new Blob([raw],{type:"image/png"}));
+      const img=new Image();
+      try {img.src=url;await img.decode();return img;}
+      finally {URL.revokeObjectURL(url);}
+    }
+
+   for(const dir of ["up","down","left","right"]){
+     monsterFrames[dir]={};
+     for(const [action,count] of [["walk",4],["attack",4],["hurt",3],["defeat",2]]){
+       monsterFrames[dir][action]=await Promise.all(Array.from({length:count},(_,i)=>{
+         const suffix=dir+"/"+action+"_"+String(i+1).padStart(2,"0")+".png";
+         const name=[...files.keys()].find(n=>n.toLowerCase().endsWith(suffix));
+         return unpack(name||suffix);
+       }));
+     }
+   }monsterReady=true;
+ }
+ loadMonster().catch(e=>console.error("Monster sprites:",e));
+ function beginKidnap(){
+   if(scene||state.encounters.kidnapped)return;
+   keys.clear();closePopup();scene={phase:"shout",t:0,x:810,y:1100,dir:"up",carry:false};
+ }
+ function scenePhase(phase){scene.phase=phase;scene.t=0;}
+ function monsterMove(x,y,dt,speed=330){
+   const dx=x-scene.x,dy=y-scene.y,d=Math.hypot(dx,dy);
+   if(d<=speed*dt){scene.x=x;scene.y=y;return true;}
+   scene.x+=dx/d*speed*dt;scene.y+=dy/d*speed*dt;return false;
+ }
+ function updateKidnap(dt){
+   const m=scene;keys.clear();walking=false;
+   if(!monsterReady)return;
+   m.t+=dt;
+   if(m.phase==="shout"){if(m.t>=1)scenePhase("approach");}
+   else if(m.phase==="approach"){if(monsterMove(hero.x,hero.y+95,dt)){facing="down";scenePhase("grab");}}
+   else if(m.phase==="grab"){if(m.t>=.65){m.dir="down";m.carry=true;scenePhase("leave6");}}
+   else if(m.phase==="leave6"){if(monsterMove(810,1100,dt)){panel=11;m.x=810;m.y=-25;scenePhase("enter11");}}
+   else if(m.phase==="enter11"){if(monsterMove(810,245,dt))scenePhase("bend11");}
+   else if(m.phase==="bend11"){m.dir="left";if(monsterMove(260,445,dt)){m.dir="down";scenePhase("drop");}}
+   else if(m.phase==="drop"){m.carry=false;hero.x=260;hero.y=485;facing="down";scenePhase("promise");}
+   else if(m.phase==="promise"){if(m.t>=2.8)scenePhase("leave11a");}
+   else if(m.phase==="leave11a"){if(monsterMove(290,590,dt)){m.dir="right";scenePhase("leave11b");}}
+   else if(m.phase==="leave11b"){if(monsterMove(800,745,dt)){m.dir="down";scenePhase("leave11c");}}
+   else if(m.phase==="leave11c"){if(monsterMove(820,1120,dt)){state.encounters.kidnapped=true;delete links[11].top;scene=null;keys.clear();}}
+ }
+ function comicBubble(words,x,y,tailX,tailY){
+   ctx.save();ctx.font="bold 32px system-ui";const w=ctx.measureText(words).width+48,h=65;
+   x=Math.max(18,Math.min(width-w-18,x-w/2));y=Math.max(15,Math.min(height-h-25,y));
+   ctx.fillStyle="#fff";ctx.strokeStyle="#292029";ctx.lineWidth=4;
+   ctx.beginPath();ctx.moveTo(x+w*.48,y+h-3);ctx.lineTo(tailX,tailY);ctx.lineTo(x+w*.65,y+h-3);ctx.closePath();ctx.fill();ctx.stroke();
+   ctx.beginPath();ctx.roundRect(x,y,w,h,23);ctx.fill();ctx.stroke();
+   ctx.fillStyle="#292029";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(words,x+w/2,y+h/2);ctx.restore();
+ }
+ function drawKidnap(){
+   const m=scene;if(!m)return;
+   if(m.phase==="shout"){comicBubble("FLUFFY PET!",810,790,810,970);return;}
+   if(!monsterReady)return;
+   const action=m.phase==="grab"?"attack":"walk",frames=monsterFrames[m.dir][action];
+   const moving=!["grab","promise","drop"].includes(m.phase);
+   const img=frames[action==="attack"?Math.min(3,Math.floor(m.t*6)):moving?Math.floor(m.t*7)%4:0];
+   const scale=1.05;ctx.save();ctx.imageSmoothingEnabled=true;
+   ctx.drawImage(img,m.x-96*scale,m.y-208*scale,192*scale,224*scale);
+   if(m.carry){ctx.save();ctx.translate(m.x+57,m.y-112+Math.sin(m.t*14)*3);ctx.scale(.78,.78);drawPixelCat();ctx.restore();}
+   ctx.restore();
+   if(m.phase==="promise")comicBubble("I come back for you, keep you forever!",m.x+230,m.y-300,m.x+30,m.y-195);
+ }
+
  function draw(){
    const img=panel===7&&state.world.vinesEaten?unlocked7:backgrounds[panel];
    if(img.complete&&img.naturalWidth)ctx.drawImage(img,0,0,width,height);
@@ -736,7 +836,7 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
      }
    }
    if(img.complete&&img.naturalWidth){const time=performance.now()/1000;drawOutdoorAmbient(time);drawCandyLights(time);drawChocolateWaterfall(time);drawPinkWaterfall(time);drawChocolateRiver(time);drawPanel17Waterfalls(time);drawPanel02Effects(time);}
-   drawHero();if(!climbing)highlights();
+   if(!scene?.carry)drawHero();if(scene)drawKidnap();else if(!climbing)highlights();
  }
  function move(dx,dy){
    let x=hero.x+dx,y=hero.y+dy;
@@ -767,7 +867,7 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
        if(panel===17)hero.x=Math.max(dir==="top"?520:800,Math.min(dir==="top"?950:970,hero.x));
        if(panel===12)hero.x=Math.max(dir==="top"?650:800,Math.min(dir==="top"?1030:980,hero.x));
        if(panel===7)hero.x=Math.max(dir==="top"?510:710,Math.min(dir==="top"?840:980,hero.x));
-       // Kidnapping will be triggered by the actual encounter, not by entering panel 06.
+       if(panel===6&&dir==='bottom')beginKidnap();
        return;
      }
    }
@@ -780,19 +880,19 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
    let dx=Number(keys.has("ArrowRight")||keys.has("d"))-Number(keys.has("ArrowLeft")||keys.has("a"));
    let dy=Number(keys.has("ArrowDown")||keys.has("s"))-Number(keys.has("ArrowUp")||keys.has("w"));
 
-   const len=Math.hypot(dx,dy);walking=!!len&&overlay.hidden&&!catScreen.isConnected&&!kidnapAt;if(walking){facing=Math.abs(dx)>Math.abs(dy)?(dx>0?"right":"left"):(dy>0?"down":"up");walkTime+=dt;}if(catScreen.isConnected||!overlay.hidden){}else if(kidnapAt){if(now>=kidnapAt){panel=11;hero.x=816;hero.y=480;kidnapAt=0;}}else if(climbing)climbStep(dt);else if(len)move(dx/len*hero.speed*dt,dy/len*hero.speed*dt);
+   const len=Math.hypot(dx,dy);walking=!!len&&overlay.hidden&&!catScreen.isConnected&&!scene;if(walking){facing=Math.abs(dx)>Math.abs(dy)?(dx>0?"right":"left"):(dy>0?"down":"up");walkTime+=dt;}if(catScreen.isConnected||!overlay.hidden){}else if(scene)updateKidnap(dt);else if(climbing)climbStep(dt);else if(len)move(dx/len*hero.speed*dt,dy/len*hero.speed*dt);
    draw();requestAnimationFrame(update);
  }
 
- canvas.addEventListener("pointerdown",e=>{if(e.button===0&&!climbing)select(e);});
+ canvas.addEventListener("pointerdown",e=>{if(e.button===0&&!climbing&&!scene)select(e);});
 
 
  window.addEventListener("resize",resize);
- window.addEventListener("keydown",e=>{if(catScreen.isConnected)return;if(!overlay.hidden){if(e.key==="Escape")closePopup();return;}keys.add(e.key.length===1?e.key.toLowerCase():e.key);if(e.key.startsWith("Arrow")||e.key===" ")e.preventDefault();});
+ window.addEventListener("keydown",e=>{if(catScreen.isConnected||scene)return;if(!overlay.hidden){if(e.key==="Escape")closePopup();return;}keys.add(e.key.length===1?e.key.toLowerCase():e.key);if(e.key.startsWith("Arrow")||e.key===" ")e.preventDefault();});
  window.addEventListener("keyup",e=>keys.delete(e.key.length===1?e.key.toLowerCase():e.key));
  window.addEventListener("blur",()=>{keys.clear();});
  // Development-only console navigation, including the kidnapping panel.
- window.team2Debug={go(p){if(!links[p])return false;closePopup();kidnapAt=0;if(climbSurfaces[p]){startClimb(p);draw();return true;}stopClimb();panel=p;hero.x=p===7?600:816;hero.y=480;draw();return true;},kidnap(){if(panel!==6)return false;kidnapAt=performance.now()+900;return true;},get panel(){return panel;},links,state,objects,refreshUI};
+ window.team2Debug={go(p){if(!links[p])return false;closePopup();scene=null;kidnapAt=0;if(climbSurfaces[p]){startClimb(p);draw();return true;}stopClimb();panel=p;hero.x=p===7?600:816;hero.y=480;draw();return true;},kidnap(){if(panel!==6)return false;state.encounters.kidnapped=false;links[11].top=6;beginKidnap();return true;},get panel(){return panel;},links,state,objects,refreshUI};
 
  const debug=document.createElement("div");
  debug.id="debug-nav";debug.style.cssText="position:absolute;right:12px;bottom:12px;z-index:12;font:700 12px system-ui,sans-serif;color:#385342";
