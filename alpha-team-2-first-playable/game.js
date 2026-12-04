@@ -833,7 +833,7 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
    const img=frames[action==="attack"?Math.min(3,Math.floor(m.t*6)):moving?Math.floor(m.t*7)%4:0];
    const scale=1.05;ctx.save();ctx.imageSmoothingEnabled=true;
    ctx.drawImage(img,m.x-96*scale,m.y-208*scale,192*scale,224*scale);
-   if(m.carry){ctx.save();ctx.translate(m.x+57,m.y-112+Math.sin(m.t*14)*3);ctx.scale(.78,.78);drawPixelCat();ctx.restore();}
+   if(m.carry){ctx.save();ctx.translate(m.x+(m.dir==="left"?-43:43),m.y-51+Math.sin(m.t*14)*2);ctx.scale(.78,.78);drawPixelCat();ctx.restore();}
    ctx.restore();
    if(m.phase==="promise")comicBubble("I come back for you, keep you forever!",m.x+230,m.y-300,m.x+30,m.y-195);
  }
