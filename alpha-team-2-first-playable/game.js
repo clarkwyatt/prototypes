@@ -848,7 +848,7 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
  const idleCats=[];
  function registerIdleCat(o,kind,dir){
    o.homeX=o.x;o.homeY=o.y;o.kind=kind;o.dir=dir;o.pause=1.5;o.step=0;o.moving=false;o.anim=0;
-   o.shape=()=>oval(o.x,o.y,24,34);o.foot=oval(o.x,o.y+20,20,12);footprints[o.panel].push(o.foot);idleCats.push(o);
+   o.shape=()=>oval(o.x,o.y,24,34);o.foot=oval(o.x,o.y+20,20,12);(footprints[o.panel]||(footprints[o.panel]=[])).push(o.foot);idleCats.push(o);
  }
  function updateIdleCats(dt){
    for(const o of idleCats){if(o.panel!==panel)continue;o.moving=false;if(!overlay.hidden||Math.hypot(hero.x-o.x,hero.y-o.y)<85)continue;
