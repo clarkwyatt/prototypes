@@ -853,6 +853,13 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
    const previous=[selectedCat,facing,walking];
    ctx.save();ctx.translate(heightsCat.x,heightsCat.y);selectedCat="gray_tabby";facing="right";walking=false;drawPixelCat();[selectedCat,facing,walking]=previous;ctx.restore();
  }
+ const licoriceCat={panel:7,name:"Picky Cat",x:460,y:405,range:155,shape:oval(460,405,24,34),description:"A frustrated cat eyes the giant licorice vines.",dialogue:s=>s.world.vinesEaten?["You actually ate those things? Yuck! Well, thanks!"]:["I was supposed to meet my buddy at the foot of the Rock Candy Wall.","But these giant licorice vines sprouted up right after the Candy Monster came by!","I'd chew through them myself, but I HATE licorice! Almost as much as I hate taking a bath!"]};
+ objects.push(licoriceCat);footprints[7].push(oval(460,425,20,12));
+ function drawLicoriceCat(){
+   if(panel!==7||!catAssetsReady)return;
+   const previous=[selectedCat,facing,walking];
+   ctx.save();ctx.translate(licoriceCat.x,licoriceCat.y);selectedCat="tuxedo";facing="right";walking=false;drawPixelCat();[selectedCat,facing,walking]=previous;ctx.restore();
+ }
  let lastDrawnPanel=0,hidingCatCallUntil=0;
  function draw(){
    if(panel!==lastDrawnPanel){lastDrawnPanel=panel;hidingCatCallUntil=(panel===16||panel===21||panel===2)?performance.now()+2800:0;}
@@ -879,7 +886,7 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
      }
    }
    if(img.complete&&img.naturalWidth){const time=performance.now()/1000;drawOutdoorAmbient(time);drawCandyLights(time);drawChocolateWaterfall(time);drawPinkWaterfall(time);drawChocolateRiver(time);drawPanel17Waterfalls(time);drawPanel02Effects(time);}
-   drawHidingCat();drawHeightsCat();drawPawVendor();if(!scene?.carry)drawHero();if(scene)drawKidnap();else if(!climbing)highlights();
+   drawHidingCat();drawHeightsCat();drawLicoriceCat();drawPawVendor();if(!scene?.carry)drawHero();if(scene)drawKidnap();else if(!climbing)highlights();
    if(panel===2&&performance.now()<hidingCatCallUntil&&!state.world.powerPaws)comicBubble("Psst! Wanna jump higher?",735,100,735,135);
    if(panel===16&&performance.now()<hidingCatCallUntil)comicBubble("Hey! Over Here!",hidingCat.x,hidingCat.y-125,hidingCat.x,hidingCat.y-43);
  }
