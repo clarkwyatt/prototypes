@@ -882,7 +882,6 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
    drawHidingCat();drawHeightsCat();drawPawVendor();if(!scene?.carry)drawHero();if(scene)drawKidnap();else if(!climbing)highlights();
    if(panel===2&&performance.now()<hidingCatCallUntil&&!state.world.powerPaws)comicBubble("Psst! Wanna jump higher?",735,100,735,135);
    if(panel===16&&performance.now()<hidingCatCallUntil)comicBubble("Hey! Over Here!",hidingCat.x,hidingCat.y-125,hidingCat.x,hidingCat.y-43);
-   if(panel===21&&performance.now()<hidingCatCallUntil)comicBubble("Hey! Over Here!",heightsCat.x,heightsCat.y-125,heightsCat.x,heightsCat.y-43);
  }
  function move(dx,dy){
    let x=hero.x+dx,y=hero.y+dy;
