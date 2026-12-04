@@ -203,16 +203,16 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
  for(const [key,file] of Object.entries({vendor:"team2_raccoon_vendor.png",display:"team2_power_paws_display.png",item:"team2_power_paws.png"})){const im=new Image();im.src="assets/items/"+file;pawArt[key]=im;}
  const coinCount=()=>Object.keys(state.world.pawCoins||{}).length;
  function pawQuest(){if(state.world.powerPaws)return;state.world.pawQuest=true;state.quest=coinCount()===5?"Buy Power Paws":"Find Chocolate Coins ("+coinCount()+"/5)";}
- const vendor={panel:2,name:"Shady Raccoon",x:735,y:250,range:170,shape:oval(735,206,46,65),description:"A shady raccoon with a suspiciously enthusiastic sales pitch.",dialogue:s=>{if(s.world.powerPaws)return "Thanks for backing my PawStarter! Happy jumping!";pawQuest();return ["Hey, kid! Planning on climbing that ridiculously tall wall? Have I got something for you!","Introducing POWER PAWS! My latest invention. I'm trying to get them funded through PawStarter!","These beauties give your jumps an extra boost! Probably. I haven't exactly finished testing them.","Bring me 5 Chocolate Coins and they're yours! You've got to spend chocolate to make chocolate!"];},actions:[{label:"BUY POWER PAWS",primary:true,when:s=>s.world.pawQuest&&!s.world.powerPaws&&coinCount()===5,run:s=>{s.world.powerPaws=true;s.inventory=s.inventory.filter(i=>!i.startsWith("Chocolate Coin"));s.inventory.push("Power Paws");s.quest="";return "YOU GOT\\nPOWER PAWS!";}}]};
- objects.push(vendor,{panel:2,name:"Power Paws Prototype",x:850,y:250,range:150,shape:oval(850,220,44,44),description:"Experimental jumping gear. Gives your jumps an extra boost.",visible:s=>!s.world.powerPaws});
- footprints[2].push(oval(735,250,35,16),oval(850,250,35,16));
+ const vendor={panel:2,name:"Shady Raccoon",x:550,y:345,range:170,shape:oval(550,310,27,39),description:"A shady raccoon with a suspiciously enthusiastic sales pitch.",dialogue:s=>{if(s.world.powerPaws)return "Thanks for backing my PawStarter! Happy jumping!";pawQuest();return ["Hey, kid! Planning on climbing that ridiculously tall wall? Have I got something for you!","Introducing POWER PAWS! My latest invention. I'm trying to get them funded through PawStarter!","These beauties give your jumps an extra boost! Probably. I haven't exactly finished testing them.","Bring me 5 Chocolate Coins and they're yours! You've got to spend chocolate to make chocolate!"];},actions:[{label:"BUY POWER PAWS",primary:true,when:s=>s.world.pawQuest&&!s.world.powerPaws&&coinCount()===5,run:s=>{s.world.powerPaws=true;s.inventory=s.inventory.filter(i=>!i.startsWith("Chocolate Coin"));s.inventory.push("Power Paws");s.quest="";return "YOU GOT\\nPOWER PAWS!";}}]};
+ objects.push(vendor,{panel:2,name:"Power Paws Prototype",x:625,y:345,range:150,shape:oval(625,320,27,28),description:"Experimental jumping gear. Gives your jumps an extra boost.",visible:s=>!s.world.powerPaws});
+ footprints[2].push(oval(550,345,22,12),oval(625,345,22,12));
  objects.push({panel:22,name:"Chocolate Truffle",x:365,y:805,range:170,shape:oval(365,785,95,90),description:"A giant chocolate truffle drizzled with icing."});
  for(const [p,n] of [[7,"Chocolate Squares"],[12,"Chocolate Stump"],[17,"Chocolate Heart"],[22,"Chocolate Truffle"],[21,"Chocolate Roll"]]){
  const o=objects.find(o=>o.panel===p&&o.name===n);if(!o)throw Error("Missing coin object "+p);
  (o.actions||(o.actions=[])).push({label:"SEARCH",primary:true,when:s=>s.world.pawQuest&&!s.world.powerPaws&&!s.world.pawCoins?.[p],run:s=>{(s.world.pawCoins||(s.world.pawCoins={}))[p]=true;s.inventory=s.inventory.filter(i=>!i.startsWith("Chocolate Coin"));s.inventory.push("Chocolate Coins ("+coinCount()+"/5)");pawQuest();return "YOU GOT\\nA CHOCOLATE COIN!";}});
  }
  function drawPawArt(key,x,y,size){const im=pawArt[key];if(!im.complete||!im.naturalWidth)return;const scale=size/Math.max(im.naturalWidth,im.naturalHeight),w=im.naturalWidth*scale,h=im.naturalHeight*scale;ctx.drawImage(im,x-w/2,y-h,w,h);}
- function drawPawVendor(){if(panel!==2)return;drawPawArt("vendor",735,250,125);if(!state.world.powerPaws)drawPawArt("display",850,250,90);}
+ function drawPawVendor(){if(panel!==2)return;drawPawArt("vendor",550,345,76);if(!state.world.powerPaws)drawPawArt("display",625,345,55);}
  function blocked(x,y){const shapes=[...(footprints[panel]||[]),...(panel===7&&!state.world.vinesEaten?[vines]:[])];return shapes.some(p=>ctx.isPointInPath(p,x,y)||ctx.isPointInPath(p,x-17,y)||ctx.isPointInPath(p,x+17,y)||ctx.isPointInPath(p,x,y+15)||ctx.isPointInPath(p,x,y-15));}
 
  const stage=document.createElement("main");
@@ -887,7 +887,7 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
    }
    if(img.complete&&img.naturalWidth){const time=performance.now()/1000;drawOutdoorAmbient(time);drawCandyLights(time);drawChocolateWaterfall(time);drawPinkWaterfall(time);drawChocolateRiver(time);drawPanel17Waterfalls(time);drawPanel02Effects(time);}
    drawHidingCat();drawHeightsCat();drawLicoriceCat();drawPawVendor();if(!scene?.carry)drawHero();if(scene)drawKidnap();else if(!climbing)highlights();
-   if(panel===2&&performance.now()<hidingCatCallUntil&&!state.world.powerPaws)comicBubble("Psst! Wanna jump higher?",735,100,735,135);
+   if(panel===2&&performance.now()<hidingCatCallUntil&&!state.world.powerPaws)comicBubble("Psst! Wanna jump higher?",550,160,550,265);
    if(panel===16&&performance.now()<hidingCatCallUntil)comicBubble("Hey! Over Here!",hidingCat.x,hidingCat.y-125,hidingCat.x,hidingCat.y-43);
  }
  function move(dx,dy){
