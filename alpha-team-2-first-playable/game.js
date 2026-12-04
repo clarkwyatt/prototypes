@@ -793,7 +793,7 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
    const m=scene;keys.clear();walking=false;
    if(!monsterReady)return;
    m.t+=dt;
-   if(m.phase==="shout"){if(m.t>=1)scenePhase("approach");}
+   if(m.phase==="shout"){if(m.t>=2.8)scenePhase("approach");}
    else if(m.phase==="approach"){if(monsterMove(hero.x,hero.y+95,dt)){facing="down";scenePhase("grab");}}
    else if(m.phase==="grab"){if(m.t>=.65){m.dir="down";m.carry=true;scenePhase("leave6");}}
    else if(m.phase==="leave6"){if(monsterMove(810,1100,dt)){panel=11;m.x=810;m.y=-25;scenePhase("enter11");}}
