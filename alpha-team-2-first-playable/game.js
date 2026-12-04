@@ -552,6 +552,31 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
    }
    ctx.restore();ctx.restore();
  }
+
+ function drawPinkWaterfall(time){
+   if(panel!==16||climbing)return;
+   ctx.save();ctx.scale(width/1439,height/845);
+   ctx.save();ctx.beginPath();
+   [[1327,248],[1285,249],[1245,260],[1211,278],[1191,303],[1178,342],[1159,397],[1168,414],[1249,419],[1258,376],[1271,333],[1291,294],[1322,266]].forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));
+   ctx.closePath();ctx.clip();ctx.lineCap="round";
+   for(let i=0;i<19;i++){
+     const q=(time*(.65+ambientHash(i+41)*.4)+ambientHash(i+81))%1;
+     const y=255+q*165,x=1235+ambientHash(i+21)*83-62*Math.sin(q*Math.PI/2);
+     ctx.strokeStyle="rgba(255,220,244,"+(.13+.25*Math.sin(q*Math.PI))+")";
+     ctx.lineWidth=1.3+ambientHash(i+61)*2;
+     ctx.beginPath();ctx.moveTo(x,y);ctx.quadraticCurveTo(x-4,y+10,x-7,y+22);ctx.stroke();
+   }
+   ctx.restore();
+   ctx.save();ctx.beginPath();
+   [[1100,410],[1140,396],[1160,425],[1255,432],[1308,422],[1321,443],[1292,476],[1250,487],[1191,493],[1148,475],[1130,458],[1090,447]].forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));
+   ctx.closePath();ctx.clip();
+   for(let i=0;i<4;i++){
+     const q=(time*.72+i/4)%1;
+     ctx.strokeStyle="rgba(255,222,246,"+(.48*(1-q))+")";ctx.lineWidth=1.5;
+     ctx.beginPath();ctx.ellipse(1201,435,12+q*98,3+q*29,0,0,Math.PI*2);ctx.stroke();
+   }
+   ctx.restore();ctx.restore();
+ }
  function draw(){
    const img=panel===7&&state.world.vinesEaten?unlocked7:backgrounds[panel];
    if(img.complete&&img.naturalWidth)ctx.drawImage(img,0,0,width,height);
@@ -575,7 +600,7 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
        }
      }
    }
-   if(img.complete&&img.naturalWidth){const time=performance.now()/1000;drawOutdoorAmbient(time);drawCandyLights(time);drawChocolateWaterfall(time);}
+   if(img.complete&&img.naturalWidth){const time=performance.now()/1000;drawOutdoorAmbient(time);drawCandyLights(time);drawChocolateWaterfall(time);drawPinkWaterfall(time);}
    drawHero();if(!climbing)highlights();
  }
  function move(dx,dy){
