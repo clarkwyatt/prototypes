@@ -577,6 +577,57 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
    }
    ctx.restore();ctx.restore();
  }
+
+ function drawChocolateRiver(time){
+   if(panel!==21||climbing)return;
+   ctx.save();ctx.scale(width/1439,height/846);ctx.lineCap="round";
+   const clip=points=>{ctx.beginPath();points.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();ctx.clip();};
+   const h=ambientHash;
+   // Two independent streams, clipped to their painted silhouettes.
+   for(const [points,x,y,w,drop,lean] of [
+     [[[111,439],[153,438],[181,445],[192,473],[202,543],[148,550],[138,497],[126,459]],122,439,62,111,17],
+     [[[153,632],[204,625],[249,635],[266,653],[286,721],[210,738],[191,690],[175,649]],165,632,86,105,28]
+   ]){
+     ctx.save();clip(points);
+     for(let i=0;i<18;i++){
+       const q=(time*(.7+h(i+41)*.5)+h(i+81))%1;
+       const px=x+h(i+21)*w+q*lean,py=y+q*drop;
+       ctx.strokeStyle="rgba(255,210,151,"+(.15+.28*Math.sin(q*Math.PI))+")";
+       ctx.lineWidth=1.2+h(i+61)*2;
+       ctx.beginPath();ctx.moveTo(px,py);ctx.quadraticCurveTo(px+2,py+9,px+4,py+20);ctx.stroke();
+     }
+     ctx.restore();
+   }
+   // Surface currents: keep the animated strokes off the banks and foreground candy.
+   ctx.save();clip([[26,565],[95,560],[143,574],[210,568],[253,558],[309,572],[352,595],[375,616],[371,639],[400,657],[453,671],[491,682],[539,696],[592,707],[648,725],[700,723],[759,741],[813,754],[865,768],[922,757],[976,761],[1034,769],[1085,789],[1134,807],[1190,819],[1260,834],[1288,846],[748,846],[706,822],[672,804],[637,793],[605,780],[573,779],[542,759],[513,745],[475,736],[438,738],[408,749],[385,773],[362,806],[336,801],[321,776],[295,763],[263,763],[234,751],[206,761],[183,750],[164,732],[142,692],[118,656],[98,631],[67,616],[43,592]]);
+   for(let i=0;i<42;i++){
+     const q=(time*(.045+h(i+400)*.045)+h(i+100))%1;
+     const x=30+q*1270,y=578+x*.205+(h(i+200)-.5)*145;
+     const a=Math.sin(q*Math.PI)*(.12+h(i+300)*.23),len=14+h(i+500)*55;
+     ctx.strokeStyle="rgba(255,193,122,"+a+")";ctx.lineWidth=1+h(i+600)*2;
+     ctx.beginPath();ctx.moveTo(x,y);ctx.bezierCurveTo(x+len*.3,y-4,x+len*.7,y+7,x+len,y+len*.19);ctx.stroke();
+   }
+   ctx.restore();
+   // Ripples and tiny foam glints at each waterfall landing.
+   for(const [cx,cy,rx,ry,points] of [
+     [174,558,83,22,[[88,548],[143,542],[221,545],[254,562],[240,581],[185,591],[114,582]]],
+     [252,741,94,24,[[170,726],[218,722],[300,716],[344,735],[360,756],[317,771],[243,766],[190,753]]]
+   ]){
+     ctx.save();clip(points);
+     for(let i=0;i<4;i++){
+       const q=(time*.72+i/4)%1;
+       ctx.strokeStyle="rgba(255,218,170,"+(.5*(1-q))+")";ctx.lineWidth=1.5;
+       ctx.beginPath();ctx.ellipse(cx,cy,10+q*rx,3+q*ry,0,0,Math.PI*2);ctx.stroke();
+     }
+     for(let i=0;i<9;i++){
+       const q=(time*1.2+h(i+700))%1;
+       ctx.fillStyle="rgba(255,235,201,"+(.42*(1-q))+")";
+       ctx.beginPath();ctx.arc(cx+(h(i+800)-.5)*72*(.5+q),cy-5-Math.sin(q*Math.PI)*13,1+h(i+900)*1.8,0,Math.PI*2);ctx.fill();
+     }
+     ctx.restore();
+   }
+   ctx.restore();
+ }
  function draw(){
    const img=panel===7&&state.world.vinesEaten?unlocked7:backgrounds[panel];
    if(img.complete&&img.naturalWidth)ctx.drawImage(img,0,0,width,height);
@@ -600,7 +651,7 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
        }
      }
    }
-   if(img.complete&&img.naturalWidth){const time=performance.now()/1000;drawOutdoorAmbient(time);drawCandyLights(time);drawChocolateWaterfall(time);drawPinkWaterfall(time);}
+   if(img.complete&&img.naturalWidth){const time=performance.now()/1000;drawOutdoorAmbient(time);drawCandyLights(time);drawChocolateWaterfall(time);drawPinkWaterfall(time);drawChocolateRiver(time);}
    drawHero();if(!climbing)highlights();
  }
  function move(dx,dy){
