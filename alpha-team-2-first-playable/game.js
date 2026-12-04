@@ -332,11 +332,9 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
       const local=view.getUint32(p+42,true);
       if(view.getUint32(local,true)!==0x04034b50)throw Error("Invalid ZIP entry");
       const start=local+30+view.getUint16(local+26,true)+view.getUint16(local+28,true);
-      files.set(name.split("/").pop(),{start,compressed,method});
+      files.set(name,{start,compressed,method});
       p+=45+nameLen+extra+comment;
     }
-    const expected=catKinds.length*4*4;
-    if([...files.keys()].filter(n=>/_(up|down|left|right)_[0-3]\.png$/.test(n)).length!==expected)throw Error("Expected 64 directional cat frames");
     async function unpack(name){
       const f=files.get(name);
       if(!f)throw Error("Missing sprite: "+name);
@@ -358,7 +356,15 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
     for(const [id] of catKinds){
       catFrames[id]={};
       for(const direction of ["up","down","left","right"]){
-        catFrames[id][direction]=await Promise.all([0,1,2,3].map(i=>unpack(id+"_"+direction+"_"+i+".png")));
+        const aliases=id==="gray_tabby"?["gray_tabby","grey_tabby","gray","grey","tabby"]:id==="black"?["black","black_cat"]: [id];
+        const dirs={up:["up","back","north"],down:["down","front","forward","south"],left:["left","west"],right:["right","east"]}[direction];
+        const normalize=n=>n.toLowerCase().replace(/[^a-z0-9]/g,"");
+        const matches=[...files.keys()].filter(n=>{
+          const key=normalize(n);
+          return /\.png$/i.test(n)&&aliases.some(a=>key.includes(normalize(a)))&&dirs.some(d=>key.includes(d))&&!/sheet|portrait|preview|icon/i.test(n);
+        }).sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));
+        if(!matches.length)throw Error("Missing "+id+" "+direction+"; archive entries: "+[...files.keys()].join(", "));
+        catFrames[id][direction]=await Promise.all(matches.map(unpack));
       }
       // Find one consistent visible bounding box for every frame of this cat.
       // Cropping transparent padding prevents the cat from hovering above its shadow.
@@ -380,7 +386,9 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
       }
       catBounds[id]=Number.isFinite(minX)?{x:minX,y:minY,w:maxX-minX,h:maxY-minY}:null;
       const portrait=catCards.get(id).querySelector("img");
-      const img=await unpack(id+"_portrait.png");
+      const aliases=id==="gray_tabby"?["graytabby","greytabby","tabby","gray","grey"]:[id];
+      const portraitName=[...files.keys()].find(n=>/\.png$/i.test(n)&&/portrait|icon/i.test(n)&&aliases.some(a=>n.toLowerCase().replace(/[^a-z0-9]/g,"").includes(a)));
+      const img=portraitName?await unpack(portraitName):catFrames[id].down[0];
       const portraitCanvas=document.createElement("canvas");
       portraitCanvas.width=img.naturalWidth;portraitCanvas.height=img.naturalHeight;
       portraitCanvas.getContext("2d").drawImage(img,0,0);
@@ -407,8 +415,8 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
     // Reuse the approved frames without disturbing the grounded feet.
     const idleSeconds=performance.now()/1000;
     const idleCycle=idleSeconds%5.5;
-    const frame=walking ? Math.floor(walkTime*9)%4
-      : (idleCycle>4.75&&idleCycle<5.05 ? 1 : 0);
+    const frame=walking ? Math.floor(walkTime*9)%frames.length
+      : (idleCycle>4.75&&idleCycle<5.05 ? Math.min(1,frames.length-1) : 0);
     const img=frames[frame];
     const bounds=catBounds[selectedCat];
     const h=64;
