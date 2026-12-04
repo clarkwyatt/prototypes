@@ -198,6 +198,21 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
  candy(25,"Candy Crystals","The rock candy glows with an eerie pink light.",[[45,400],[65,330],[95,300],[125,245],[155,285],[170,335],[200,300],[215,345],[245,355],[220,385],[160,410],[90,430],[45,440]],polygon([[45,400],[65,330],[125,245],[155,285],[170,335],[200,300],[215,345],[245,355],[220,385],[160,410],[90,430],[45,440]]),240,405);
  candy(25,"Corrupted Chocolate Rock","The chocolate is cracked and oozing glowing syrup.",[[350,255],[375,195],[405,170],[465,160],[510,185],[535,235],[520,265],[460,280],[390,280]],polygon([[350,255],[375,195],[405,170],[465,160],[510,185],[535,235],[520,265],[460,280],[390,280]]),460,285);
  footprints[25].push(polygon([[0,0],[690,0],[715,55],[700,115],[650,175],[610,245],[540,265],[320,300],[245,345],[0,345]]),polygon([[940,0],[1632,0],[1632,350],[1400,340],[1300,305],[1150,285],[1020,260],[990,210],[945,150],[920,95],[920,45]]),polygon([[0,450],[65,470],[95,520],[170,540],[210,590],[190,630],[100,650],[70,720],[145,750],[160,850],[0,960]]),polygon([[1632,440],[1560,470],[1530,520],[1460,550],[1440,610],[1480,640],[1430,700],[1390,760],[1430,850],[1632,960]]),polygon([[1150,835],[1190,770],[1230,730],[1320,710],[1400,735],[1430,810],[1390,875],[1280,890],[1180,870]]),polygon([[0,850],[170,850],[270,900],[450,870],[550,850],[650,885],[850,900],[1030,865],[1150,850],[1300,890],[1632,850],[1632,960],[0,960]]),polygon([[0,0],[35,0],[35,960],[0,960]]),polygon([[1597,0],[1632,0],[1632,960],[1597,960]]));
+
+ const pawArt={};
+ for(const [key,file] of Object.entries({vendor:"team2_raccoon_vendor.png",display:"team2_power_paws_display.png",item:"team2_power_paws.png"})){const im=new Image();im.src="assets/items/"+file;pawArt[key]=im;}
+ const coinCount=()=>Object.keys(state.world.pawCoins||{}).length;
+ function pawQuest(){if(state.world.powerPaws)return;state.world.pawQuest=true;state.quest=coinCount()===5?"Buy Power Paws":"Find Chocolate Coins ("+coinCount()+"/5)";}
+ const vendor={panel:2,name:"Shady Raccoon",x:735,y:250,range:170,shape:oval(735,206,46,65),description:"A shady raccoon with a suspiciously enthusiastic sales pitch.",dialogue:s=>{if(s.world.powerPaws)return "Thanks for backing my PawStarter! Happy jumping!";pawQuest();return ["Hey, kid! Planning on climbing that ridiculously tall wall? Have I got something for you!","Introducing POWER PAWS! My latest invention. I'm trying to get them funded through PawStarter!","These beauties give your jumps an extra boost! Probably. I haven't exactly finished testing them.","Bring me 5 Chocolate Coins and they're yours! You've got to spend chocolate to make chocolate!"];},actions:[{label:"BUY POWER PAWS",primary:true,when:s=>s.world.pawQuest&&!s.world.powerPaws&&coinCount()===5,run:s=>{s.world.powerPaws=true;s.inventory=s.inventory.filter(i=>!i.startsWith("Chocolate Coin"));s.inventory.push("Power Paws");s.quest="";return "YOU GOT\\nPOWER PAWS!";}}]};
+ objects.push(vendor,{panel:2,name:"Power Paws Prototype",x:850,y:250,range:150,shape:oval(850,220,44,44),description:"Experimental jumping gear. Gives your jumps an extra boost.",visible:s=>!s.world.powerPaws});
+ footprints[2].push(oval(735,250,35,16),oval(850,250,35,16));
+ objects.push({panel:22,name:"Chocolate Truffle",x:365,y:805,range:170,shape:oval(365,785,95,90),description:"A giant chocolate truffle drizzled with icing."});
+ for(const [p,n] of [[7,"Chocolate Squares"],[12,"Chocolate Stump"],[17,"Chocolate Heart"],[22,"Chocolate Truffle"],[21,"Chocolate Roll"]]){
+ const o=objects.find(o=>o.panel===p&&o.name===n);if(!o)throw Error("Missing coin object "+p);
+ (o.actions||(o.actions=[])).push({label:"SEARCH",primary:true,when:s=>s.world.pawQuest&&!s.world.powerPaws&&!s.world.pawCoins?.[p],run:s=>{(s.world.pawCoins||(s.world.pawCoins={}))[p]=true;s.inventory=s.inventory.filter(i=>!i.startsWith("Chocolate Coin"));s.inventory.push("Chocolate Coins ("+coinCount()+"/5)");pawQuest();return "YOU GOT\\nA CHOCOLATE COIN!";}});
+ }
+ function drawPawArt(key,x,y,size){const im=pawArt[key];if(!im.complete||!im.naturalWidth)return;const scale=size/Math.max(im.naturalWidth,im.naturalHeight),w=im.naturalWidth*scale,h=im.naturalHeight*scale;ctx.drawImage(im,x-w/2,y-h,w,h);}
+ function drawPawVendor(){if(panel!==2)return;drawPawArt("vendor",735,250,125);if(!state.world.powerPaws)drawPawArt("display",850,250,90);}
  function blocked(x,y){const shapes=[...(footprints[panel]||[]),...(panel===7&&!state.world.vinesEaten?[vines]:[])];return shapes.some(p=>ctx.isPointInPath(p,x,y)||ctx.isPointInPath(p,x-17,y)||ctx.isPointInPath(p,x+17,y)||ctx.isPointInPath(p,x,y+15)||ctx.isPointInPath(p,x,y-15));}
 
  const stage=document.createElement("main");
@@ -236,7 +251,7 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
    if(o.description)available.push({label:"EXAMINE",run:()=>typeof o.description==="function"?o.description(state):o.description});
    if(o.dialogue)available.push({label:"TALK",run:()=>typeof o.dialogue==="function"?o.dialogue(state):o.dialogue});
    available.push(...(o.actions||[]).filter(a=>!a.when||a.when(state)));
-   for(const a of available){const b=document.createElement("button");b.textContent=a.label;if(a.primary)b.className="primary";b.onclick=()=>{const result=a.run(state);refreshUI();if(overlay.hidden)return;if(!nearby(o)){closePopup();return;}if((a.label==="EXAMINE"||a.label==="TALK")&&(typeof result==="string"||Array.isArray(result))){const cards=Array.isArray(result)?result:[result];let index=0;const showCard=()=>{el("t2copy").textContent=cards[index];actions.replaceChildren();const b=document.createElement("button");const final=index===cards.length-1;b.textContent=final?"OK":"NEXT";b.className="primary";b.onclick=()=>{if(final)closePopup();else{index++;showCard();}};actions.append(b);};showCard();return;}openPopup(o);if(typeof result==="string")el("t2copy").textContent=result;};actions.append(b);}
+   for(const a of available){const b=document.createElement("button");b.textContent=a.label;if(a.primary)b.className="primary";b.onclick=()=>{const result=a.run(state);refreshUI();if(overlay.hidden)return;if(!nearby(o)){closePopup();return;}if((a.label==="EXAMINE"||a.label==="TALK"||a.label==="SEARCH"||a.label==="BUY POWER PAWS")&&(typeof result==="string"||Array.isArray(result))){const cards=Array.isArray(result)?result:[result];let index=0;const showCard=()=>{el("t2copy").textContent=cards[index];el("t2copy").style.whiteSpace="pre-line";if(a.label==="BUY POWER PAWS"){const im=pawArt.item.cloneNode();im.style.cssText="display:block;width:100px;height:100px;object-fit:contain;margin:10px auto";el("t2copy").append(im);}actions.replaceChildren();const b=document.createElement("button");const final=index===cards.length-1;b.textContent=final?"OK":"NEXT";b.className="primary";b.onclick=()=>{if(final)closePopup();else{index++;showCard();}};actions.append(b);};showCard();return;}openPopup(o);if(typeof result==="string")el("t2copy").textContent=result;};actions.append(b);}
  }
  function select(e){const r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)*width/r.width,y=(e.clientY-r.top)*height/r.height;for(const o of [...objects].reverse()){if(!nearby(o))continue;const shape=outline(o);if(shape&&ctx.isPointInPath(shape,x,y)){openPopup(o);return true;}}return false;}
  const terrain={};
@@ -457,7 +472,7 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
    const jump=keys.has(" ")||keys.has("w")||keys.has("ArrowUp");
    walking=!!dx&&climbGround;if(dx){facing=dx>0?"right":"left";walkTime+=dt;}
    hero.x=Math.max(35,Math.min(width-35,hero.x+dx*440*dt));
-   if(jump&&!jumpHeld&&climbGround){climbV=-790;climbGround=false;}
+   if(jump&&!jumpHeld&&climbGround){climbV=-Math.sqrt(790*790+(state.world.powerPaws?2*1800*10:0));climbGround=false;}
    jumpHeld=jump;
    const prev=hero.y;climbV+=1800*dt;hero.y+=climbV*dt;climbGround=false;
    if(climbV>=0){
@@ -829,7 +844,7 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
  }
  let lastDrawnPanel=0,hidingCatCallUntil=0;
  function draw(){
-   if(panel!==lastDrawnPanel){lastDrawnPanel=panel;hidingCatCallUntil=(panel===16||panel===21)?performance.now()+1200:0;}
+   if(panel!==lastDrawnPanel){lastDrawnPanel=panel;hidingCatCallUntil=(panel===16||panel===21||panel===2)?performance.now()+1200:0;}
    const img=panel===7&&state.world.vinesEaten?unlocked7:backgrounds[panel];
    if(img.complete&&img.naturalWidth)ctx.drawImage(img,0,0,width,height);
    else{
@@ -853,7 +868,8 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
      }
    }
    if(img.complete&&img.naturalWidth){const time=performance.now()/1000;drawOutdoorAmbient(time);drawCandyLights(time);drawChocolateWaterfall(time);drawPinkWaterfall(time);drawChocolateRiver(time);drawPanel17Waterfalls(time);drawPanel02Effects(time);}
-   drawHidingCat();drawHeightsCat();if(!scene?.carry)drawHero();if(scene)drawKidnap();else if(!climbing)highlights();
+   drawHidingCat();drawHeightsCat();drawPawVendor();if(!scene?.carry)drawHero();if(scene)drawKidnap();else if(!climbing)highlights();
+   if(panel===2&&performance.now()<hidingCatCallUntil&&!state.world.powerPaws)comicBubble("Psst! Wanna jump higher?",735,100,735,135);
    if(panel===16&&performance.now()<hidingCatCallUntil)comicBubble("Hey! Over Here!",hidingCat.x,hidingCat.y-125,hidingCat.x,hidingCat.y-43);
    if(panel===21&&performance.now()<hidingCatCallUntil)comicBubble("Hey! Over Here!",heightsCat.x,heightsCat.y-125,heightsCat.x,heightsCat.y-43);
  }
