@@ -1045,7 +1045,7 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
  }
  let lastDrawnPanel=0,hidingCatCallUntil=0;
  function draw(){
-   if(panel!==lastDrawnPanel){lastDrawnPanel=panel;hidingCatCallUntil=((panel===16&&!state.world.hidingCatCalled)||panel===19||panel===2||panel===15)?performance.now()+2800:0;if(panel===16)state.world.hidingCatCalled=true;}
+   if(panel!==lastDrawnPanel){lastDrawnPanel=panel;hidingCatCallUntil=((panel===16&&!state.world.hidingCatCalled)||panel===19||(panel===2&&!state.world.vendorCalled)||panel===15)?performance.now()+2800:0;if(panel===16)state.world.hidingCatCalled=true;if(panel===2)state.world.vendorCalled=true;}
    const img=panel===7&&state.world.vinesEaten?unlocked7:backgrounds[panel];
    if(img.complete&&img.naturalWidth)ctx.drawImage(img,0,0,width,height);
    else{
