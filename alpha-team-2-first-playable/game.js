@@ -918,7 +918,7 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
  }
 
  loadBunny().catch(e=>console.error("Bunny sprites:",e));
- const bunnyObject={panel:14,name:"Snickers Bunny",canTalk:s=>s.world.bunnyFed,get x(){return bunny.x;},get y(){return bunny.y;},range:220,shape:()=>oval(bunny.x,bunny.y-40,40,55),visible:()=>bunnyReady,description:s=>s.world.bunnyFed?"A much happier bunny.":"A very hangry bunny!",dialogue:s=>s.world.bunnyFed?"Ahhh! That's much better. Thank you!":"I'M HANGRY! FEED ME!",actions:[{label:"FIRE CANDY LAUNCHER",primary:true,when:s=>s.world.launcherLoaded&&!s.world.bunnyFed,run:s=>{s.world.bunnyFed=true;s.world.launcherLoaded=false;bunny.mode="fed";s.inventory=s.inventory.filter(i=>i!=="Snickers Ammo"&&i!=="Candy Launcher (Loaded)");s.inventory.push("Candy Launcher");s.quest="";return "The Snickers Bunny happily munches on the candy!";}}]};
+ const bunnyObject={panel:14,name:"Snickers Bunny",canTalk:s=>s.world.bunnyFed&&bunny.mode!=="eating",get x(){return bunny.x;},get y(){return bunny.y;},range:220,shape:()=>oval(bunny.x,bunny.y-40,40,55),visible:()=>bunnyReady,description:s=>s.world.bunnyFed?"A much happier bunny.":"A very hangry bunny!",dialogue:s=>s.world.bunnyFed?"Ahhh! That's much better. Thank you!":"I'M HANGRY! FEED ME!",actions:[]};
  objects.push(bunnyObject);
 
  const launcherFrames={},dogFrames={};let dogReady=false;
@@ -990,8 +990,33 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
  objects.push(launcherObject,snickersObject);
  function loadCandyLauncher(){if(!state.world.launcher||!state.world.ammoFound||state.world.launcherLoaded||state.world.bunnyFed)return;state.world.launcherLoaded=true;state.inventory=state.inventory.filter(i=>i!=="Snickers Ammo"&&i!=="Candy Launcher");state.inventory.push("Candy Launcher (Loaded)");campQuest();refreshUI();closePopup();}
  el("t2inventory").style.pointerEvents="auto";el("t2inventory").addEventListener("click",()=>{if(!state.world.launcher||!state.world.ammoFound||state.world.launcherLoaded||state.world.bunnyFed)return;keys.clear();overlay.hidden=false;el("t2title").textContent="Candy Launcher";el("t2copy").textContent="";const im=ammoArt.cloneNode();im.style.cssText="display:block;width:80px;height:80px;object-fit:contain;margin:8px auto";el("t2copy").append(im);const actions=el("t2actions");actions.replaceChildren();const btn=document.createElement("button");btn.className="primary";btn.textContent="LOAD CANDY LAUNCHER";btn.onclick=loadCandyLauncher;actions.append(btn);});
+
+ let candyShot=null,shotCooldown=0;
+ const aimVectors={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
+ function canFireCandy(){return panel===14&&bunnyReady&&state.world.launcherLoaded&&!state.world.bunnyFed&&!scene&&!climbing&&overlay.hidden&&!catScreen.isConnected;}
+ function fireCandy(){if(!canFireCandy()||candyShot||shotCooldown>0)return;const [dx,dy]=aimVectors[facing]||aimVectors.down;candyShot={x:hero.x+dx*30,y:hero.y-10+dy*30,dx,dy,t:0};shotCooldown=.25;}
+ function updateCandyShot(dt){
+   shotCooldown=Math.max(0,shotCooldown-dt);
+   if(panel!==14){candyShot=null;return;}
+   if(bunny.mode==="eating"){bunny.t+=dt;if(bunny.t>=1.6){bunny.mode="fed";bunny.t=0;}return;}
+   if(!candyShot)return;const p=candyShot;p.t+=dt;
+   const steps=Math.max(1,Math.ceil(720*dt/10));
+   for(let i=0;i<steps;i++){p.x+=p.dx*720*dt/steps;p.y+=p.dy*720*dt/steps;
+     if(Math.hypot(p.x-bunny.x,p.y-(bunny.y-40))<48){
+       candyShot=null;state.world.bunnyFed=true;state.world.launcherLoaded=false;bunny.mode="eating";bunny.t=0;
+       state.inventory=state.inventory.filter(i=>i!=="Snickers Ammo"&&i!=="Candy Launcher (Loaded)");state.inventory.push("Candy Launcher");state.quest="";refreshUI();return;
+     }
+   }
+   if(p.t>1.5||p.x<0||p.x>width||p.y<0||p.y>height)candyShot=null;
+ }
+ function drawCandyCombat(){
+   if(panel!==14)return;
+   if(state.world.launcherLoaded&&!state.world.bunnyFed){const [dx,dy]=aimVectors[facing]||aimVectors.down;drawCampSprite(launcherFrames[facing],hero.x+dx*24,hero.y+dy*18+10,52);}
+   if(candyShot){const p=candyShot;ctx.save();ctx.strokeStyle="rgba(255,213,118,.8)";ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(p.x-p.dx*24,p.y-p.dy*24);ctx.lineTo(p.x,p.y);ctx.stroke();if(ammoArt.complete&&ammoArt.naturalWidth)drawCampSprite(ammoArt,p.x,p.y+12,30);else{ctx.fillStyle="#86451e";ctx.fillRect(p.x-10,p.y-7,20,14);}ctx.restore();}
+   if(bunny.mode==="eating"){drawCampSprite(ammoArt,bunny.x+20,bunny.y-35,32);for(let i=0;i<5;i++){const a=i*1.26+bunny.t*3;ctx.fillStyle="#e6a64a";ctx.beginPath();ctx.arc(bunny.x+Math.cos(a)*35,bunny.y-50+Math.sin(a)*22,3,0,Math.PI*2);ctx.fill();}}
+ }
  function updateBunny(dt){
-   if(panel!==14){if(!state.world.bunnyFed){bunny.mode="idle";bunny.x=395;bunny.y=270;bunny.t=0;bunny.dir="down";}return;}
+   if(panel!==14){if(bunny.mode==="eating")bunny.mode="fed";if(!state.world.bunnyFed){bunny.mode="idle";bunny.x=395;bunny.y=270;bunny.t=0;bunny.dir="down";}return;}
    if(!bunnyReady||state.world.bunnyFed)return;
    if(bunny.mode==="idle"&&hero.y<510){bunny.mode="shout";bunny.t=0;if(!state.world.launcherLoaded)campQuest();refreshUI();}
    bunny.t+=dt;
@@ -1032,7 +1057,7 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
      }
    }
    if(img.complete&&img.naturalWidth){const time=performance.now()/1000;drawOutdoorAmbient(time);drawCandyLights(time);drawChocolateWaterfall(time);drawPinkWaterfall(time);drawChocolateRiver(time);drawPanel17Waterfalls(time);drawPanel02Effects(time);}
-   drawHidingCat();drawHeightsCat();drawLicoriceCat();drawWarningCat();drawPawVendor();drawBunny();if(!scene?.carry)drawHero();if(scene)drawKidnap();else if(!climbing)highlights();
+   drawHidingCat();drawHeightsCat();drawLicoriceCat();drawWarningCat();drawPawVendor();drawBunny();if(!scene?.carry)drawHero();drawCandyCombat();if(scene)drawKidnap();else if(!climbing)highlights();
    if(panel===2&&performance.now()<hidingCatCallUntil&&!state.world.powerPaws)comicBubble("Psst! Wanna jump higher?",550,160,550,265);
    if(panel===15&&dogReady&&performance.now()<hidingCatCallUntil)comicBubble("TO ATTENTION, SOLDIER!",1080,230,1080,315);
    if(panel===19&&performance.now()<hidingCatCallUntil)comicBubble("HEY!",warningCat.x,warningCat.y-125,warningCat.x,warningCat.y-43);
@@ -1081,15 +1106,17 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
    let dy=Number(keys.has("ArrowDown")||keys.has("s"))-Number(keys.has("ArrowUp")||keys.has("w"));
 
    const len=Math.hypot(dx,dy);walking=!!len&&overlay.hidden&&!catScreen.isConnected&&!scene;if(walking){facing=Math.abs(dx)>Math.abs(dy)?(dx>0?"right":"left"):(dy>0?"down":"up");walkTime+=dt;}if(catScreen.isConnected||!overlay.hidden){}else if(scene)updateKidnap(dt);else if(climbing)climbStep(dt);else if(len)move(dx/len*hero.speed*dt,dy/len*hero.speed*dt);
-   if(!scene&&!climbing&&overlay.hidden&&!catScreen.isConnected)updateBunny(dt);
+   if(!scene&&!climbing&&overlay.hidden&&!catScreen.isConnected){updateCandyShot(dt);updateBunny(dt);}
+   if(!climbing)el("t2controls").innerHTML='<span class="t2label">CONTROLS</span>Move: WASD / Arrow Keys'+(canFireCandy()?" · Fire: Mouse / SPACE":"");
    draw();requestAnimationFrame(update);
  }
 
- canvas.addEventListener("pointerdown",e=>{if(e.button===0&&!climbing&&!scene)select(e);});
+ canvas.addEventListener("pointerdown",e=>{if((e.button===0||e.button===2)&&canFireCandy()){e.preventDefault();fireCandy();return;}if(e.button===0&&!climbing&&!scene)select(e);});
+ canvas.addEventListener("contextmenu",e=>{if(canFireCandy())e.preventDefault();});
 
 
  window.addEventListener("resize",resize);
- window.addEventListener("keydown",e=>{if(catScreen.isConnected||scene)return;if(!overlay.hidden){if(e.key==="Escape")closePopup();return;}keys.add(e.key.length===1?e.key.toLowerCase():e.key);if(e.key.startsWith("Arrow")||e.key===" ")e.preventDefault();});
+ window.addEventListener("keydown",e=>{if(catScreen.isConnected||scene)return;if(!overlay.hidden){if(e.key==="Escape")closePopup();return;}if(e.key===" "&&canFireCandy()){e.preventDefault();if(!e.repeat)fireCandy();return;}keys.add(e.key.length===1?e.key.toLowerCase():e.key);if(e.key.startsWith("Arrow")||e.key===" ")e.preventDefault();});
  window.addEventListener("keyup",e=>keys.delete(e.key.length===1?e.key.toLowerCase():e.key));
  window.addEventListener("blur",()=>{keys.clear();});
  // Development-only console navigation, including the kidnapping panel.
