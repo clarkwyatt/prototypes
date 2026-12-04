@@ -487,7 +487,9 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
    if(hero.y<=22&&climbV<0){if(panel===23){stopClimb();state.encounters.climbCompleted=true;panel=24;hero.x=350;hero.y=480;facing='right';return;}if(climbSurfaces[panel+5]){startClimb(panel+5);return;}hero.y=22;climbV=0;}
    if(hero.y>height+22){if(panel>3)startClimb(panel-5,true);else startClimb();}
  }
- function drawHero(){if(!catAssetsReady||!selectedCat)return;ctx.save();ctx.translate(hero.x,hero.y-(climbing?22:0));drawPixelCat();ctx.restore();}
+ const launcherShoulder={up:[15,-14],down:[-15,-14],left:[-13,-14],right:[13,-14]};
+ function drawShoulderLauncher(){const im=launcherFrames[facing];if(!im||!im.naturalWidth)return;const [x,y]=launcherShoulder[facing]||launcherShoulder.down;const k=44/Math.max(im.naturalWidth,im.naturalHeight);const w=im.naturalWidth*k,h=im.naturalHeight*k;const bob=walking?Math.sin(walkTime*9*Math.PI*2)*1.2:0;ctx.drawImage(im,x-w/2,y-h/2+bob,w,h);}
+ function drawHero(){if(!catAssetsReady||!selectedCat)return;ctx.save();ctx.translate(hero.x,hero.y-(climbing?22:0));const equipped=state.world.launcherLoaded&&!state.world.bunnyFed&&!climbing;if(equipped&&facing==="up")drawShoulderLauncher();drawPixelCat();if(equipped&&facing!=="up")drawShoulderLauncher();ctx.restore();}
   const ambientHash=n=>{const v=Math.sin(n*127.1+311.7)*43758.5453;return v-Math.floor(v);};
   // Temporary ambient trial: deterministic, decorative particles only.
   function drawOutdoorAmbient(time){
@@ -982,7 +984,7 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
 
  async function loadCampArt(){
    const z=await loadItemArchive("assets/items/team2_candy_launcher_sprites.zip");
-   for(const dir of ["up","down","left","right"])launcherFrames[dir]=await z.unpack("team2_candy_launcher_"+dir+".png");
+   for(const dir of ["up","down","left","right"]){const aliases=dir==="up"?["up","back"]:dir==="down"?["down","front","forward"]:[dir];const name=[...z.files.keys()].find(n=>/\.png$/i.test(n)&&!/__MACOSX|(^|\/)\./i.test(n)&&aliases.some(a=>n.toLowerCase().includes(a)));if(name)launcherFrames[dir]=await z.unpack(name);}
  }
  async function loadDog(){
    const z=await loadItemArchive("assets/animals/team2_twix_dog_sprites_v1.zip");
@@ -1027,7 +1029,6 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
  }
  function drawCandyCombat(){
    if(panel!==14)return;
-   if(state.world.launcherLoaded&&!state.world.bunnyFed){const [dx,dy]=aimVectors[facing]||aimVectors.down;drawCampSprite(launcherFrames[facing],hero.x+dx*24,hero.y+dy*18+10,52);}
    if(candyShot){const p=candyShot;ctx.save();ctx.strokeStyle="rgba(255,213,118,.8)";ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(p.x-p.dx*24,p.y-p.dy*24);ctx.lineTo(p.x,p.y);ctx.stroke();if(ammoArt.complete&&ammoArt.naturalWidth)drawCampSprite(ammoArt,p.x,p.y+12,30);else{ctx.fillStyle="#86451e";ctx.fillRect(p.x-10,p.y-7,20,14);}ctx.restore();}
    if(bunny.mode==="eating"){drawCampSprite(ammoArt,bunny.x+20,bunny.y-35,32);for(let i=0;i<5;i++){const a=i*1.26+bunny.t*3;ctx.fillStyle="#e6a64a";ctx.beginPath();ctx.arc(bunny.x+Math.cos(a)*35,bunny.y-50+Math.sin(a)*22,3,0,Math.PI*2);ctx.fill();}}
  }
