@@ -2526,8 +2526,7 @@
     ctx.save();
     ctx.translate(hero.x*width,hero.y*height);
     // Keep the cat proportional to houses and maze dogs across all panels.
-    const heroScale=insideDogHouse?1.18:.8712;
-    ctx.scale(heroScale,heroScale);
+    ctx.scale(.8712,.8712);
     if(catAssetsReady && selectedCat) drawPixelCat();
     else drawHero();
     ctx.restore();
