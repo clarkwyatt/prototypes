@@ -820,9 +820,16 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
    ctx.save();ctx.translate(hidingCat.x,hidingCat.y);selectedCat="black";facing="down";walking=false;drawPixelCat();[selectedCat,facing,walking]=previous;ctx.restore();
  }
 
+ const heightsCat={panel:21,name:"Nervous Cat",x:485,y:390,range:155,shape:oval(485,390,24,34),description:"A gray tabby looks worried about the journey ahead.",dialogue:["Are you heading to the Rock Candy Wall? You're not going to try climbing it, are you?","I couldn't do it. I'm afraid of heights!"]};
+ objects.push(heightsCat);footprints[21].push(oval(485,410,20,12));
+ function drawHeightsCat(){
+   if(panel!==21||!catAssetsReady)return;
+   const previous=[selectedCat,facing,walking];
+   ctx.save();ctx.translate(heightsCat.x,heightsCat.y);selectedCat="gray_tabby";facing="right";walking=false;drawPixelCat();[selectedCat,facing,walking]=previous;ctx.restore();
+ }
  let lastDrawnPanel=0,hidingCatCallUntil=0;
  function draw(){
-   if(panel!==lastDrawnPanel){lastDrawnPanel=panel;hidingCatCallUntil=panel===16?performance.now()+1200:0;}
+   if(panel!==lastDrawnPanel){lastDrawnPanel=panel;hidingCatCallUntil=(panel===16||panel===21)?performance.now()+1200:0;}
    const img=panel===7&&state.world.vinesEaten?unlocked7:backgrounds[panel];
    if(img.complete&&img.naturalWidth)ctx.drawImage(img,0,0,width,height);
    else{
@@ -846,8 +853,9 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
      }
    }
    if(img.complete&&img.naturalWidth){const time=performance.now()/1000;drawOutdoorAmbient(time);drawCandyLights(time);drawChocolateWaterfall(time);drawPinkWaterfall(time);drawChocolateRiver(time);drawPanel17Waterfalls(time);drawPanel02Effects(time);}
-   drawHidingCat();if(!scene?.carry)drawHero();if(scene)drawKidnap();else if(!climbing)highlights();
+   drawHidingCat();drawHeightsCat();if(!scene?.carry)drawHero();if(scene)drawKidnap();else if(!climbing)highlights();
    if(panel===16&&performance.now()<hidingCatCallUntil)comicBubble("Hey! Over Here!",hidingCat.x,hidingCat.y-125,hidingCat.x,hidingCat.y-43);
+   if(panel===21&&performance.now()<hidingCatCallUntil)comicBubble("Hey! Over Here!",heightsCat.x,heightsCat.y-125,heightsCat.x,heightsCat.y-43);
  }
  function move(dx,dy){
    let x=hero.x+dx,y=hero.y+dy;
