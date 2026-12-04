@@ -2303,8 +2303,24 @@
     ctx.restore();
   }
   function drawEnvironmentalVfx(){
-    if(!environmentalVfx||insideAlchemist||insideFishing||insideDogHouse)return;
+    if(!environmentalVfx||insideFishing||insideDogHouse)return;
     const time=performance.now()/1000;
+    if(insideAlchemist){
+      const u=Math.min(width,height);
+      ctx.save();ctx.globalCompositeOperation="screen";
+      for(const [nx,ny,phase,scale] of [[.204,.327,0,.065],[.348,.318,2,.065],[.739,.443,4,.065],[.777,.171,1,.085],[.671,.435,3,.10]]){
+        const x=nx*width,y=ny*height,r=u*scale,f=.83+.11*Math.sin(time*5+phase)+.06*Math.sin(time*11+phase);
+        const g=ctx.createRadialGradient(x,y,0,x,y,r);
+        g.addColorStop(0,"rgba(255,220,110,"+(.42*f)+")");g.addColorStop(.4,"rgba(255,151,35,"+(.19*f)+")");g.addColorStop(1,"rgba(255,130,20,0)");
+        ctx.fillStyle=g;ctx.fillRect(x-r,y-r,r*2,r*2);
+      }
+      const x=.669*width,y=.352*height,r=u*.068;
+      const glow=ctx.createRadialGradient(x,y,0,x,y,r);
+      glow.addColorStop(0,"rgba(153,255,55,"+(.25+.07*Math.sin(time*3))+")");glow.addColorStop(1,"rgba(100,255,30,0)");
+      ctx.fillStyle=glow;ctx.fillRect(x-r,y-r,r*2,r*2);
+      for(let i=0;i<9;i++){const p=(time*.45+ambientHash(i+711))%1,px=x+Math.sin(p*7+i)*u*.016,py=y-p*u*.09;ctx.globalAlpha=Math.sin(p*Math.PI)*.7;ctx.fillStyle=i%2?"#d5ff8a":"#86ff35";const z=u*(.003+.003*ambientHash(i+722));ctx.fillRect(px,py,z,z);}
+      ctx.restore();return;
+    }
     if(!insideHome)drawOutdoorAmbient(time);
     if(!insideHome&&panel===11&&!forceFieldRemoved)drawForceFieldAmbient(time);
     if(!insideHome&&(panel===16||panel===21)){
@@ -2533,7 +2549,7 @@
       if(brewing&&brewing.phase!=="intro"){updateBrewing(g,dt);}
       else if(!dialogOpen&&now-alchemistArrival>1200){
         const dx=.48-g.x,dy=.60-g.y,dist=Math.hypot(dx*width,dy*height);
-        if(dist>2){const amount=Math.min(1,dt*width*.11/dist);g.x+=dx*amount;g.y+=dy*amount;g.moving=true;g.step+=dt;g.dir=Math.abs(dx*width)>Math.abs(dy*height)?"right":"down";}
+        if(dist>2){const amount=Math.min(1,dt*width*.11/dist),nx=g.x+dx*amount,ny=g.y+dy*amount;if(Math.hypot((nx-hero.x)*width,(ny-hero.y)*height)>Math.min(width,height)*.065){g.x=nx;g.y=ny;g.moving=true;g.step+=dt;g.dir=Math.abs(dx*width)>Math.abs(dy*height)?"right":"down";}else{g.moving=false;}}
         else{g.moving=false;const hx=hero.x-g.x,hy=hero.y-g.y;g.dir=Math.abs(hx*width)>Math.abs(hy*height)?(hx<0?"left":"right"):(hy<0?"up":"down");}
       }else g.moving=false;
     }
@@ -2568,7 +2584,7 @@
       return Math.hypot((px-420)/66,(py-568)/31)<1||Math.hypot((px-1200)/66,(py-568)/31)<1;
     }
     if(insideFishing)return x<.10||x>.90||y<.40||y>.91||Math.hypot((x-fisherman.x)*width,(y-fisherman.y)*height)<30;
-    if(insideAlchemist)return x<.08||x>.92||y<.35||y>.91||(Math.abs(x-alchemistActor.x)<.025&&Math.abs(y-alchemistActor.y)<.035);
+    if(insideAlchemist)return x<.08||x>.92||y<.35||y>.91;
     if(insideHome)return homeCollision(x,y);
     // Art-matched solid footprints, inset from the interaction outlines.
     // Trees collide at their trunks, cottages at their walls, and smaller
