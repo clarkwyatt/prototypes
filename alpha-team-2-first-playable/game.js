@@ -812,6 +812,14 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
    if(m.phase==="promise")comicBubble("I come back for you, keep you forever!",m.x+230,m.y-300,m.x+30,m.y-195);
  }
 
+ const hidingCat={panel:16,name:"Frightened Cat",x:435,y:405,range:145,shape:oval(435,405,24,34),description:"A nervous black cat peeks out from beside the hollow chocolate roll.",dialogue:"You escaped the Candy Monster?! I hid inside this chocolate roll when I heard him coming. Cats have been disappearing all over Candyland. Every time that monster shows up, another cat goes missing, and we never see them again! Please be careful."};
+ objects.push(hidingCat);footprints[16].push(oval(435,425,20,12));
+ function drawHidingCat(){
+   if(panel!==16||!catAssetsReady)return;
+   const previous=[selectedCat,facing,walking];
+   ctx.save();ctx.translate(hidingCat.x,hidingCat.y);selectedCat="black";facing="down";walking=false;drawPixelCat();[selectedCat,facing,walking]=previous;ctx.restore();
+ }
+
  function draw(){
    const img=panel===7&&state.world.vinesEaten?unlocked7:backgrounds[panel];
    if(img.complete&&img.naturalWidth)ctx.drawImage(img,0,0,width,height);
@@ -836,7 +844,7 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
      }
    }
    if(img.complete&&img.naturalWidth){const time=performance.now()/1000;drawOutdoorAmbient(time);drawCandyLights(time);drawChocolateWaterfall(time);drawPinkWaterfall(time);drawChocolateRiver(time);drawPanel17Waterfalls(time);drawPanel02Effects(time);}
-   if(!scene?.carry)drawHero();if(scene)drawKidnap();else if(!climbing)highlights();
+   drawHidingCat();if(!scene?.carry)drawHero();if(scene)drawKidnap();else if(!climbing)highlights();
  }
  function move(dx,dy){
    let x=hero.x+dx,y=hero.y+dy;
