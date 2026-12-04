@@ -2323,6 +2323,24 @@
     }
     if(!insideHome)drawOutdoorAmbient(time);
     if(!insideHome&&panel===11&&!forceFieldRemoved)drawForceFieldAmbient(time);
+    if(!insideHome&&panel===20){
+      const u=Math.min(width,height);
+      ctx.save();ctx.globalCompositeOperation="screen";
+      for(const [nx,ny,phase] of [[478/1441,567/845,0],[952/1441,567/845,2.4]]){
+        const x=nx*width,y=ny*height,r=u*.085,f=.8+.12*Math.sin(time*7+phase)+.08*Math.sin(time*13+phase);
+        const g=ctx.createRadialGradient(x,y-u*.024,0,x,y-u*.024,r);
+        g.addColorStop(0,"rgba(255,210,70,"+(.38*f)+")");g.addColorStop(.45,"rgba(255,130,20,"+(.15*f)+")");g.addColorStop(1,"rgba(255,100,10,0)");
+        ctx.fillStyle=g;ctx.fillRect(x-r,y-r-u*.024,r*2,r*2);
+        for(let i=0;i<9;i++){
+          const p=(time*(.7+ambientHash(i+81)*.5)+ambientHash(i+91))%1;
+          const px=x+(ambientHash(i+101)-.5)*u*.026+Math.sin(p*7+i+phase)*u*.009,py=y-p*u*.065;
+          ctx.globalAlpha=Math.sin(p*Math.PI)*.7;ctx.fillStyle=i%3===0?"#fff2a0":"#ffb42e";
+          const z=Math.max(1,u*.003*(1-p*.6));ctx.fillRect(px,py,z,z*1.5);
+        }
+        ctx.globalAlpha=1;
+      }
+      ctx.restore();
+    }
     if(!insideHome&&panel===15){
       // Portal opening measured from the 1632 x 960 forest artwork.
       const x=1257/1632*width,y=365/960*height,rx=77/1632*width,ry=87/960*height,u=Math.min(width,height);
