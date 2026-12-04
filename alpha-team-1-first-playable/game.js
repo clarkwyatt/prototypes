@@ -2323,6 +2323,46 @@
     }
     if(!insideHome)drawOutdoorAmbient(time);
     if(!insideHome&&panel===11&&!forceFieldRemoved)drawForceFieldAmbient(time);
+    if(!insideHome&&panel===15){
+      // Portal opening measured from the 1632 x 960 forest artwork.
+      const x=1257/1632*width,y=365/960*height,rx=77/1632*width,ry=87/960*height,u=Math.min(width,height);
+      ctx.save();ctx.globalCompositeOperation="screen";
+      const glow=ctx.createRadialGradient(x,y,0,x,y,u*.145);
+      glow.addColorStop(0,"rgba(85,220,255,"+(.24+.07*Math.sin(time*2.5))+")");
+      glow.addColorStop(.55,"rgba(40,120,255,.12)");glow.addColorStop(1,"rgba(40,120,255,0)");
+      ctx.fillStyle=glow;ctx.fillRect(x-u*.145,y-u*.145,u*.29,u*.29);
+      ctx.save();ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);ctx.clip();
+      ctx.lineCap="round";
+      for(let j=0;j<3;j++){
+        ctx.beginPath();
+        for(let i=0;i<=90;i++){
+          const p=i/90,a=p*8.5-time*1.8+j*Math.PI*2/3,rad=.08+p*.9;
+          const px=x+Math.cos(a)*rx*rad,py=y+Math.sin(a)*ry*rad;
+          if(i===0)ctx.moveTo(px,py);else ctx.lineTo(px,py);
+        }
+        ctx.strokeStyle=j===0?"rgba(170,250,255,.65)":"rgba(55,155,255,.36)";
+        ctx.lineWidth=Math.max(1,u*.003);ctx.stroke();
+      }
+      for(let i=0;i<24;i++){
+        const p=(time*.42+ambientHash(i+910))%1,a=i*2.399+time*1.5+p*3;
+        const px=x+Math.cos(a)*rx*(1-p),py=y+Math.sin(a)*ry*(1-p);
+        ctx.globalAlpha=Math.sin(p*Math.PI)*.8;ctx.fillStyle=i%3===0?"#ffffff":"#80eaff";
+        const z=Math.max(1,u*(.002+.002*ambientHash(i+940)));ctx.fillRect(px-z/2,py-z/2,z,z);
+      }
+      ctx.restore();
+      for(let i=0;i<12;i++){
+        const p=(time*.28+ambientHash(i+970))%1,a=i*2.399;
+        const px=x+Math.cos(a)*rx*(.85+p*.65),py=y+Math.sin(a)*ry*(.85+p*.5)-p*u*.035;
+        ctx.globalAlpha=Math.sin(p*Math.PI)*.65;ctx.fillStyle="#b8f8ff";
+        const z=Math.max(1,u*.0025);ctx.fillRect(px-z,py,z*2,z);ctx.fillRect(px,py-z,z,z*2);
+      }
+      ctx.globalAlpha=1;
+      for(let i=0;i<3;i++){
+        const p=(time*.55+i/3)%1;ctx.strokeStyle="rgba(125,235,255,"+(.48*(1-p))+")";ctx.lineWidth=Math.max(1,u*.002);
+        ctx.beginPath();ctx.ellipse(1255/1632*width,455/960*height,rx*(.25+.85*p),ry*(.04+.15*p),0,0,Math.PI*2);ctx.stroke();
+      }
+      ctx.restore();
+    }
     if(!insideHome&&(panel===16||panel===21)){
       // Warm, independently flickering light centered on the two gate lanterns.
       ctx.save();
