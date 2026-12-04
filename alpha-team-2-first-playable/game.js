@@ -305,8 +305,8 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
     card.type = "button";
     card.style.cssText = "display:flex;flex-direction:column;align-items:center;gap:5px;min-width:0;padding:10px;border:3px solid #e7d7ad;border-radius:16px;background:#fffdf6;color:#254a37;font:900 16px Nunito,system-ui,sans-serif;cursor:pointer";
     const portrait = document.createElement("img");
-    portrait.alt = ""; portrait.width = 64; portrait.height = 64;
-    portrait.style.cssText = "width:64px;height:64px;object-fit:contain;image-rendering:pixelated";
+    portrait.alt = ""; portrait.draggable=false; portrait.width = 64; portrait.height = 64;
+    portrait.style.cssText = "width:64px;height:64px;object-fit:contain;image-rendering:auto";
     card.append(portrait,document.createTextNode(name));
     card.addEventListener("click",()=>chooseCat(id));
     catChoices.appendChild(card); catCards.set(id,card);
@@ -317,7 +317,7 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
     catScreen.remove(); keys.clear();
   });
   async function loadCatSprites() {
-    const response = await fetch("assets/cats/team1_cat_sprites_v1.zip");
+    const response = await fetch("assets/cats/team2_cat_sprites_v1.zip");
     if (!response.ok) throw Error("Sprite archive HTTP "+response.status);
     const data = new Uint8Array(await response.arrayBuffer());
     const view = new DataView(data.buffer);
@@ -332,7 +332,7 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
       const local=view.getUint32(p+42,true);
       if(view.getUint32(local,true)!==0x04034b50)throw Error("Invalid ZIP entry");
       const start=local+30+view.getUint16(local+26,true)+view.getUint16(local+28,true);
-      files.set(name,{start,compressed,method});
+      files.set(name.split("/").pop(),{start,compressed,method});
       p+=45+nameLen+extra+comment;
     }
     const expected=catKinds.length*4*4;
@@ -417,7 +417,7 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
     // Align the bottom of the full frame with the ground point; no frame-by-
     // frame cropping or simulated hopping that makes paws float.
     const bottom=(bounds?.y||0)+(bounds?.h||img.naturalHeight);
-    ctx.save();ctx.imageSmoothingEnabled=false;
+    ctx.save();ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality="high";
     ctx.fillStyle="rgba(35,55,36,.24)";ctx.beginPath();ctx.ellipse(0,22,18,5,0,0,Math.PI*2);ctx.fill();
     if(!walking){
       // About one screen pixel of slow breathing; feet stay planted.
