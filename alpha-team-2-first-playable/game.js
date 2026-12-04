@@ -245,7 +245,7 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
  stage.insertAdjacentHTML("beforeend",`<div id="team2hud"><div id="t2quest" class="t2panel"><span class="t2label">QUEST</span><span id="t2objective"></span></div><div id="t2inventory" class="t2panel"><span class="t2label">INVENTORY</span><span id="t2items">Empty</span></div><div id="t2compass" class="t2panel" role="img" aria-label="Compass, north is up"><b class="n">N</b><b class="s">S</b><b class="e">E</b><b class="w">W</b><i></i></div></div><div id="t2controls" class="t2panel"><span class="t2label">CONTROLS</span>Move: WASD / Arrow Keys</div><div id="t2overlay" hidden><section id="t2popup" class="t2panel" role="dialog" aria-modal="true" aria-labelledby="t2title"><button id="t2close" aria-label="Close">×</button><h2 id="t2title"></h2><div id="t2copy"></div><div id="t2actions"></div></section></div>`);
  const el=id=>document.getElementById(id),overlay=el("t2overlay");
  function refreshUI(){el("t2objective").textContent=state.quest;el("t2items").textContent=state.inventory.join(", ")||"Empty";}
- function closePopup(){overlay.hidden=true;keys.clear();}
+ function closePopup(){if(challengePending){resolveChallenge(false);return;}overlay.hidden=true;keys.clear();}
  el("t2close").onclick=closePopup;overlay.addEventListener("pointerdown",e=>{if(e.target===overlay)closePopup();});
  function nearby(o){return o.panel===panel&&(!o.visible||o.visible(state))&&(Math.hypot(hero.x-o.x,hero.y-o.y)<=(o.range||100));}
  function outline(o){return typeof o.shape==="function"?o.shape(state):o.shape;}
@@ -256,7 +256,7 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
    if(o.description)available.push({label:"EXAMINE",run:()=>typeof o.description==="function"?o.description(state):o.description});
    if(o.dialogue&&(!o.canTalk||o.canTalk(state)))available.push({label:"TALK",run:()=>typeof o.dialogue==="function"?o.dialogue(state):o.dialogue});
    available.push(...(o.actions||[]).filter(a=>!a.when||a.when(state)));
-   for(const a of available){const b=document.createElement("button");b.textContent=a.label;if(a.primary)b.className="primary";b.onclick=()=>{const result=a.run(state);refreshUI();if(overlay.hidden)return;if(!nearby(o)){closePopup();return;}if((a.label==="EXAMINE"||a.label==="TALK"||a.label==="SEARCH"||a.label==="BUY POWER PAWS")&&(typeof result==="string"||Array.isArray(result))){const cards=Array.isArray(result)?result:[result];let index=0;const showCard=()=>{el("t2copy").textContent=cards[index];el("t2copy").style.whiteSpace="pre-line";if(a.label==="BUY POWER PAWS"){const im=pawArt.item.cloneNode();im.style.cssText="display:block;width:100px;height:100px;object-fit:contain;margin:10px auto";el("t2copy").append(im);}actions.replaceChildren();const b=document.createElement("button");const final=index===cards.length-1;b.textContent=final?"OK":"NEXT";b.className="primary";b.onclick=()=>{if(final)closePopup();else{index++;showCard();}};actions.append(b);};showCard();return;}openPopup(o);if(typeof result==="string")el("t2copy").textContent=result;};actions.append(b);}
+   for(const a of available){const b=document.createElement("button");b.textContent=a.label;if(a.primary)b.className="primary";b.onclick=()=>{const result=a.run(state);refreshUI();if(overlay.hidden)return;if(!nearby(o)){closePopup();return;}if((a.label==="EXAMINE"||a.label==="TALK"||a.label==="SEARCH"||a.label==="BUY POWER PAWS")&&(typeof result==="string"||Array.isArray(result))){const cards=Array.isArray(result)?result:[result];let index=0;const showCard=()=>{el("t2copy").textContent=cards[index];el("t2copy").style.whiteSpace="pre-line";if(a.label==="BUY POWER PAWS"){const im=pawArt.item.cloneNode();im.style.cssText="display:block;width:100px;height:100px;object-fit:contain;margin:10px auto";el("t2copy").append(im);}actions.replaceChildren();const b=document.createElement("button");const final=index===cards.length-1;if(final&&a.label==="TALK"&&o.recruit&&state.world.bunnyFed){for(const yes of [true,false]){const choice=document.createElement("button");choice.textContent=yes?"ACCEPT":"DECLINE";if(yes)choice.className="primary";choice.onclick=()=>{if(yes){state.world[o.recruit]=true;if(o.recruit==="dogParty")footprints[15]=footprints[15].filter(f=>f!==dogFoot);partyPositions[o.recruit]={x:o.x,y:o.y,dir:"down",moving:false};}closePopup();};actions.append(choice);}return;}b.textContent=final?"OK":"NEXT";b.className="primary";b.onclick=()=>{if(final)closePopup();else{index++;showCard();}};actions.append(b);};showCard();return;}openPopup(o);if(typeof result==="string")el("t2copy").textContent=result;};actions.append(b);}
  }
  function select(e){const r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)*width/r.width,y=(e.clientY-r.top)*height/r.height;for(const o of [...objects].reverse()){if(!nearby(o))continue;const shape=outline(o);if(shape&&ctx.isPointInPath(shape,x,y)){openPopup(o);return true;}}return false;}
  const terrain={};
@@ -936,7 +936,7 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
  }
 
  loadBunny().catch(e=>console.error("Bunny sprites:",e));
- const bunnyObject={panel:14,name:"Snickers Bunny",canTalk:s=>s.world.bunnyFed&&bunny.mode!=="eating",get x(){return bunny.x;},get y(){return bunny.y;},range:220,shape:()=>oval(bunny.x,bunny.y-40,40,55),visible:()=>bunnyReady,description:s=>s.world.bunnyFed?"A much happier bunny.":"A very hangry bunny!",dialogue:s=>s.world.bunnyFed?"Ahhh! That's much better. Thank you!":"I'M HANGRY! FEED ME!",actions:[]};
+ const bunnyObject={panel:14,name:"Snickers Bunny",canTalk:s=>s.world.bunnyFed&&bunny.mode!=="eating",get x(){return bunny.x;},get y(){return bunny.y;},range:220,shape:()=>oval(bunny.x,bunny.y-40,40,55),visible:()=>bunnyReady&&!state.world.bunnyParty,description:s=>s.world.bunnyFed?"A much happier bunny.":"A very hangry bunny!",dialogue:s=>["Mmm! That really hit the spot! Sorry about chasing you earlier.","The Candy Monster has been stealing my chocolate supplies!","I am in your debt. If you are going after that monster, I would love to help!","Can I join your party?"],recruit:"bunnyParty",actions:[]};
  objects.push(bunnyObject);
 
  const launcherFrames={},dogFrames={};let dogReady=false;
@@ -1001,10 +1001,10 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
  }
  loadCampArt().catch(e=>console.error("Launcher art:",e));loadDog().catch(e=>console.error("Twix Dog:",e));
  function campQuest(){if(state.world.bunnyFed)return;state.quest=!state.world.launcher?"Get Candy Launcher":!state.world.ammoFound?"Find Snickers Ammo":!state.world.launcherLoaded?"Load Candy Launcher":"Feed Snickers Bunny";}
- const twixDog={panel:15,name:"Twix Dog",x:1080,y:405,range:180,shape:oval(1080,365,38,48),visible:()=>dogReady,description:"A cheerful military commander who looks ready for action!",dialogue:s=>{campQuest();return ["AT EASE, SOLDIER! Having trouble with that hangry bunny, are we?","What you need is my latest invention, the CANDY LAUNCHER! You'll find it over by my blueprint table.","But a launcher without ammo is about as useful as a chocolate teapot! Grab some Snickers Ammo from my supply crates.","Load up that launcher and give that bunny a taste of sweet victory! DISMISSED!"];}};
- objects.push(twixDog);footprints[15].push(oval(1080,405,28,15));
+ const twixDog={panel:15,name:"Twix Dog",x:1080,y:405,range:180,shape:oval(1080,365,38,48),visible:()=>dogReady&&!state.world.dogParty,description:"A cheerful military commander who looks ready for action!",recruit:"dogParty",dialogue:s=>{if(s.world.bunnyFed)return ["OUTSTANDING WORK, SOLDIER! My experimental Candy Launcher is a success!","The Candy Monster has been raiding my supply camps. It is time to put a stop to it!","You have proven yourself in the field. I would be honored to fight alongside you.","Shall we take down that monster together?"];campQuest();return ["AT EASE, SOLDIER! Having trouble with that hangry bunny, are we?","What you need is my latest invention, the CANDY LAUNCHER! You'll find it over by my blueprint table.","But a launcher without ammo is about as useful as a chocolate teapot! Grab some Snickers Ammo from my supply crates.","Load up that launcher and give that bunny a taste of sweet victory! DISMISSED!"];}};
+ objects.push(twixDog);const dogFoot=oval(1080,405,28,15);footprints[15].push(dogFoot);
  function drawCampSprite(im,x,y,size){if(!im||!im.complete||!im.naturalWidth)return;const k=size/Math.max(im.naturalWidth,im.naturalHeight);ctx.drawImage(im,x-im.naturalWidth*k/2,y-im.naturalHeight*k,im.naturalWidth*k,im.naturalHeight*k);}
- function drawCamp(){if(panel!==15)return;if(dogReady)drawCampSprite(dogFrames.down,1080,405,90);if(launcherObject.visible(state))drawCampSprite(launcherFrames.right,565,885,76);}
+ function drawCamp(){if(panel!==15)return;if(dogReady&&!state.world.dogParty)drawCampSprite(dogFrames.down,1080,405,90);if(launcherObject.visible(state))drawCampSprite(launcherFrames.right,565,885,76);}
  const launcherObject={panel:15,name:"Candy Launcher",x:565,y:885,range:165,shape:oval(565,850,45,38),visible:s=>!s.world.launcher,description:"A launcher designed to fire candy.",actions:[{label:"TAKE",primary:true,run:s=>{s.world.launcher=true;s.inventory.push("Candy Launcher");if(s.world.ammoFound)loadCandyLauncher();campQuest();closePopup();}}]};
  const snickersObject={panel:15,name:"Supply Crates",x:550,y:320,range:175,shape:polygon([[495,235],[570,225],[625,275],[625,340],[505,345],[495,305]]),description:"Twix Dog's military supply crates.",actions:[{label:"SEARCH",primary:true,when:s=>!s.world.ammoFound,run:s=>{s.world.ammoFound=true;s.inventory.push("Snickers Ammo");if(s.world.launcher){s.world.launcherLoaded=true;s.inventory=s.inventory.filter(i=>i!=="Snickers Ammo"&&i!=="Candy Launcher");s.inventory.push("Candy Launcher (Loaded)");}campQuest();return "YOU GOT\nSNICKERS AMMO!";}}]};
  objects.push(launcherObject,snickersObject);
@@ -1013,7 +1013,7 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
 
  let candyShot=null,shotCooldown=0;
  const aimVectors={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
- function canFireCandy(){return state.world.launcher&&state.world.ammoFound&&!state.world.bunnyFed&&!scene&&!climbing&&overlay.hidden&&!catScreen.isConnected;}
+ function canFireCandy(){return state.world.launcher&&state.world.ammoFound&&!scene&&!climbing&&overlay.hidden&&!catScreen.isConnected;}
  function fireCandy(){if(!canFireCandy()||candyShot||shotCooldown>0)return;const [dx,dy]=aimVectors[facing]||aimVectors.down;const [sx,sy]=launcherShoulder[facing]||launcherShoulder.down;candyShot={x:hero.x+sx+dx*22,y:hero.y+sy+dy*22,dx,dy,t:0,panel};shotCooldown=.25;}
  function updateCandyShot(dt){
    shotCooldown=Math.max(0,shotCooldown-dt);
@@ -1046,9 +1046,14 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
    bunny.x+=dx/d*290*dt;bunny.y+=dy/d*290*dt;
  }
  function drawBunny(){
-   if(panel===14&&bunnyReady){const frames=bunnyFrames[bunny.dir],im=frames[bunny.mode==="chase"?Math.floor(bunny.t*7)%frames.length:0];const scale=110/Math.max(im.naturalWidth,im.naturalHeight),w=im.naturalWidth*scale,h=im.naturalHeight*scale;ctx.drawImage(im,bunny.x-w/2,bunny.y-h,w,h);if(bunny.mode==="chase"&&performance.now()<(bunny.shoutUntil||0))comicBubble("I'M HANGRY! FEED ME!",bunny.x,bunny.y-180,bunny.x,bunny.y-105);}
+   if(panel===14&&bunnyReady&&!state.world.bunnyParty){const frames=bunnyFrames[bunny.dir],im=frames[bunny.mode==="chase"?Math.floor(bunny.t*7)%frames.length:0];const scale=110/Math.max(im.naturalWidth,im.naturalHeight),w=im.naturalWidth*scale,h=im.naturalHeight*scale;ctx.drawImage(im,bunny.x-w/2,bunny.y-h,w,h);if(bunny.mode==="chase"&&performance.now()<(bunny.shoutUntil||0))comicBubble("I'M HANGRY! FEED ME!",bunny.x,bunny.y-180,bunny.x,bunny.y-105);}
    drawCamp();
  }
+ const partyPositions={};let partyPanel=0,challengePending=false,arenaAccepted=false;
+ function resolveChallenge(yes){challengePending=false;overlay.hidden=true;keys.clear();arenaAccepted=yes;if(!yes){panel=20;hero.x=800;hero.y=835;partyPanel=0;} }
+ function challengePrompt(){challengePending=true;keys.clear();overlay.hidden=false;el("t2title").textContent="Candy Monster";el("t2copy").textContent="Are you ready to challenge the Candy Monster?";const actions=el("t2actions");actions.replaceChildren();for(const yes of [true,false]){const b=document.createElement("button");b.textContent=yes?"YES":"NO";if(yes)b.className="primary";b.onclick=()=>resolveChallenge(yes);actions.append(b);}}
+ function updateParty(dt){const changed=partyPanel!==panel;if(changed){partyPanel=panel;if(panel!==25)arenaAccepted=false;}let leader=hero;for(const key of ["bunnyParty","dogParty"]){if(!state.world[key])continue;let p=partyPositions[key];if(!p||changed)p=partyPositions[key]={x:Math.max(50,Math.min(width-50,leader.x-70)),y:Math.max(110,Math.min(height-45,leader.y+70)),dir:facing,moving:false};const stationed=panel===25&&arenaAccepted;const tx=stationed?(key==="bunnyParty"?350:1280):leader.x,ty=stationed?230:leader.y;const dx=tx-p.x,dy=ty-p.y,d=Math.hypot(dx,dy),gap=stationed?3:105;p.moving=d>gap;if(p.moving){const step=Math.min(d-gap,340*dt);p.x+=dx/d*step;p.y+=dy/d*step;p.dir=Math.abs(dx)>Math.abs(dy)?(dx>0?"right":"left"):(dy>0?"down":"up");}else if(stationed)p.dir="down";leader=p;}if(panel===25&&!arenaAccepted&&!challengePending)challengePrompt();}
+ function drawParty(){if(climbing||scene)return;for(const key of ["bunnyParty","dogParty"]){const p=partyPositions[key];if(!state.world[key]||!p)continue;if(key==="bunnyParty"&&bunnyReady){const f=bunnyFrames[p.dir]||bunnyFrames.down;drawCampSprite(f[p.moving?Math.floor(performance.now()/140)%f.length:0],p.x,p.y,110);}if(key==="dogParty"&&dogReady)drawCampSprite(dogFrames[p.dir]||dogFrames.down,p.x,p.y+(p.moving?Math.sin(performance.now()/90)*2:0),90);}}
  let lastDrawnPanel=0,hidingCatCallUntil=0;
  function draw(){
    if(panel!==lastDrawnPanel){lastDrawnPanel=panel;hidingCatCallUntil=0;}
@@ -1077,9 +1082,9 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
      }
    }
    if(img.complete&&img.naturalWidth){const time=performance.now()/1000;drawOutdoorAmbient(time);drawCandyLights(time);drawChocolateWaterfall(time);drawPinkWaterfall(time);drawChocolateRiver(time);drawPanel17Waterfalls(time);drawPanel02Effects(time);}
-   drawHidingCat();drawHeightsCat();drawLicoriceCat();drawWarningCat();drawWallCat();drawPawVendor();drawBunny();if(!scene?.carry)drawHero();drawCandyCombat();if(scene)drawKidnap();else if(!climbing)highlights();
+   drawHidingCat();drawHeightsCat();drawLicoriceCat();drawWarningCat();drawWallCat();drawPawVendor();drawBunny();drawParty();if(!scene?.carry)drawHero();drawCandyCombat();if(scene)drawKidnap();else if(!climbing)highlights();
    if(panel===2&&performance.now()<hidingCatCallUntil&&!state.world.powerPaws)comicBubble("Psst! Wanna jump higher?",550,160,550,265);
-   if(panel===15&&performance.now()<hidingCatCallUntil)comicBubble("TO ATTENTION, SOLDIER!",1080,230,1080,315);
+   if(panel===15&&!state.world.dogParty&&performance.now()<hidingCatCallUntil)comicBubble("TO ATTENTION, SOLDIER!",1080,230,1080,315);
    if(panel===19&&performance.now()<hidingCatCallUntil)comicBubble("HEY!",warningCat.x,warningCat.y-125,warningCat.x,warningCat.y-43);
    if(panel===16&&performance.now()<hidingCatCallUntil)comicBubble("Hey! Over Here!",hidingCat.x,hidingCat.y-125,hidingCat.x,hidingCat.y-43);
  }
@@ -1126,7 +1131,7 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
    let dy=Number(keys.has("ArrowDown")||keys.has("s"))-Number(keys.has("ArrowUp")||keys.has("w"));
 
    const len=Math.hypot(dx,dy);walking=!!len&&overlay.hidden&&!catScreen.isConnected&&!scene;if(walking){facing=Math.abs(dx)>Math.abs(dy)?(dx>0?"right":"left"):(dy>0?"down":"up");walkTime+=dt;}if(catScreen.isConnected||!overlay.hidden){}else if(scene)updateKidnap(dt);else if(climbing)climbStep(dt);else if(len)move(dx/len*hero.speed*dt*.9,dy/len*hero.speed*dt*.9);
-   if(!scene&&!climbing&&overlay.hidden&&!catScreen.isConnected){updateIdleCats(dt);updateCandyShot(dt);updateBunny(dt);}
+   if(!scene&&!climbing&&overlay.hidden&&!catScreen.isConnected){updateIdleCats(dt);updateCandyShot(dt);updateBunny(dt);updateParty(dt);}
    if(!climbing)el("t2controls").innerHTML='<span class="t2label">CONTROLS</span>Move: WASD / Arrow Keys'+(state.world.launcher?" · Fire: Mouse / SPACE":"");
    draw();requestAnimationFrame(update);
  }
