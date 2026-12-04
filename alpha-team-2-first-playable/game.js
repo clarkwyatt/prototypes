@@ -805,13 +805,23 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
    else if(m.phase==="leave11b"){if(monsterMove(800,745,dt)){m.dir="down";scenePhase("leave11c");}}
    else if(m.phase==="leave11c"){if(monsterMove(820,1120,dt)){state.encounters.kidnapped=true;delete links[11].top;scene=null;keys.clear();}}
  }
+ const bubbleArt={normal:new Image(),shout:new Image()};
+ bubbleArt.normal.src="assets/items/team2_speech_bubble.png";
+ bubbleArt.shout.src="assets/items/team2_speech_bubble_shout.png";
+ const comicFontLink=document.createElement("link");
+ comicFontLink.rel="stylesheet";comicFontLink.href="https://fonts.googleapis.com/css2?family=Comic+Neue:wght@700&display=swap";document.head.append(comicFontLink);
  function comicBubble(words,x,y,tailX,tailY){
-   ctx.save();ctx.font="bold 32px system-ui";const w=ctx.measureText(words).width+48,h=65;
-   x=Math.max(18,Math.min(width-w-18,x-w/2));y=Math.max(15,Math.min(height-h-25,y));
-   ctx.fillStyle="#fff";ctx.strokeStyle="#292029";ctx.lineWidth=4;
-   ctx.beginPath();ctx.moveTo(x+w*.48,y+h-3);ctx.lineTo(tailX,tailY);ctx.lineTo(x+w*.65,y+h-3);ctx.closePath();ctx.fill();ctx.stroke();
-   ctx.beginPath();ctx.roundRect(x,y,w,h,23);ctx.fill();ctx.stroke();
-   ctx.fillStyle="#292029";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(words,x+w/2,y+h/2);ctx.restore();
+   ctx.save();ctx.font='700 32px "Comic Neue", "Comic Sans MS", cursive';
+   const im=bubbleArt[words==="FLUFFY PET!"?"shout":"normal"];
+   const lines=[];let line="";
+   for(const word of words.split(" ")){const next=line?line+" "+word:word;if(line&&ctx.measureText(next).width>490){lines.push(line);line=word;}else line=next;}if(line)lines.push(line);
+   const w=Math.max(220,Math.max(...lines.map(l=>ctx.measureText(l).width))/0.70+24),h=Math.max(105,lines.length*36+76);
+   const left=Math.max(12,Math.min(width-w-12,tailX-w/2)),top=Math.max(8,Math.min(height-h,tailY-h));
+   if(im.complete&&im.naturalWidth){ctx.imageSmoothingEnabled=true;ctx.drawImage(im,left,top,w,h);}
+   else{ctx.fillStyle="#fffaf1";ctx.strokeStyle="#503329";ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(left+w*.45,top+h*.72);ctx.lineTo(left+w*.5,top+h);ctx.lineTo(left+w*.58,top+h*.72);ctx.closePath();ctx.fill();ctx.stroke();ctx.beginPath();ctx.roundRect(left,top,w,h*.78,24);ctx.fill();ctx.stroke();}
+   ctx.fillStyle="#38251e";ctx.textAlign="center";ctx.textBaseline="middle";
+   lines.forEach((l,i)=>ctx.fillText(l,left+w/2,top+h*.40+(i-(lines.length-1)/2)*36));
+   ctx.restore();
  }
  function drawKidnap(){
    const m=scene;if(!m)return;
