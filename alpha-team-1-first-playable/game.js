@@ -258,7 +258,7 @@
     if(strongholdVisited){if(parentsReunited){const i=quests.indexOf("• Find Your Parents");if(i>=0)quests.splice(i,1);quests.push("• Return to the Village");}else if(parents.every(p=>p.released))quests.push("   Talk to Your Parents");else quests.push("   Rescue Your Parents ("+parents.filter(p=>p.released).length+"/2)");}
     if(bossStarted&&bossFed<5)quests.push("   "+(bossSources.size<5?"Find 5 Meat ("+bossSources.size+"/5)":"Feed Big Bad Rosco ("+bossFed+"/5)"));
     questEl.style.whiteSpace="pre-wrap";questEl.textContent=quests.join("\n");
-    itemsEl.textContent=[hasRod?"Fishing Rod":"",fish?"Fish ×"+fish:"",hasKey?"Silver Key":"",hasPotion?"Magic Potion":"",hasGateKey?"Gate Key":"",hasDogHouseKey?"Dog House Key":"",bossMeat?"Meat ×"+bossMeat:"",...ingredients].filter(Boolean).join(" · ")||"Empty";
+    itemsEl.textContent=[hasRod&&fish<5&&!fishingQuestDone?"Fishing Rod":"",fish?"Fish ×"+fish:"",hasKey?"Silver Key":"",hasPotion?"Magic Potion":"",hasGateKey?"Gate Key":"",hasDogHouseKey&&!mazeGateOpen?"Dog House Key":"",bossMeat?"Meat ×"+bossMeat:"",...ingredients].filter(Boolean).join(" · ")||"Empty";
   }
   const modal=document.createElement("section");
   modal.id="interaction-modal";
