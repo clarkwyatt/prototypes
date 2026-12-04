@@ -489,7 +489,7 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
  }
  const launcherShoulder={up:[15,-14],down:[-15,-14],left:[-13,-14],right:[13,-14]};
  function drawShoulderLauncher(){const im=launcherFrames[facing];if(!im||!im.naturalWidth){const [x,y]=launcherShoulder[facing]||launcherShoulder.down;ctx.save();ctx.translate(x,y);ctx.rotate(({up:-Math.PI/2,down:Math.PI/2,left:Math.PI,right:0})[facing]||0);ctx.fillStyle="#824421";ctx.fillRect(-18,-6,36,12);ctx.fillStyle="#e9b85b";ctx.fillRect(10,-8,8,16);ctx.restore();return;}const [x,y]=launcherShoulder[facing]||launcherShoulder.down;const k=44/Math.max(im.naturalWidth,im.naturalHeight);const w=im.naturalWidth*k,h=im.naturalHeight*k;const bob=walking?Math.sin(walkTime*9*Math.PI*2)*1.2:0;ctx.drawImage(im,x-w/2,y-h/2+bob,w,h);}
- function drawHero(){if(!catAssetsReady||!selectedCat)return;ctx.save();ctx.translate(hero.x,hero.y-(climbing?22:0));const equipped=state.world.launcherLoaded&&!state.world.bunnyFed&&!climbing;if(equipped&&facing==="up")drawShoulderLauncher();drawPixelCat();if(equipped&&facing!=="up")drawShoulderLauncher();ctx.restore();}
+ function drawHero(){if(!catAssetsReady||!selectedCat)return;ctx.save();ctx.translate(hero.x,hero.y-(climbing?22:0));const equipped=state.world.launcher&&!climbing;if(equipped&&facing==="up")drawShoulderLauncher();drawPixelCat();if(equipped&&facing!=="up")drawShoulderLauncher();ctx.restore();}
   const ambientHash=n=>{const v=Math.sin(n*127.1+311.7)*43758.5453;return v-Math.floor(v);};
   // Temporary ambient trial: deterministic, decorative particles only.
   function drawOutdoorAmbient(time){
