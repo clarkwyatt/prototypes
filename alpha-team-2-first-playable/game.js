@@ -236,7 +236,7 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
    if(o.description)available.push({label:"EXAMINE",run:()=>typeof o.description==="function"?o.description(state):o.description});
    if(o.dialogue)available.push({label:"TALK",run:()=>typeof o.dialogue==="function"?o.dialogue(state):o.dialogue});
    available.push(...(o.actions||[]).filter(a=>!a.when||a.when(state)));
-   for(const a of available){const b=document.createElement("button");b.textContent=a.label;if(a.primary)b.className="primary";b.onclick=()=>{const result=a.run(state);refreshUI();if(overlay.hidden)return;if(!nearby(o)){closePopup();return;}if((a.label==="EXAMINE"||a.label==="TALK")&&typeof result==="string"){el("t2copy").textContent=result;actions.replaceChildren();const ok=document.createElement("button");ok.textContent="OK";ok.className="primary";ok.onclick=closePopup;actions.append(ok);return;}openPopup(o);if(typeof result==="string")el("t2copy").textContent=result;};actions.append(b);}
+   for(const a of available){const b=document.createElement("button");b.textContent=a.label;if(a.primary)b.className="primary";b.onclick=()=>{const result=a.run(state);refreshUI();if(overlay.hidden)return;if(!nearby(o)){closePopup();return;}if((a.label==="EXAMINE"||a.label==="TALK")&&(typeof result==="string"||Array.isArray(result))){const cards=Array.isArray(result)?result:[result];let index=0;const showCard=()=>{el("t2copy").textContent=cards[index];actions.replaceChildren();const b=document.createElement("button");const final=index===cards.length-1;b.textContent=final?"OK":"NEXT";b.className="primary";b.onclick=()=>{if(final)closePopup();else{index++;showCard();}};actions.append(b);};showCard();return;}openPopup(o);if(typeof result==="string")el("t2copy").textContent=result;};actions.append(b);}
  }
  function select(e){const r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)*width/r.width,y=(e.clientY-r.top)*height/r.height;for(const o of [...objects].reverse()){if(!nearby(o))continue;const shape=outline(o);if(shape&&ctx.isPointInPath(shape,x,y)){openPopup(o);return true;}}return false;}
  const terrain={};
@@ -812,7 +812,7 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
    if(m.phase==="promise")comicBubble("I come back for you, keep you forever!",m.x+230,m.y-300,m.x+30,m.y-195);
  }
 
- const hidingCat={panel:16,name:"Frightened Cat",x:435,y:405,range:145,shape:oval(435,405,24,34),description:"A nervous black cat peeks out from beside the hollow chocolate roll.",dialogue:"You escaped the Candy Monster?! I hid inside this chocolate roll when I heard him coming. Cats have been disappearing all over Candyland. Every time that monster shows up, another cat goes missing, and we never see them again! Please be careful."};
+ const hidingCat={panel:16,name:"Frightened Cat",x:435,y:405,range:145,shape:oval(435,405,24,34),description:"A nervous black cat peeks out from beside the hollow chocolate roll.",dialogue:["You escaped the Candy Monster?! I hid inside this chocolate roll when I heard him coming.","Cats have been disappearing all over Candyland. Every time that monster shows up, another cat goes missing.","We never see them again! Please be careful."]};
  objects.push(hidingCat);footprints[16].push(oval(435,425,20,12));
  function drawHidingCat(){
    if(panel!==16||!catAssetsReady)return;
