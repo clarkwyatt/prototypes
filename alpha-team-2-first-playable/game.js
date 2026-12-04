@@ -820,7 +820,9 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
    ctx.save();ctx.translate(hidingCat.x,hidingCat.y);selectedCat="black";facing="down";walking=false;drawPixelCat();[selectedCat,facing,walking]=previous;ctx.restore();
  }
 
+ let lastDrawnPanel=0,hidingCatCallUntil=0;
  function draw(){
+   if(panel!==lastDrawnPanel){lastDrawnPanel=panel;hidingCatCallUntil=panel===16?performance.now()+1200:0;}
    const img=panel===7&&state.world.vinesEaten?unlocked7:backgrounds[panel];
    if(img.complete&&img.naturalWidth)ctx.drawImage(img,0,0,width,height);
    else{
@@ -845,6 +847,7 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
    }
    if(img.complete&&img.naturalWidth){const time=performance.now()/1000;drawOutdoorAmbient(time);drawCandyLights(time);drawChocolateWaterfall(time);drawPinkWaterfall(time);drawChocolateRiver(time);drawPanel17Waterfalls(time);drawPanel02Effects(time);}
    drawHidingCat();if(!scene?.carry)drawHero();if(scene)drawKidnap();else if(!climbing)highlights();
+   if(panel===16&&performance.now()<hidingCatCallUntil)comicBubble("Hey! Over Here!",hidingCat.x,hidingCat.y-125,hidingCat.x,hidingCat.y-43);
  }
  function move(dx,dy){
    let x=hero.x+dx,y=hero.y+dy;
