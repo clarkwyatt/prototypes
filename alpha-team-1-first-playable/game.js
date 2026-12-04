@@ -2307,6 +2307,22 @@
     const time=performance.now()/1000;
     if(!insideHome)drawOutdoorAmbient(time);
     if(!insideHome&&panel===11&&!forceFieldRemoved)drawForceFieldAmbient(time);
+    if(!insideHome&&panel===16){
+      // Warm, independently flickering light centered on the two gate lanterns.
+      ctx.save();
+      ctx.globalCompositeOperation="screen";
+      for(const [nx,ny,phase] of [[.837,.241,0],[.964,.288,2.1]]){
+        const x=nx*width,y=ny*height,r=Math.min(width,height)*.079;
+        const flicker=.82+.11*Math.sin(time*4.2+phase)+.07*Math.sin(time*9.1+phase*2);
+        const glow=ctx.createRadialGradient(x,y,0,x,y,r);
+        glow.addColorStop(0,"rgba(255,225,125,"+(.48*flicker)+")");
+        glow.addColorStop(.24,"rgba(255,178,48,"+(.31*flicker)+")");
+        glow.addColorStop(.58,"rgba(255,126,22,"+(.12*flicker)+")");
+        glow.addColorStop(1,"rgba(255,126,22,0)");
+        ctx.fillStyle=glow;ctx.fillRect(x-r,y-r,r*2,r*2);
+      }
+      ctx.restore();
+    }
     if(insideHome){
       // Hearth opening: normalized within the existing fireplace contour.
       const x=.5*width,y=.315*height,w=.065*width,h=.092*height;
