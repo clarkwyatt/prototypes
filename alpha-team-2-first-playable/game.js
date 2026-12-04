@@ -1005,15 +1005,15 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
  objects.push(twixDog);footprints[15].push(oval(1080,405,28,15));
  function drawCampSprite(im,x,y,size){if(!im||!im.complete||!im.naturalWidth)return;const k=size/Math.max(im.naturalWidth,im.naturalHeight);ctx.drawImage(im,x-im.naturalWidth*k/2,y-im.naturalHeight*k,im.naturalWidth*k,im.naturalHeight*k);}
  function drawCamp(){if(panel!==15)return;if(dogReady)drawCampSprite(dogFrames.down,1080,405,90);if(launcherObject.visible(state))drawCampSprite(launcherFrames.right,565,885,76);}
- const launcherObject={panel:15,name:"Candy Launcher",x:565,y:885,range:165,shape:oval(565,850,45,38),visible:s=>!s.world.launcher,description:"A launcher designed to fire candy.",actions:[{label:"TAKE",primary:true,run:s=>{s.world.launcher=true;s.inventory.push("Candy Launcher");campQuest();closePopup();}}]};
- const snickersObject={panel:15,name:"Supply Crates",x:550,y:320,range:175,shape:polygon([[495,235],[570,225],[625,275],[625,340],[505,345],[495,305]]),description:"Twix Dog's military supply crates.",actions:[{label:"SEARCH",primary:true,when:s=>!s.world.ammoFound,run:s=>{s.world.ammoFound=true;s.inventory.push("Snickers Ammo");campQuest();return "YOU GOT\nSNICKERS AMMO!";}}]};
+ const launcherObject={panel:15,name:"Candy Launcher",x:565,y:885,range:165,shape:oval(565,850,45,38),visible:s=>!s.world.launcher,description:"A launcher designed to fire candy.",actions:[{label:"TAKE",primary:true,run:s=>{s.world.launcher=true;s.inventory.push("Candy Launcher");if(s.world.ammoFound)loadCandyLauncher();campQuest();closePopup();}}]};
+ const snickersObject={panel:15,name:"Supply Crates",x:550,y:320,range:175,shape:polygon([[495,235],[570,225],[625,275],[625,340],[505,345],[495,305]]),description:"Twix Dog's military supply crates.",actions:[{label:"SEARCH",primary:true,when:s=>!s.world.ammoFound,run:s=>{s.world.ammoFound=true;s.inventory.push("Snickers Ammo");if(s.world.launcher){s.world.launcherLoaded=true;s.inventory=s.inventory.filter(i=>i!=="Snickers Ammo"&&i!=="Candy Launcher");s.inventory.push("Candy Launcher (Loaded)");}campQuest();return "YOU GOT\nSNICKERS AMMO!";}}]};
  objects.push(launcherObject,snickersObject);
  function loadCandyLauncher(){if(!state.world.launcher||!state.world.ammoFound||state.world.launcherLoaded||state.world.bunnyFed)return;state.world.launcherLoaded=true;state.inventory=state.inventory.filter(i=>i!=="Snickers Ammo"&&i!=="Candy Launcher");state.inventory.push("Candy Launcher (Loaded)");campQuest();refreshUI();closePopup();}
  el("t2inventory").style.pointerEvents="auto";el("t2inventory").addEventListener("click",()=>{if(!state.world.launcher||!state.world.ammoFound||state.world.launcherLoaded||state.world.bunnyFed)return;keys.clear();overlay.hidden=false;el("t2title").textContent="Candy Launcher";el("t2copy").textContent="";const im=ammoArt.cloneNode();im.style.cssText="display:block;width:80px;height:80px;object-fit:contain;margin:8px auto";el("t2copy").append(im);const actions=el("t2actions");actions.replaceChildren();const btn=document.createElement("button");btn.className="primary";btn.textContent="LOAD CANDY LAUNCHER";btn.onclick=loadCandyLauncher;actions.append(btn);});
 
  let candyShot=null,shotCooldown=0;
  const aimVectors={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
- function canFireCandy(){return state.world.launcherLoaded&&!scene&&!climbing&&overlay.hidden&&!catScreen.isConnected;}
+ function canFireCandy(){return state.world.launcher&&state.world.ammoFound&&!state.world.bunnyFed&&!scene&&!climbing&&overlay.hidden&&!catScreen.isConnected;}
  function fireCandy(){if(!canFireCandy()||candyShot||shotCooldown>0)return;const [dx,dy]=aimVectors[facing]||aimVectors.down;const [sx,sy]=launcherShoulder[facing]||launcherShoulder.down;candyShot={x:hero.x+sx+dx*22,y:hero.y+sy+dy*22,dx,dy,t:0,panel};shotCooldown=.25;}
  function updateCandyShot(dt){
    shotCooldown=Math.max(0,shotCooldown-dt);
@@ -1030,7 +1030,7 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
    if(p.t>1.5||p.x<0||p.x>width||p.y<0||p.y>height)candyShot=null;
  }
  function drawCandyCombat(){
-   if(candyShot){const p=candyShot;ctx.save();ctx.strokeStyle="rgba(255,213,118,.8)";ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(p.x-p.dx*24,p.y-p.dy*24);ctx.lineTo(p.x,p.y);ctx.stroke();if(ammoArt.complete&&ammoArt.naturalWidth)drawCampSprite(ammoArt,p.x,p.y+12,30);else{ctx.fillStyle="#86451e";ctx.fillRect(p.x-10,p.y-7,20,14);}ctx.restore();}
+   if(candyShot){const p=candyShot;ctx.save();ctx.strokeStyle="rgba(255,213,118,.8)";ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(p.x-p.dx*24,p.y-p.dy*24);ctx.lineTo(p.x,p.y);ctx.stroke();ctx.translate(p.x,p.y);ctx.rotate(Math.atan2(p.dy,p.dx)+p.t*9);ctx.fillStyle="#704021";ctx.fillRect(-22,-10,44,20);ctx.fillStyle="#fff3dc";ctx.fillRect(-17,-7,34,14);ctx.fillStyle="#243d88";ctx.font="bold 8px sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText("SNICKERS",0,0);if(ammoArt.complete&&ammoArt.naturalWidth){const k=48/Math.max(ammoArt.naturalWidth,ammoArt.naturalHeight);ctx.drawImage(ammoArt,-ammoArt.naturalWidth*k/2,-ammoArt.naturalHeight*k/2,ammoArt.naturalWidth*k,ammoArt.naturalHeight*k);}ctx.restore();}
    if(panel===14&&bunny.mode==="eating"){drawCampSprite(ammoArt,bunny.x+20,bunny.y-35,32);for(let i=0;i<5;i++){const a=i*1.26+bunny.t*3;ctx.fillStyle="#e6a64a";ctx.beginPath();ctx.arc(bunny.x+Math.cos(a)*35,bunny.y-50+Math.sin(a)*22,3,0,Math.PI*2);ctx.fill();}}
  }
  function updateBunny(dt){
@@ -1136,7 +1136,7 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
 
 
  window.addEventListener("resize",resize);
- window.addEventListener("keydown",e=>{if(catScreen.isConnected||scene)return;if(!overlay.hidden){if(e.key==="Escape")closePopup();return;}if(e.key===" "&&canFireCandy()){e.preventDefault();if(!e.repeat)fireCandy();return;}keys.add(e.key.length===1?e.key.toLowerCase():e.key);if(e.key.startsWith("Arrow")||e.key===" ")e.preventDefault();});
+ window.addEventListener("keydown",e=>{if(catScreen.isConnected||scene)return;if(!overlay.hidden){if(e.key==="Escape")closePopup();return;}if((e.code==="Space"||e.key===" ")&&canFireCandy()){e.preventDefault();if(!e.repeat)fireCandy();return;}keys.add(e.key.length===1?e.key.toLowerCase():e.key);if(e.key.startsWith("Arrow")||e.key===" ")e.preventDefault();});
  window.addEventListener("keyup",e=>keys.delete(e.key.length===1?e.key.toLowerCase():e.key));
  window.addEventListener("blur",()=>{keys.clear();});
  // Development-only console navigation, including the kidnapping panel.
