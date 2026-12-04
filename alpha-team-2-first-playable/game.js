@@ -1035,7 +1035,7 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
  function updateBunny(dt){
    if(panel!==14){if(bunny.mode==="eating")bunny.mode="fed";if(!state.world.bunnyFed){bunny.mode="idle";bunny.x=395;bunny.y=270;bunny.t=0;bunny.dir="down";}return;}
    if(!bunnyReady||state.world.bunnyFed)return;
-   if(bunny.mode==="idle"&&hero.y<510){bunny.mode="shout";bunny.t=0;if(!state.world.launcherLoaded)campQuest();refreshUI();}
+   if(bunny.mode==="idle"&&hero.y<510){if(state.world.bunnyCalled){bunny.mode="chase";bunny.x=480;bunny.y=415;}else{state.world.bunnyCalled=true;bunny.mode="shout";}bunny.t=0;if(!state.world.launcherLoaded)campQuest();refreshUI();}
    bunny.t+=dt;
    if(bunny.mode==="shout"&&bunny.t>=2.8){bunny.mode="chase";bunny.y=415;bunny.x=480;}
    if(bunny.mode!=="chase")return;
@@ -1050,7 +1050,9 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
  }
  let lastDrawnPanel=0,hidingCatCallUntil=0;
  function draw(){
-   if(panel!==lastDrawnPanel){lastDrawnPanel=panel;hidingCatCallUntil=((panel===16&&!state.world.hidingCatCalled)||(panel===19&&!state.world.warningCatCalled)||(panel===2&&!state.world.vendorCalled)||panel===15)?performance.now()+2800:0;if(panel===16)state.world.hidingCatCalled=true;if(panel===2)state.world.vendorCalled=true;if(panel===19)state.world.warningCatCalled=true;}
+   if(panel!==lastDrawnPanel){lastDrawnPanel=panel;hidingCatCallUntil=0;}
+   const calloutKey=({2:"vendorCalled",15:"twixDogCalled",16:"hidingCatCalled",19:"warningCatCalled"})[panel];
+   if(calloutKey&&!state.world[calloutKey]&&(panel!==15||dogReady)&&(panel!==2||!state.world.powerPaws)){state.world[calloutKey]=true;hidingCatCallUntil=performance.now()+2800;}
    const img=panel===7&&state.world.vinesEaten?unlocked7:backgrounds[panel];
    if(img.complete&&img.naturalWidth)ctx.drawImage(img,0,0,width,height);
    else{
