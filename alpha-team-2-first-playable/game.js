@@ -875,6 +875,10 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
  const warningCat={panel:19,name:"Concerned Cat",x:1190,y:282,range:170,shape:oval(1190,282,24,34),description:"A concerned gray tabby keeps a watchful eye on the path ahead.",dialogue:["Watch out! The bunny up ahead is HANGRY! You know, hungry AND angry!","I wouldn't try talking to him until you've found something to feed him.","Maybe there's something further along that could help. Good luck!"]};
  objects.push(warningCat);registerIdleCat(warningCat,"gray_tabby","left");
  function drawWarningCat(){drawIdleCat(warningCat);}
+ const wallCat={panel:22,name:"Adventurous Cat",x:1010,y:650,range:155,description:"A curious calico gazes up at the towering Rock Candy Wall.",dialogue:["Just look at that Rock Candy Wall! It goes all the way up to the sky!","If you're going to try climbing it, make sure you've got the right gear. Some of those jumps look pretty tricky!"]};
+ objects.push(wallCat);registerIdleCat(wallCat,"calico","up");
+ function drawWallCat(){drawIdleCat(wallCat);}
+
 
  const bunnyFrames={};let bunnyReady=false;
  const bunny={x:395,y:270,dir:"down",mode:"idle",t:0};
@@ -1065,7 +1069,7 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
      }
    }
    if(img.complete&&img.naturalWidth){const time=performance.now()/1000;drawOutdoorAmbient(time);drawCandyLights(time);drawChocolateWaterfall(time);drawPinkWaterfall(time);drawChocolateRiver(time);drawPanel17Waterfalls(time);drawPanel02Effects(time);}
-   drawHidingCat();drawHeightsCat();drawLicoriceCat();drawWarningCat();drawPawVendor();drawBunny();if(!scene?.carry)drawHero();drawCandyCombat();if(scene)drawKidnap();else if(!climbing)highlights();
+   drawHidingCat();drawHeightsCat();drawLicoriceCat();drawWarningCat();drawWallCat();drawPawVendor();drawBunny();if(!scene?.carry)drawHero();drawCandyCombat();if(scene)drawKidnap();else if(!climbing)highlights();
    if(panel===2&&performance.now()<hidingCatCallUntil&&!state.world.powerPaws)comicBubble("Psst! Wanna jump higher?",550,160,550,265);
    if(panel===15&&dogReady&&performance.now()<hidingCatCallUntil)comicBubble("TO ATTENTION, SOLDIER!",1080,230,1080,315);
    if(panel===19&&performance.now()<hidingCatCallUntil)comicBubble("HEY!",warningCat.x,warningCat.y-125,warningCat.x,warningCat.y-43);
