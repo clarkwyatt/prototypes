@@ -527,6 +527,31 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
    ctx.restore();
  }
 
+
+ function drawChocolateWaterfall(time){
+   if(panel!==11||climbing)return;
+   ctx.save();ctx.scale(width/1439,height/845);
+   // Confine falling highlights to the painted chocolate stream.
+   ctx.save();ctx.beginPath();
+   [[1132,113],[1161,101],[1200,96],[1232,101],[1210,132],[1193,181],[1182,235],[1174,277],[1157,290],[1102,281],[1110,242],[1118,186],[1124,143]].forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));
+   ctx.closePath();ctx.clip();ctx.lineCap="round";
+   for(let i=0;i<19;i++){
+     const phase=(time*(.65+ambientHash(i+41)*.4)+ambientHash(i+81))%1;
+     const y=105+phase*188,x=1140+ambientHash(i+21)*78-(y-105)*.19;
+     ctx.strokeStyle="rgba(255,204,139,"+(.13+.25*Math.sin(phase*Math.PI))+")";
+     ctx.lineWidth=1.3+ambientHash(i+61)*2;
+     ctx.beginPath();ctx.moveTo(x,y);ctx.quadraticCurveTo(x-2,y+10,x-5,y+22);ctx.stroke();
+   }
+   ctx.restore();
+   // Expanding elliptical ripples on the chocolate pool, below the foam.
+   ctx.save();ctx.beginPath();ctx.moveTo(1020,282);ctx.quadraticCurveTo(1090,272,1188,286);ctx.lineTo(1210,301);ctx.lineTo(1150,328);ctx.quadraticCurveTo(1060,342,1021,317);ctx.closePath();ctx.clip();
+   for(let i=0;i<4;i++){
+     const q=(time*.72+i/4)%1;
+     ctx.strokeStyle="rgba(255,211,155,"+(.48*(1-q))+")";ctx.lineWidth=1.5;
+     ctx.beginPath();ctx.ellipse(1127,300,12+q*88,3+q*23,0,0,Math.PI*2);ctx.stroke();
+   }
+   ctx.restore();ctx.restore();
+ }
  function draw(){
    const img=panel===7&&state.world.vinesEaten?unlocked7:backgrounds[panel];
    if(img.complete&&img.naturalWidth)ctx.drawImage(img,0,0,width,height);
@@ -550,7 +575,7 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
        }
      }
    }
-   if(img.complete&&img.naturalWidth){const time=performance.now()/1000;drawOutdoorAmbient(time);drawCandyLights(time);}
+   if(img.complete&&img.naturalWidth){const time=performance.now()/1000;drawOutdoorAmbient(time);drawCandyLights(time);drawChocolateWaterfall(time);}
    drawHero();if(!climbing)highlights();
  }
  function move(dx,dy){
