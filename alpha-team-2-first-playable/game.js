@@ -249,7 +249,7 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
    keys.clear();overlay.hidden=false;el("t2title").textContent=o.name;el("t2copy").textContent="";const actions=el("t2actions");actions.replaceChildren();
    const available=[];
    if(o.description)available.push({label:"EXAMINE",run:()=>typeof o.description==="function"?o.description(state):o.description});
-   if(o.dialogue)available.push({label:"TALK",run:()=>typeof o.dialogue==="function"?o.dialogue(state):o.dialogue});
+   if(o.dialogue&&(!o.canTalk||o.canTalk(state)))available.push({label:"TALK",run:()=>typeof o.dialogue==="function"?o.dialogue(state):o.dialogue});
    available.push(...(o.actions||[]).filter(a=>!a.when||a.when(state)));
    for(const a of available){const b=document.createElement("button");b.textContent=a.label;if(a.primary)b.className="primary";b.onclick=()=>{const result=a.run(state);refreshUI();if(overlay.hidden)return;if(!nearby(o)){closePopup();return;}if((a.label==="EXAMINE"||a.label==="TALK"||a.label==="SEARCH"||a.label==="BUY POWER PAWS")&&(typeof result==="string"||Array.isArray(result))){const cards=Array.isArray(result)?result:[result];let index=0;const showCard=()=>{el("t2copy").textContent=cards[index];el("t2copy").style.whiteSpace="pre-line";if(a.label==="BUY POWER PAWS"){const im=pawArt.item.cloneNode();im.style.cssText="display:block;width:100px;height:100px;object-fit:contain;margin:10px auto";el("t2copy").append(im);}actions.replaceChildren();const b=document.createElement("button");const final=index===cards.length-1;b.textContent=final?"OK":"NEXT";b.className="primary";b.onclick=()=>{if(final)closePopup();else{index++;showCard();}};actions.append(b);};showCard();return;}openPopup(o);if(typeof result==="string")el("t2copy").textContent=result;};actions.append(b);}
  }
@@ -812,10 +812,10 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
  comicFontLink.rel="stylesheet";comicFontLink.href="https://fonts.googleapis.com/css2?family=Comic+Neue:wght@700&display=swap";document.head.append(comicFontLink);
  function comicBubble(words,x,y,tailX,tailY){
    ctx.save();ctx.font='700 32px "Comic Neue", "Comic Sans MS", cursive';
-   const im=bubbleArt[(words==="FLUFFY PET!"||words==="HEY!")?"shout":"normal"];
+   const im=bubbleArt[(words==="FLUFFY PET!"||words==="HEY!"||words==="I'M HANGRY! FEED ME!")?"shout":"normal"];
    const lines=[];let line="";
    for(const word of words.split(" ")){const next=line?line+" "+word:word;if(line&&ctx.measureText(next).width>490){lines.push(line);line=word;}else line=next;}if(line)lines.push(line);
-   const shout=words==="FLUFFY PET!"||words==="HEY!";
+   const shout=words==="FLUFFY PET!"||words==="HEY!"||words==="I'M HANGRY! FEED ME!";
    const w=Math.max(240,Math.max(...lines.map(l=>ctx.measureText(l).width))/(shout?0.58:0.66)+24),h=Math.max(shout?130:112,lines.length*36+84);
    const left=Math.max(12,Math.min(width-w-12,tailX-w/2)),top=Math.max(8,Math.min(height-h-22,tailY-h));
    if(im.complete&&im.naturalWidth){ctx.imageSmoothingEnabled=true;ctx.drawImage(im,left,top,w,h);}
@@ -867,6 +867,78 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
    const previous=[selectedCat,facing,walking];
    ctx.save();ctx.translate(warningCat.x,warningCat.y);selectedCat="gray_tabby";facing="left";walking=false;drawPixelCat();[selectedCat,facing,walking]=previous;ctx.restore();
  }
+
+ const bunnyFrames={};let bunnyReady=false;
+ const bunny={x:395,y:270,dir:"down",mode:"idle",t:0};
+ async function loadBunny(){
+    const response = await fetch("assets/animals/team2_snickers_bunny_sprites_v1.zip");
+    if (!response.ok) throw Error("Sprite archive HTTP "+response.status);
+    const data = new Uint8Array(await response.arrayBuffer());
+    const view = new DataView(data.buffer);
+    const decoder = new TextDecoder();
+    const files = new Map();
+    // Read the ZIP central directory, which supplies the authoritative sizes/offsets.
+    for(let p=0;p+46<=data.length;p++){
+      if(view.getUint32(p,true)!==0x02014b50)continue;
+      const method=view.getUint16(p+10,true), compressed=view.getUint32(p+20,true);
+      const nameLen=view.getUint16(p+28,true),extra=view.getUint16(p+30,true),comment=view.getUint16(p+32,true);
+      const name=decoder.decode(data.subarray(p+46,p+46+nameLen));
+      const local=view.getUint32(p+42,true);
+      if(view.getUint32(local,true)!==0x04034b50)throw Error("Invalid ZIP entry");
+      const start=local+30+view.getUint16(local+26,true)+view.getUint16(local+28,true);
+      files.set(name,{start,compressed,method});
+      p+=45+nameLen+extra+comment;
+    }
+    async function unpack(name){
+      const f=files.get(name);
+      if(!f)throw Error("Missing sprite: "+name);
+      const bytes=data.slice(f.start,f.start+f.compressed);
+      let raw;
+      if(f.method===0)raw=bytes;
+      else if(f.method===8){
+        const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+        raw=new Uint8Array(await new Response(stream).arrayBuffer());
+      } else throw Error("Unsupported ZIP compression");
+      if(raw.length<26||raw[0]!==137||raw[1]!==80||raw[2]!==78||raw[3]!==71)throw Error("Invalid PNG "+name);
+      // PNG color type 6 is RGBA, 4 is grayscale+alpha, 3 can use tRNS.
+      if(![3,4,6].includes(raw[25]))throw Error("Sprite missing transparency: "+name);
+      const url=URL.createObjectURL(new Blob([raw],{type:"image/png"}));
+      const img=new Image();
+      try {img.src=url;await img.decode();return img;}
+      finally {URL.revokeObjectURL(url);}
+    }
+
+   for(const dir of ["up","down","left","right"]){
+     const aliases=dir==="up"?["up","back"]:dir==="down"?["down","front","forward"]:[dir];
+     const names=[...files.keys()].filter(n=>n.toLowerCase().endsWith(".png")&&aliases.some(d=>new RegExp("(^|[/_-])"+d+"([/_-]|\\.)","i").test(n)));
+     const walks=names.filter(n=>/walk/i.test(n)).sort();const chosen=walks.length?walks:names.sort();
+     if(!chosen.length)throw Error("Missing bunny direction "+dir);
+     bunnyFrames[dir]=await Promise.all(chosen.map(unpack));
+   }bunnyReady=true;
+ }
+
+ loadBunny().catch(e=>console.error("Bunny sprites:",e));
+ const bunnyObject={panel:14,name:"Snickers Bunny",canTalk:s=>s.world.bunnyFed,get x(){return bunny.x;},get y(){return bunny.y;},range:220,shape:()=>oval(bunny.x,bunny.y-40,40,55),visible:()=>bunnyReady,description:s=>s.world.bunnyFed?"A much happier bunny.":"A very hangry bunny!",dialogue:s=>s.world.bunnyFed?"Ahhh! That's much better. Thank you!":"I'M HANGRY! FEED ME!",actions:[{label:"FIRE CANDY LAUNCHER",primary:true,when:s=>s.world.launcherLoaded&&!s.world.bunnyFed,run:s=>{s.world.bunnyFed=true;s.world.launcherLoaded=false;bunny.mode="fed";s.inventory=s.inventory.filter(i=>i!=="Snickers");s.quest="";return "The Snickers Bunny happily munches on the candy!";}}]};
+ objects.push(bunnyObject);
+ const launcherObject={panel:20,name:"Candy Launcher",x:510,y:470,range:150,shape:oval(510,440,48,35),visible:s=>!s.world.launcher,description:"A launcher designed to fire candy.",actions:[{label:"TAKE",primary:true,run:s=>{s.world.launcher=true;s.inventory.push("Candy Launcher");s.quest="Find Snickers";closePopup();}}]};
+ const snickersObject={panel:20,name:"Snickers",x:610,y:470,range:150,shape:oval(610,445,38,28),visible:s=>s.world.launcher&&!s.world.launcherLoaded&&!s.world.bunnyFed,description:"Chocolate bars filled with peanuts and caramel.",actions:[{label:"LOAD CANDY LAUNCHER",primary:true,run:s=>{s.world.launcherLoaded=true;s.inventory.push("Snickers");s.quest="Feed Snickers Bunny";closePopup();}}]};
+ objects.push(launcherObject,snickersObject);
+ function updateBunny(dt){
+   if(panel!==14){if(!state.world.bunnyFed){bunny.mode="idle";bunny.x=395;bunny.y=270;bunny.t=0;bunny.dir="down";}return;}
+   if(!bunnyReady||state.world.bunnyFed)return;
+   if(bunny.mode==="idle"&&hero.y<510){bunny.mode="shout";bunny.t=0;if(!state.world.launcherLoaded)state.quest=state.world.launcher?"Find Snickers":"Find Candy Launcher";refreshUI();}
+   bunny.t+=dt;
+   if(bunny.mode==="shout"&&bunny.t>=2.8){bunny.mode="chase";bunny.y=415;bunny.x=480;}
+   if(bunny.mode!=="chase")return;
+   const dx=hero.x-bunny.x,dy=hero.y-bunny.y,d=Math.hypot(dx,dy);
+   if(d<55){closePopup();panel=24;hero.x=850;hero.y=480;keys.clear();bunny.mode="idle";bunny.x=395;bunny.y=270;return;}
+   bunny.dir=Math.abs(dx)>Math.abs(dy)?(dx>0?"right":"left"):(dy>0?"down":"up");
+   bunny.x+=dx/d*290*dt;bunny.y+=dy/d*290*dt;
+ }
+ function drawBunny(){
+   if(panel===14&&bunnyReady){const frames=bunnyFrames[bunny.dir],im=frames[bunny.mode==="chase"?Math.floor(bunny.t*7)%frames.length:0];const scale=110/Math.max(im.naturalWidth,im.naturalHeight),w=im.naturalWidth*scale,h=im.naturalHeight*scale;ctx.drawImage(im,bunny.x-w/2,bunny.y-h,w,h);if(bunny.mode==="shout")comicBubble("I'M HANGRY! FEED ME!",bunny.x,bunny.y-180,bunny.x,bunny.y-105);}
+   if(panel===20){ctx.save();if(launcherObject.visible(state)){ctx.fillStyle="#9c592c";ctx.fillRect(470,427,75,24);ctx.fillStyle="#e8b84e";ctx.fillRect(530,422,16,34);ctx.fillStyle="#754329";ctx.fillRect(486,450,17,19);}if(snickersObject.visible(state)){ctx.fillStyle="#6c391f";ctx.fillRect(580,431,60,26);ctx.fillStyle="#d9a36a";ctx.fillRect(580,431,60,6);}ctx.restore();}
+ }
  let lastDrawnPanel=0,hidingCatCallUntil=0;
  function draw(){
    if(panel!==lastDrawnPanel){lastDrawnPanel=panel;hidingCatCallUntil=(panel===16||panel===19||panel===2)?performance.now()+2800:0;}
@@ -893,7 +965,7 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
      }
    }
    if(img.complete&&img.naturalWidth){const time=performance.now()/1000;drawOutdoorAmbient(time);drawCandyLights(time);drawChocolateWaterfall(time);drawPinkWaterfall(time);drawChocolateRiver(time);drawPanel17Waterfalls(time);drawPanel02Effects(time);}
-   drawHidingCat();drawHeightsCat();drawLicoriceCat();drawWarningCat();drawPawVendor();if(!scene?.carry)drawHero();if(scene)drawKidnap();else if(!climbing)highlights();
+   drawHidingCat();drawHeightsCat();drawLicoriceCat();drawWarningCat();drawPawVendor();drawBunny();if(!scene?.carry)drawHero();if(scene)drawKidnap();else if(!climbing)highlights();
    if(panel===2&&performance.now()<hidingCatCallUntil&&!state.world.powerPaws)comicBubble("Psst! Wanna jump higher?",550,160,550,265);
    if(panel===19&&performance.now()<hidingCatCallUntil)comicBubble("HEY!",warningCat.x,warningCat.y-125,warningCat.x,warningCat.y-43);
    if(panel===16&&performance.now()<hidingCatCallUntil)comicBubble("Hey! Over Here!",hidingCat.x,hidingCat.y-125,hidingCat.x,hidingCat.y-43);
@@ -941,6 +1013,7 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
    let dy=Number(keys.has("ArrowDown")||keys.has("s"))-Number(keys.has("ArrowUp")||keys.has("w"));
 
    const len=Math.hypot(dx,dy);walking=!!len&&overlay.hidden&&!catScreen.isConnected&&!scene;if(walking){facing=Math.abs(dx)>Math.abs(dy)?(dx>0?"right":"left"):(dy>0?"down":"up");walkTime+=dt;}if(catScreen.isConnected||!overlay.hidden){}else if(scene)updateKidnap(dt);else if(climbing)climbStep(dt);else if(len)move(dx/len*hero.speed*dt,dy/len*hero.speed*dt);
+   if(!scene&&!climbing&&overlay.hidden&&!catScreen.isConnected)updateBunny(dt);
    draw();requestAnimationFrame(update);
  }
 
