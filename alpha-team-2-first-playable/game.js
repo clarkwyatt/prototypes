@@ -812,10 +812,10 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
  comicFontLink.rel="stylesheet";comicFontLink.href="https://fonts.googleapis.com/css2?family=Comic+Neue:wght@700&display=swap";document.head.append(comicFontLink);
  function comicBubble(words,x,y,tailX,tailY){
    ctx.save();ctx.font='700 32px "Comic Neue", "Comic Sans MS", cursive';
-   const im=bubbleArt[words==="FLUFFY PET!"?"shout":"normal"];
+   const im=bubbleArt[(words==="FLUFFY PET!"||words==="HEY!")?"shout":"normal"];
    const lines=[];let line="";
    for(const word of words.split(" ")){const next=line?line+" "+word:word;if(line&&ctx.measureText(next).width>490){lines.push(line);line=word;}else line=next;}if(line)lines.push(line);
-   const shout=words==="FLUFFY PET!";
+   const shout=words==="FLUFFY PET!"||words==="HEY!";
    const w=Math.max(240,Math.max(...lines.map(l=>ctx.measureText(l).width))/(shout?0.58:0.66)+24),h=Math.max(shout?130:112,lines.length*36+84);
    const left=Math.max(12,Math.min(width-w-12,tailX-w/2)),top=Math.max(8,Math.min(height-h-22,tailY-h));
    if(im.complete&&im.naturalWidth){ctx.imageSmoothingEnabled=true;ctx.drawImage(im,left,top,w,h);}
@@ -860,9 +860,16 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
    const previous=[selectedCat,facing,walking];
    ctx.save();ctx.translate(licoriceCat.x,licoriceCat.y);selectedCat="tuxedo";facing="right";walking=false;drawPixelCat();[selectedCat,facing,walking]=previous;ctx.restore();
  }
+ const warningCat={panel:19,name:"Concerned Cat",x:1190,y:282,range:170,shape:oval(1190,282,24,34),description:"A concerned gray tabby keeps a watchful eye on the path ahead.",dialogue:["Watch out! The bunny up ahead is HANGRY! You know, hungry AND angry!","I wouldn't try talking to him until you've found something to feed him.","Maybe there's something further along that could help. Good luck!"]};
+ objects.push(warningCat);footprints[19].push(oval(1190,302,20,12));
+ function drawWarningCat(){
+   if(panel!==19||!catAssetsReady)return;
+   const previous=[selectedCat,facing,walking];
+   ctx.save();ctx.translate(warningCat.x,warningCat.y);selectedCat="gray_tabby";facing="left";walking=false;drawPixelCat();[selectedCat,facing,walking]=previous;ctx.restore();
+ }
  let lastDrawnPanel=0,hidingCatCallUntil=0;
  function draw(){
-   if(panel!==lastDrawnPanel){lastDrawnPanel=panel;hidingCatCallUntil=(panel===16||panel===21||panel===2)?performance.now()+2800:0;}
+   if(panel!==lastDrawnPanel){lastDrawnPanel=panel;hidingCatCallUntil=(panel===16||panel===19||panel===2)?performance.now()+2800:0;}
    const img=panel===7&&state.world.vinesEaten?unlocked7:backgrounds[panel];
    if(img.complete&&img.naturalWidth)ctx.drawImage(img,0,0,width,height);
    else{
@@ -886,8 +893,9 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
      }
    }
    if(img.complete&&img.naturalWidth){const time=performance.now()/1000;drawOutdoorAmbient(time);drawCandyLights(time);drawChocolateWaterfall(time);drawPinkWaterfall(time);drawChocolateRiver(time);drawPanel17Waterfalls(time);drawPanel02Effects(time);}
-   drawHidingCat();drawHeightsCat();drawLicoriceCat();drawPawVendor();if(!scene?.carry)drawHero();if(scene)drawKidnap();else if(!climbing)highlights();
+   drawHidingCat();drawHeightsCat();drawLicoriceCat();drawWarningCat();drawPawVendor();if(!scene?.carry)drawHero();if(scene)drawKidnap();else if(!climbing)highlights();
    if(panel===2&&performance.now()<hidingCatCallUntil&&!state.world.powerPaws)comicBubble("Psst! Wanna jump higher?",550,160,550,265);
+   if(panel===19&&performance.now()<hidingCatCallUntil)comicBubble("HEY!",warningCat.x,warningCat.y-125,warningCat.x,warningCat.y-43);
    if(panel===16&&performance.now()<hidingCatCallUntil)comicBubble("Hey! Over Here!",hidingCat.x,hidingCat.y-125,hidingCat.x,hidingCat.y-43);
  }
  function move(dx,dy){
