@@ -216,10 +216,12 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
  function blocked(x,y){const shapes=[...(footprints[panel]||[]),...(panel===7&&!state.world.vinesEaten?[vines]:[])];return shapes.some(p=>ctx.isPointInPath(p,x,y)||ctx.isPointInPath(p,x-17,y)||ctx.isPointInPath(p,x+17,y)||ctx.isPointInPath(p,x,y+15)||ctx.isPointInPath(p,x,y-15));}
 
  const stage=document.createElement("main");
+ stage.setAttribute("data-team2-game","");
  stage.style.cssText="position:relative;overflow:hidden;flex:none";
  canvas.before(stage);stage.append(canvas);
  const style=document.createElement("style");
  style.textContent=`
+ [data-team2-game],[data-team2-game] *{user-select:none!important;-webkit-user-select:none!important;-webkit-touch-callout:none;}
  #team2hud{position:absolute;inset:12px 14px auto;display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:start;pointer-events:none;font:800 13px system-ui,sans-serif;color:#28513e}
  .t2panel{background:linear-gradient(145deg,#fffdf5,#f8efd9);border:2px solid #e4d0a0;border-radius:15px;padding:8px 13px;box-shadow:0 4px 0 #28473724,0 8px 18px #1a352d35}
  .t2label{display:block;font-size:10px;letter-spacing:.08em;color:#80652f}
