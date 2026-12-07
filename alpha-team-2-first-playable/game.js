@@ -1013,8 +1013,8 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
 
  let candyShot=null,shotCooldown=0;
  const aimVectors={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
- function canFireCandy(){return (panel===25&&boss?boss.mode!=="intro"&&boss.mode!=="victory"&&boss.mode!=="loss"&&state.world.launcher:state.world.launcher&&state.world.ammoFound)&&!scene&&!climbing&&overlay.hidden&&!catScreen.isConnected;}
- function fireCandy(){if(!canFireCandy()||candyShot||shotCooldown>0)return;const [dx,dy]=aimVectors[facing]||aimVectors.down;const [sx,sy]=launcherShoulder[facing]||launcherShoulder.down;candyShot={x:hero.x+sx+dx*22,y:hero.y+sy+dy*22,dx,dy,t:0,panel};shotCooldown=.25;}
+ function canFireCandy(){if(endingTime>=0)return false;return (panel===25&&boss?boss.mode!=="intro"&&boss.mode!=="victory"&&boss.mode!=="loss"&&state.world.launcher:state.world.launcher&&state.world.ammoFound)&&!scene&&!climbing&&overlay.hidden&&!catScreen.isConnected;}
+ function fireCandy(){if(!canFireCandy()||candyShot||shotCooldown>0)return;const [dx,dy]=aimVectors[facing]||aimVectors.down;const [sx,sy]=launcherShoulder[facing]||launcherShoulder.down;candyShot={x:hero.x+sx+dx*22,y:hero.y+sy+dy*22,dx,dy,t:0,panel,gold:panel===25&&boss?boss.loadedGold:""};if(panel===25&&boss)boss.loadedGold="";shotCooldown=.25;}
  function updateCandyShot(dt){
    shotCooldown=Math.max(0,shotCooldown-dt);
    if(candyShot&&candyShot.panel!==panel)candyShot=null;
@@ -1022,7 +1022,7 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
    if(!candyShot)return;const p=candyShot;p.t+=dt;
    const steps=Math.max(1,Math.ceil(720*dt/10));
    for(let i=0;i<steps;i++){p.x+=p.dx*720*dt/steps;p.y+=p.dy*720*dt/steps;
-     if(panel===25&&boss&&boss.hp>0&&boss.mode!=="intro"&&Math.abs(p.x-boss.x)<90&&p.y>boss.y-185&&p.y<boss.y+20){candyShot=null;damageBoss(10);return;}
+     if(panel===25&&boss&&boss.hp>0&&boss.mode!=="intro"&&Math.abs(p.x-boss.x)<90&&p.y>boss.y-185&&p.y<boss.y+20){candyShot=null;damageBoss(p.gold&&p.gold===boss.weak?40:10);return;}
      if(panel===14&&bunnyReady&&!state.world.bunnyFed&&Math.abs(p.x-bunny.x)<55&&p.y>bunny.y-110&&p.y<bunny.y+15){
        candyShot=null;state.world.bunnyFed=true;state.world.launcherLoaded=false;bunny.mode="eating";bunny.t=0;
        state.inventory=state.inventory.filter(i=>i!=="Snickers Ammo"&&i!=="Candy Launcher (Loaded)");state.inventory.push("Candy Launcher");state.quest="";refreshUI();return;
@@ -1031,7 +1031,7 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
    if(p.t>1.5||p.x<0||p.x>width||p.y<0||p.y>height)candyShot=null;
  }
  function drawCandyCombat(){
-   if(candyShot){const p=candyShot;ctx.save();ctx.strokeStyle="rgba(255,213,118,.8)";ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(p.x-p.dx*24,p.y-p.dy*24);ctx.lineTo(p.x,p.y);ctx.stroke();ctx.translate(p.x,p.y);ctx.rotate(Math.atan2(p.dy,p.dx)+p.t*9);ctx.fillStyle="#704021";ctx.fillRect(-22,-10,44,20);ctx.fillStyle="#fff3dc";ctx.fillRect(-17,-7,34,14);ctx.fillStyle="#243d88";ctx.font="bold 8px sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText("SNICKERS",0,0);if(ammoArt.complete&&ammoArt.naturalWidth){const k=48/Math.max(ammoArt.naturalWidth,ammoArt.naturalHeight);ctx.drawImage(ammoArt,-ammoArt.naturalWidth*k/2,-ammoArt.naturalHeight*k/2,ammoArt.naturalWidth*k,ammoArt.naturalHeight*k);}ctx.restore();}
+   if(candyShot){const p=candyShot;ctx.save();ctx.strokeStyle="rgba(255,213,118,.8)";ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(p.x-p.dx*24,p.y-p.dy*24);ctx.lineTo(p.x,p.y);ctx.stroke();ctx.translate(p.x,p.y);ctx.rotate(Math.atan2(p.dy,p.dx)+p.t*9);ctx.fillStyle=p.gold?"#ffd044":"#704021";ctx.fillRect(-22,-10,44,20);ctx.fillStyle="#fff3dc";ctx.fillRect(-17,-7,34,14);ctx.fillStyle="#243d88";ctx.font="bold 8px sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText("SNICKERS",0,0);if(!p.gold&&ammoArt.complete&&ammoArt.naturalWidth){const k=48/Math.max(ammoArt.naturalWidth,ammoArt.naturalHeight);ctx.drawImage(ammoArt,-ammoArt.naturalWidth*k/2,-ammoArt.naturalHeight*k/2,ammoArt.naturalWidth*k,ammoArt.naturalHeight*k);}ctx.restore();}
    if(panel===14&&bunny.mode==="eating"){drawCampSprite(ammoArt,bunny.x+20,bunny.y-35,32);for(let i=0;i<5;i++){const a=i*1.26+bunny.t*3;ctx.fillStyle="#e6a64a";ctx.beginPath();ctx.arc(bunny.x+Math.cos(a)*35,bunny.y-50+Math.sin(a)*22,3,0,Math.PI*2);ctx.fill();}}
  }
  function updateBunny(dt){
@@ -1053,10 +1053,14 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
  const partyPositions={};let partyPanel=0,challengePending=false,arenaAccepted=false;
  function resolveChallenge(yes){challengePending=false;overlay.hidden=true;keys.clear();arenaAccepted=yes;if(yes&&!state.world.monsterDefeated)startBoss();if(!yes){panel=20;hero.x=800;hero.y=835;partyPanel=0;} }
  function challengePrompt(){challengePending=true;keys.clear();overlay.hidden=false;el("t2title").textContent="Candy Monster";el("t2copy").textContent="Are you ready to challenge the Candy Monster?";const actions=el("t2actions");actions.replaceChildren();for(const yes of [true,false]){const b=document.createElement("button");b.textContent=yes?"YES":"NO";if(yes)b.className="primary";b.onclick=()=>resolveChallenge(yes);actions.append(b);}}
- function updateParty(dt){const changed=partyPanel!==panel;if(changed){partyPanel=panel;if(panel!==25)arenaAccepted=false;}let leader=hero;for(const key of ["bunnyParty","dogParty"]){if(!state.world[key])continue;let p=partyPositions[key];if(!p||changed)p=partyPositions[key]={x:Math.max(50,Math.min(width-50,leader.x-70)),y:Math.max(110,Math.min(height-45,leader.y+70)),dir:facing,moving:false};const stationed=panel===25&&arenaAccepted;const tx=stationed?(key==="bunnyParty"?350:1280):leader.x,ty=stationed?410:leader.y;const dx=tx-p.x,dy=ty-p.y,d=Math.hypot(dx,dy),gap=stationed?3:105;p.moving=d>gap;if(p.moving){const step=Math.min(d-gap,340*dt);p.x+=dx/d*step;p.y+=dy/d*step;p.dir=Math.abs(dx)>Math.abs(dy)?(dx>0?"right":"left"):(dy>0?"down":"up");}else if(stationed)p.dir="down";leader=p;}if(panel===25&&!state.world.monsterDefeated&&!arenaAccepted&&!challengePending)challengePrompt();}
+ function updateParty(dt){const changed=partyPanel!==panel;if(changed){partyPanel=panel;if(panel!==25)arenaAccepted=false;}let leader=hero;for(const key of ["bunnyParty","dogParty"]){if(!state.world[key])continue;let p=partyPositions[key];if(!p||changed)p=partyPositions[key]={x:Math.max(50,Math.min(width-50,leader.x-70)),y:Math.max(110,Math.min(height-45,leader.y+70)),dir:facing,moving:false};const stationed=panel===25&&(arenaAccepted||state.world.monsterDefeated);const tx=stationed?(key==="bunnyParty"?350:1280):leader.x,ty=stationed?410:leader.y;const dx=tx-p.x,dy=ty-p.y,d=Math.hypot(dx,dy),gap=stationed?3:105;p.moving=d>gap;if(p.moving){const step=Math.min(d-gap,340*dt);p.x+=dx/d*step;p.y+=dy/d*step;p.dir=Math.abs(dx)>Math.abs(dy)?(dx>0?"right":"left"):(dy>0?"down":"up");}else if(stationed)p.dir="down";leader=p;}if(panel===25&&!state.world.monsterDefeated&&!arenaAccepted&&!challengePending)challengePrompt();}
  function drawParty(){if(climbing||scene)return;for(const key of ["bunnyParty","dogParty"]){const p=partyPositions[key];if(!state.world[key]||!p)continue;if(key==="bunnyParty"&&bunnyReady){const f=bunnyFrames[p.dir]||bunnyFrames.down;drawCampSprite(f[p.moving?Math.floor(performance.now()/140)%f.length:0],p.x,p.y,110);}if(key==="dogParty"&&dogReady)drawCampSprite(dogFrames[p.dir]||dogFrames.down,p.x,p.y+(p.moving?Math.sin(performance.now()/90)*2:0),90);}}
 
- let boss=null;
+ let boss=null,endingTime=-1,defeatedMonster=null;
+ function clueQuest(){state.quest=!state.world.mysteryKey?"Examine Candy Monster":!state.world.bunnyClue||!state.world.dogClue?"Talk to Snickers Bunny and Twix Dog":"Leave the Monster’s Den";refreshUI();}
+ const corpse={panel:25,name:"Candy Monster",get x(){return defeatedMonster?.x||816;},get y(){return defeatedMonster?.y||730;},range:200,shape:()=>oval(corpse.x,corpse.y-85,105,110),visible:()=>state.world.monsterDefeated,description:()=>{if(!state.world.mysteryKey){state.world.mysteryKey=true;state.inventory.push("Mysterious Key");clueQuest();return ["Something glints among the candy inside the defeated monster. A mysterious key!","YOU GOT A\nMYSTERIOUS KEY!"];}return "What could that mysterious key unlock?";}};objects.push(corpse);
+ for(const [key,name,x,lines] of [["bunnyParty","Snickers Bunny",350,["A key? That monster must have swallowed it!","What if it opens the place where the missing kittens are being held?"]],["dogParty","Twix Dog",1280,["GOOD FIND, SOLDIER! But what was that monster guarding?","We need to find out what this key opens. Something bigger may be threatening Candyland!"]]]){const clue=key==="bunnyParty"?"bunnyClue":"dogClue";objects.push({panel:25,name,x,y:410,range:190,shape:oval(x,370,45,50),visible:()=>state.world.monsterDefeated,description:"An ally in the search for the missing kittens.",dialogue:()=>{if(!state.world.mysteryKey)return ["Take a closer look at the Candy Monster."];state.world[clue]=true;clueQuest();return lines;}});}
+
  function startBoss(){boss={x:816,y:1000,hp:300,hearts:5,mode:"intro",t:0,clock:0,dir:"up",attack:0,inv:0,hurt:0,shots:[],weak:"",weakIndex:0,throws:0,flash:0};hero.x=816;hero.y=420;candyShot=null;keys.clear();}
  function bossDir(dx,dy){return Math.abs(dx)>Math.abs(dy)?(dx>0?"right":"left"):(dy>0?"down":"up");}
  function damageBoss(n){if(!boss||boss.hp<=0)return;boss.hp=Math.max(0,boss.hp-n);boss.hurt=.25;if(!boss.hp){boss.mode="victory";boss.t=0;boss.shots=[];boss.weak="";candyShot=null;keys.clear();}}
@@ -1067,29 +1071,30 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
    if(panel!==25){boss=null;return;}if(!boss)return;const b=boss;b.t+=dt;b.clock+=dt;b.inv=Math.max(0,b.inv-dt);b.hurt=Math.max(0,b.hurt-dt);b.flash=Math.max(0,b.flash-dt);
    if(b.mode==="intro"){b.y=Math.max(730,b.y-160*dt);if(b.t>=3.5){bossMode("rest");}return;}
    if(b.mode==="loss"){if(b.t>1.1){boss=null;arenaAccepted=false;panel=20;hero.x=800;hero.y=835;partyPanel=0;overlay.hidden=false;el("t2title").textContent="TRY AGAIN";el("t2copy").textContent="The Candy Monster was too powerful!";const a=el("t2actions");a.replaceChildren();const ok=document.createElement("button");ok.textContent="OK";ok.className="primary";ok.onclick=closePopup;a.append(ok);}return;}
-   if(b.mode==="victory"){if(b.t>3.5&&!state.world.monsterDefeated){state.world.monsterDefeated=true;state.quest="";refreshUI();overlay.hidden=false;el("t2title").textContent="VICTORY!";el("t2copy").textContent="You defeated the Candy Monster! The missing cats are free, and Candyland is safe again!";const a=el("t2actions");a.replaceChildren();const ok=document.createElement("button");ok.textContent="OK";ok.className="primary";ok.onclick=closePopup;a.append(ok);}return;}
+   if(b.mode==="victory"){if(b.t>3.5&&!state.world.monsterDefeated){defeatedMonster={x:b.x,y:b.y,dir:b.dir};state.world.monsterDefeated=true;boss=null;clueQuest();}return;}
+   if(b.weak){b.weakLeft-=dt;if(b.weakLeft<=0){b.weak="";b.gold=null;b.loadedGold="";}else if(b.gold){const g=b.gold;g.t+=dt;if(g.t>=.45&&Math.hypot(hero.x-g.x,hero.y-g.y)<60){b.loadedGold=b.weak;b.gold=null;}}}
    const phase=b.hp>210?1:b.hp>90?2:3;
-   if(b.mode==="rest"&&b.t>(phase===3?1.4:2.4)){b.attack++;b.kind=phase===1?"charge":["charge","slam","barrage"][(b.attack-1)%3];b.tx=hero.x;b.ty=hero.y;b.dir=bossDir(b.tx-b.x,b.ty-b.y);bossMode("warn");}
-   else if(b.mode==="warn"&&b.t>(phase===3?.85:1.35)){if(b.kind==="charge"){const d=Math.hypot(b.tx-b.x,b.ty-b.y)||1;b.vx=(b.tx-b.x)/d;b.vy=(b.ty-b.y)/d;bossMode("charge");}else if(b.kind==="slam"){bossMode("slam");}else{for(const a of [-.35,0,.35])bossShot(b.x,b.y-65,hero.x,hero.y,"enemy",a);bossMode("recover");}}
+   if(b.mode==="rest"&&b.t>(phase===3?.35:.65)){b.attack++;b.kind=phase===1?"charge":["charge","slam","barrage"][(b.attack-1)%3];b.tx=hero.x;b.ty=hero.y;b.dir=bossDir(b.tx-b.x,b.ty-b.y);bossMode("warn");}
+   else if(b.mode==="warn"&&b.t>(phase===3?.55:.85)){if(b.kind==="charge"){const d=Math.hypot(b.tx-b.x,b.ty-b.y)||1;b.vx=(b.tx-b.x)/d;b.vy=(b.ty-b.y)/d;bossMode("charge");}else if(b.kind==="slam"){bossMode("slam");}else{for(const a of [-.35,0,.35])bossShot(b.x,b.y-65,hero.x,hero.y,"enemy",a);bossMode("recover");}}
    else if(b.mode==="charge"){const nx=b.x+b.vx*(phase===3?440:350)*dt,ny=b.y+b.vy*(phase===3?440:350)*dt;b.x=Math.max(300,Math.min(1330,nx));b.y=Math.max(430,Math.min(790,ny));if(Math.hypot(hero.x-b.x,hero.y-b.y)<95)hurtHero();if(b.mode==="charge"&&(b.t>1.05||nx!==b.x||ny!==b.y))bossMode("recover");}
    else if(b.mode==="slam"){const rad=b.t*340;if(Math.abs(Math.hypot(hero.x-b.x,hero.y-b.y)-rad)<45&&rad<245)hurtHero();if(b.mode==="slam"&&b.t>.8)bossMode("recover");}
-   else if(b.mode==="recover"&&b.t>1){if(phase>=2){b.weak=b.weakIndex++%2===0?"snickers":"twix";b.throws=0;bossMode("weak");}else bossMode("rest");}
-   else if(b.mode==="weak"){const key=b.weak==="snickers"?"bunnyParty":"dogParty",p=partyPositions[key];if(p&&state.world[key]&&b.throws<2&&b.t>.65+b.throws*1.5){bossShot(p.x,p.y-45,b.x,b.y-75,b.weak);b.throws++;}if(b.t>4){b.weak="";bossMode("rest");}}
+   else if(b.mode==="recover"&&b.t>.35){if(phase>=2&&!b.weak){b.weak=b.weakIndex++%2===0?"snickers":"twix";b.weakLeft=5;const key=b.weak==="snickers"?"bunnyParty":"dogParty",p=partyPositions[key];if(p&&state.world[key]){const x=b.weak==="snickers"?490:1140,y=510+Math.random()*130;b.gold={x,y,sx:p.x,sy:p.y-45,t:0};}}bossMode("rest");}
    for(const p of b.shots){p.t+=dt;if(p.kind!=="enemy"){const a=Math.atan2(b.y-75-p.y,b.x-p.x);p.dx=Math.cos(a);p.dy=Math.sin(a);}const speed=p.kind==="enemy"?300:560;p.x+=p.dx*speed*dt;p.y+=p.dy*speed*dt;if(p.kind==="enemy"&&Math.hypot(p.x-hero.x,p.y-hero.y)<36){p.dead=true;hurtHero();}else if(p.kind!=="enemy"&&Math.hypot(p.x-b.x,p.y-(b.y-75))<65){p.dead=true;damageBoss(20);}}
    b.shots=b.shots.filter(p=>!p.dead&&p.t<5&&p.x>0&&p.x<width&&p.y>0&&p.y<height);
  }
- function drawBoss(){if(panel!==25||!boss)return;const b=boss;ctx.save();
+ function drawBoss(){if(panel!==25)return;if(!boss){if(defeatedMonster&&monsterReady){const f=monsterFrames[defeatedMonster.dir].defeat;ctx.drawImage(f[f.length-1],defeatedMonster.x-120,defeatedMonster.y-260,240,280);}if(state.world.monsterDefeated){if(!state.world.bunnyParty&&bunnyReady)drawCampSprite(bunnyFrames.down[0],350,410,110);if(!state.world.dogParty&&dogReady)drawCampSprite(dogFrames.down,1280,410,90);}return;}const b=boss;ctx.save();
    if(b.mode==="warn"){ctx.fillStyle="rgba(255,40,40,.22)";ctx.strokeStyle="#ff5353";ctx.lineWidth=4;ctx.setLineDash([12,9]);ctx.beginPath();if(b.kind==="charge"){const a=Math.atan2(b.ty-b.y,b.tx-b.x);ctx.save();ctx.translate(b.x,b.y);ctx.rotate(a);ctx.rect(0,-85,450,170);ctx.fill();ctx.stroke();ctx.restore();}else if(b.kind==="slam"){ctx.arc(b.x,b.y,245,0,Math.PI*2);ctx.fill();ctx.stroke();}else{for(const d of [-.35,0,.35]){const a=Math.atan2(b.ty-b.y,b.tx-b.x)+d;ctx.moveTo(b.x,b.y-65);ctx.lineTo(b.x+Math.cos(a)*700,b.y-65+Math.sin(a)*700);}ctx.stroke();}ctx.setLineDash([]);}
    if(b.mode==="slam"){ctx.strokeStyle="#ff9a50";ctx.lineWidth=12;ctx.beginPath();ctx.arc(b.x,b.y,Math.min(245,b.t*340),0,Math.PI*2);ctx.stroke();}
    if(b.weak||b.hp<90){ctx.fillStyle=b.weak==="snickers"?"rgba(70,150,255,.3)":b.weak==="twix"?"rgba(255,200,45,.3)":"rgba(255,45,45,.2)";ctx.beginPath();ctx.ellipse(b.x,b.y-75,115+Math.sin(b.clock*8)*8,125,0,0,Math.PI*2);ctx.fill();}
    if(monsterReady){const action=b.mode==="victory"?"defeat":b.hurt>0?"hurt":["charge","intro"].includes(b.mode)?"walk":["warn","slam"].includes(b.mode)?"attack":"walk";const frames=monsterFrames[b.dir][action];const idx=b.mode==="victory"?Math.min(frames.length-1,Math.floor(b.t*3)):["rest","weak","recover"].includes(b.mode)&&!b.hurt?0:Math.floor(b.t*7)%frames.length;ctx.drawImage(frames[idx],b.x-120,b.y-260,240,280);}else{ctx.fillStyle="#9c472b";ctx.beginPath();ctx.ellipse(b.x,b.y-80,85,95,0,0,Math.PI*2);ctx.fill();}
    if(b.mode==="intro"&&b.t>1.7)comicBubble("MY FLUFFY PET CAME BACK!",b.x,b.y-300,b.x,b.y-245);
-   if(b.mode==="weak"&&b.t<1.8){const p=partyPositions[b.weak==="snickers"?"bunnyParty":"dogParty"];if(p)comicBubble(b.weak==="snickers"?"HAVE A SNICKERS!":"INCOMING!",p.x,p.y-160,p.x,p.y-100);}
+   if(b.weak&&b.weakLeft>3.5){const p=partyPositions[b.weak==="snickers"?"bunnyParty":"dogParty"];if(p)comicBubble(b.weak==="snickers"?"HAVE A SNICKERS!":"INCOMING!",p.x,p.y-160,p.x,p.y-100);}
+   if(b.gold){const g=b.gold,u=Math.min(1,g.t/.45),x=g.sx+(g.x-g.sx)*u,y=g.sy+(g.y-g.sy)*u-Math.sin(u*Math.PI)*100;ctx.save();ctx.shadowColor="#ffdf54";ctx.shadowBlur=22;ctx.fillStyle="#ffce36";ctx.fillRect(x-23,y-12,46,24);ctx.strokeStyle="#fff6b5";ctx.lineWidth=3;ctx.strokeRect(x-23,y-12,46,24);ctx.restore();}
    for(const p of b.shots){ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.t*9);ctx.fillStyle=p.kind==="twix"?"#e8b83b":p.kind==="enemy"?"#f584d4":"#74401e";ctx.fillRect(-19,-9,38,18);ctx.fillStyle="#fff1bd";ctx.fillRect(-12,-5,24,10);ctx.restore();}
    if(b.mode==="victory"&&b.t<3.5){for(let i=0;i<60;i++){const a=i*2.399,r=b.t*(90+i%5*25);ctx.fillStyle=["#ffd04c","#ff70b7","#83e6ff"][i%3];ctx.fillRect(b.x+Math.cos(a)*r,b.y-100+Math.sin(a)*r,9,9);}}
    ctx.restore();
  }
- function drawBossHUD(){if(panel!==25||!boss)return;const b=boss;ctx.save();ctx.textAlign="center";ctx.font="bold 24px sans-serif";ctx.fillStyle="#fff4da";ctx.fillText("CANDY MONSTER",816,875);ctx.fillStyle="#382026";ctx.fillRect(516,887,600,22);ctx.fillStyle="#e94d55";ctx.fillRect(520,891,592*b.hp/300,14);ctx.strokeStyle="#ffe4ae";ctx.strokeRect(516,887,600,22);ctx.font="30px sans-serif";ctx.fillText("♥".repeat(b.hearts)+"♡".repeat(5-b.hearts),816,110);if(b.weak){ctx.font="bold 22px sans-serif";ctx.fillStyle=b.weak==="snickers"?"#a8d9ff":"#ffe18a";ctx.fillText(b.weak.toUpperCase()+" WEAKNESS!",816,145);}if(b.flash>0){ctx.fillStyle="rgba(255,30,40,.13)";ctx.fillRect(0,0,width,height);}if(b.mode==="loss"){ctx.fillStyle="rgba(0,0,0,"+Math.min(1,b.t)+")";ctx.fillRect(0,0,width,height);}ctx.restore();}
+ function drawBossHUD(){if(panel!==25||!boss)return;const b=boss;ctx.save();ctx.textAlign="center";ctx.font="bold 24px sans-serif";ctx.fillStyle="#fff4da";ctx.fillText("CANDY MONSTER",816,875);ctx.fillStyle="#382026";ctx.fillRect(516,887,600,22);ctx.fillStyle="#e94d55";ctx.fillRect(520,891,592*b.hp/300,14);ctx.strokeStyle="#ffe4ae";ctx.strokeRect(516,887,600,22);ctx.font="30px sans-serif";ctx.fillText("♥".repeat(b.hearts)+"♡".repeat(5-b.hearts),816,110);if(b.weak){ctx.font="bold 22px sans-serif";ctx.fillStyle=b.weak==="snickers"?"#a8d9ff":"#ffe18a";ctx.fillText(b.weak.toUpperCase()+" WEAKNESS! "+Math.ceil(b.weakLeft)+"s"+(b.loadedGold?" · GOLD CANDY LOADED":""),816,145);}if(b.flash>0){ctx.fillStyle="rgba(255,30,40,.13)";ctx.fillRect(0,0,width,height);}if(b.mode==="loss"){ctx.fillStyle="rgba(0,0,0,"+Math.min(1,b.t)+")";ctx.fillRect(0,0,width,height);}ctx.restore();}
  let lastDrawnPanel=0,hidingCatCallUntil=0;
  function draw(){
    if(panel!==lastDrawnPanel){lastDrawnPanel=panel;hidingCatCallUntil=0;}
@@ -1118,13 +1123,15 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
      }
    }
    if(img.complete&&img.naturalWidth){const time=performance.now()/1000;drawOutdoorAmbient(time);drawCandyLights(time);drawChocolateWaterfall(time);drawPinkWaterfall(time);drawChocolateRiver(time);drawPanel17Waterfalls(time);drawPanel02Effects(time);}
-   drawHidingCat();drawHeightsCat();drawLicoriceCat();drawWarningCat();drawWallCat();drawPawVendor();drawBunny();drawParty();drawBoss();if(!scene?.carry)drawHero();drawCandyCombat();drawBossHUD();if(scene)drawKidnap();else if(!climbing)highlights();
+   drawHidingCat();drawHeightsCat();drawLicoriceCat();drawWarningCat();drawWallCat();drawPawVendor();drawBunny();drawParty();drawBoss();if(!scene?.carry)drawHero();drawCandyCombat();drawBossHUD();if(endingTime>=0){ctx.save();ctx.fillStyle="rgba(0,0,0,"+Math.min(1,endingTime/1.5)+")";ctx.fillRect(0,0,width,height);ctx.globalAlpha=Math.max(0,Math.min(1,(endingTime-1.5)/1.5));ctx.fillStyle="white";ctx.font="bold 64px sans-serif";ctx.textAlign="center";ctx.fillText("To Be Continued...",width/2,height/2);ctx.restore();}if(scene)drawKidnap();else if(!climbing)highlights();
    if(panel===2&&performance.now()<hidingCatCallUntil&&!state.world.powerPaws)comicBubble("Psst! Wanna jump higher?",550,160,550,265);
    if(panel===15&&!state.world.dogParty&&performance.now()<hidingCatCallUntil)comicBubble("TO ATTENTION, SOLDIER!",1080,230,1080,315);
    if(panel===19&&performance.now()<hidingCatCallUntil)comicBubble("HEY!",warningCat.x,warningCat.y-125,warningCat.x,warningCat.y-43);
    if(panel===16&&performance.now()<hidingCatCallUntil)comicBubble("Hey! Over Here!",hidingCat.x,hidingCat.y-125,hidingCat.x,hidingCat.y-43);
  }
  function move(dx,dy){
+   if(endingTime>=0)return;
+   if(panel===25&&state.world.monsterDefeated&&hero.y+dy<radius&&hero.x>=760&&hero.x<=870){if(state.world.mysteryKey&&state.world.bunnyClue&&state.world.dogClue){endingTime=0;keys.clear();}else{state.quest=!state.world.mysteryKey?"Examine Candy Monster":"Talk to Snickers Bunny and Twix Dog";refreshUI();}return;}
    if(panel===25&&boss){if(["intro","victory","loss"].includes(boss.mode))return;const nx=Math.max(220,Math.min(1410,hero.x+dx)),ny=Math.max(345,Math.min(820,hero.y+dy));if(!blocked(nx,hero.y))hero.x=nx;if(!blocked(hero.x,ny))hero.y=ny;return;}
    let x=hero.x+dx,y=hero.y+dy;
    const dir=x<radius?"left":x>width-radius?"right":y<radius?"top":y>height-radius?"bottom":null;
@@ -1163,7 +1170,7 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
    if(!blocked(hero.x,y))hero.y=y;
  }
  function update(now){
-   const dt=Math.min((now-lastTime)/1000,.04);lastTime=now;
+   const dt=Math.min((now-lastTime)/1000,.04);lastTime=now;if(endingTime>=0){endingTime+=dt;draw();requestAnimationFrame(update);return;}
    let dx=Number(keys.has("ArrowRight")||keys.has("d"))-Number(keys.has("ArrowLeft")||keys.has("a"));
    let dy=Number(keys.has("ArrowDown")||keys.has("s"))-Number(keys.has("ArrowUp")||keys.has("w"));
 
@@ -1173,7 +1180,7 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
    draw();requestAnimationFrame(update);
  }
 
- canvas.addEventListener("pointerdown",e=>{if(e.button===0&&!climbing&&!scene&&select(e))return;if((e.button===0||e.button===2)&&canFireCandy()){e.preventDefault();fireCandy();return;}});
+ canvas.addEventListener("pointerdown",e=>{if(endingTime>=0)return;if(e.button===0&&!climbing&&!scene&&select(e))return;if((e.button===0||e.button===2)&&canFireCandy()){e.preventDefault();fireCandy();return;}});
  canvas.addEventListener("contextmenu",e=>{if(canFireCandy())e.preventDefault();});
 
 
