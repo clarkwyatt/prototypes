@@ -1035,16 +1035,18 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
    if(panel===14&&bunny.mode==="eating"){drawCampSprite(ammoArt,bunny.x+20,bunny.y-35,32);for(let i=0;i<5;i++){const a=i*1.26+bunny.t*3;ctx.fillStyle="#e6a64a";ctx.beginPath();ctx.arc(bunny.x+Math.cos(a)*35,bunny.y-50+Math.sin(a)*22,3,0,Math.PI*2);ctx.fill();}}
  }
  function updateBunny(dt){
-   if(panel!==14){if(bunny.mode==="eating")bunny.mode="fed";if(!state.world.bunnyFed){bunny.mode="idle";bunny.x=395;bunny.y=270;bunny.t=0;bunny.dir="down";}return;}
+   if(panel!==14){if(bunny.mode==="eating")bunny.mode="fed";if(!state.world.bunnyFed){bunny.mode="idle";bunny.x=395;bunny.y=270;bunny.onPath=false;bunny.t=0;bunny.dir="down";}return;}
    if(!bunnyReady||state.world.bunnyFed)return;
    if(bunny.mode==="idle"&&hero.y<510){if(state.world.bunnyCalled){bunny.mode="chase";}else{state.world.bunnyCalled=true;bunny.mode="chase";bunny.shoutUntil=performance.now()+2800;}bunny.t=0;if(!state.world.launcherLoaded)campQuest();refreshUI();}
    bunny.t+=dt;
    
    if(bunny.mode!=="chase")return;
-   const dx=hero.x-bunny.x,dy=hero.y-bunny.y,d=Math.hypot(dx,dy);
-   if(d<55){closePopup();panel=19;hero.x=850;hero.y=480;keys.clear();bunny.mode="idle";bunny.x=395;bunny.y=270;bunny.shoutUntil=0;candyShot=null;overlay.hidden=false;el("t2title").textContent="YOU GOT CAUGHT!";el("t2copy").textContent="The Snickers Bunny kicked you out of her throne room!";const actions=el("t2actions");actions.replaceChildren();const ok=document.createElement("button");ok.className="primary";ok.textContent="OK";ok.onclick=closePopup;actions.append(ok);return;}
+   const tx=bunny.onPath?hero.x:510,ty=bunny.onPath?Math.max(hero.y,hero.x>1080?390:300):460;
+   const dx=tx-bunny.x,dy=ty-bunny.y,d=Math.hypot(dx,dy);
+   if(!bunny.onPath&&d<8){bunny.onPath=true;return;}
+   if(bunny.onPath&&Math.hypot(hero.x-bunny.x,hero.y-bunny.y)<55){closePopup();panel=19;hero.x=850;hero.y=480;keys.clear();bunny.mode="idle";bunny.x=395;bunny.y=270;bunny.onPath=false;bunny.shoutUntil=0;candyShot=null;overlay.hidden=false;el("t2title").textContent="YOU GOT CAUGHT!";el("t2copy").textContent="The Snickers Bunny kicked you out of her throne room!";const actions=el("t2actions");actions.replaceChildren();const ok=document.createElement("button");ok.className="primary";ok.textContent="OK";ok.onclick=closePopup;actions.append(ok);return;}
    bunny.dir=Math.abs(dx)>Math.abs(dy)?(dx>0?"right":"left"):(dy>0?"down":"up");
-   bunny.x+=dx/d*290*dt;bunny.y+=dy/d*290*dt;
+   if(d>1){const step=Math.min(d,290*dt);bunny.x+=dx/d*step;bunny.y+=dy/d*step;}
  }
  function drawBunny(){
    if(panel===14&&bunnyReady&&!state.world.bunnyParty){const frames=bunnyFrames[bunny.dir],im=frames[bunny.mode==="chase"?Math.floor(bunny.t*7)%frames.length:0];const scale=110/Math.max(im.naturalWidth,im.naturalHeight),w=im.naturalWidth*scale,h=im.naturalHeight*scale;ctx.drawImage(im,bunny.x-w/2,bunny.y-h,w,h);if(bunny.mode==="chase"&&performance.now()<(bunny.shoutUntil||0))comicBubble("I'M HANGRY! FEED ME!",bunny.x,bunny.y-180,bunny.x,bunny.y-105);}
