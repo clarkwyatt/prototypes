@@ -1889,7 +1889,7 @@ function tick(now){
 window.addEventListener('keydown',e=>{const key=e.key.length===1?e.key.toLowerCase():e.key;if(e.code==='Space'&&!activeObject&&!treehouseIntro&&!e.target.closest('button,input,select,textarea,[contenteditable]')){e.preventDefault();if(!e.repeat)swingSword();return;}if(key.startsWith('Arrow'))e.preventDefault();if(key==='Escape'&&activeObject){e.preventDefault();closePopup()}else keys.add(key)});
 window.addEventListener('keyup',e=>keys.delete(e.key.length===1?e.key.toLowerCase():e.key));
 window.addEventListener('blur',()=>keys.clear());
-canvas.addEventListener('contextmenu',e=>e.preventDefault());
+document.addEventListener('contextmenu',e=>e.preventDefault(),{capture:true});
 canvas.addEventListener('pointerdown',e=>{if(e.button===2){e.preventDefault();swingSword()}});
 canvas.addEventListener('click',e=>{
  if(activeObject||treehouseIntro)return;
