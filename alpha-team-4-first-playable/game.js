@@ -263,8 +263,7 @@ panels[7].objects.push({
  description:'A wall of cruel, tangled thorns seals the southern trail. Bare hands cannot break these iron-hard vines. A keen blade may be the only way through.',
  draw(ctx){drawBrambleArt(ctx,this.x,this.y,'horizontal')},
  actions:[{label:'CUT BRAMBLES',primary:true,available:()=>flags.has('swordEquipped'),run:()=>{
-  flags.add('southBramblesCleared');
-  copyEl.textContent='With a sweep of your sword, the thorny vines split and recoil. The southern trail is open!';
+  beginBrambleCut('southBramblesCleared');
  }}]
 });
 // The two ends of the 8 ↔ 13 trail are one shared bramble barrier.
@@ -275,8 +274,7 @@ panels[12].objects.push({
  description:'A dense tangle of thorns seals the northern path. The vines seem to be part of the same stubborn growth blocking the trail farther north. A sharp sword might cut through them.',
  draw(ctx){drawBrambleArt(ctx,this.x,this.y,'horizontal')},
  actions:[{label:'CUT BRAMBLES',primary:true,available:()=>flags.has('swordEquipped'),run:()=>{
-  flags.add('southBramblesCleared');
-  copyEl.textContent='Your sword slices through the twisted thorns. The vines shudder and retreat along the trail, clearing both ends of the passage!';
+  beginBrambleCut('southBramblesCleared');
  }}]
 });
 // Panel 14: the western trail stays sealed until this route is introduced later.
@@ -290,8 +288,7 @@ panels[13].objects.push({
  description:'A vicious snarl of thorny vines has swallowed the western trail. Your sword may be able to cut through them.',
  draw(ctx){drawBrambleArt(ctx,this.x,this.y,'vertical')},
  actions:[{label:'CUT BRAMBLES',primary:true,available:()=>flags.has('swordEquipped'),run:()=>{
-  flags.add('westBramblesCleared');
-  copyEl.textContent='Your sword cuts through the tangled thorns, opening the trail!';
+  beginBrambleCut('westBramblesCleared');
  }}]
 });
 panels[12].objects.push({
@@ -301,7 +298,7 @@ panels[12].objects.push({
  description:'A vicious snarl of thorny vines has swallowed the eastern trail. Your sword may be able to cut through them.',
  draw(ctx){drawBrambleArt(ctx,this.x,this.y,'vertical')},
  actions:[{label:'CUT BRAMBLES',primary:true,available:()=>flags.has('swordEquipped'),run:()=>{
-  flags.add('westBramblesCleared');copyEl.textContent='Your sword cuts through the tangled thorns, opening the trail!';
+  beginBrambleCut('westBramblesCleared');
  }}]
 });
 // Panel 1 art: the treehouse doorway is part of the painted background.
@@ -821,6 +818,35 @@ function drawCombatHUD(){
  ctx.fillStyle=color;if(ratio>0)ctx.fillRect(x,y,width*ratio,height);
  ctx.restore();
 }
+let brambleCut=null;
+const brambleDebris=[];
+function beginBrambleCut(flag){
+ const o=activeObject;
+ if(!o||brambleCut)return;
+ const dir={southBrambles:'south',northBrambles:'north',westBrambles:'west',eastBrambles:'east'}[o.id];
+ if(!dir||!heroAttackSprites[dir]?.strike)return;
+ closePopup();keys.clear();facing=dir;
+ brambleCut={flag,o,panel,dir,count:0};
+ heroAttack={start:elapsed,panel,hit:false};
+}
+function brambleImpact(cut,final){
+ const o=cut.o;
+ const a=brambleArt[cut.dir==='north'||cut.dir==='south'?'horizontal':'vertical'];
+ for(let i=0;i<(final?65:18);i++){
+  const angle=Math.random()*Math.PI*2,speed=35+Math.random()*(final?190:85);
+  brambleDebris.push({panel,x:o.x+(Math.random()-.5)*(a.dw||100),y:o.y+(Math.random()-.5)*(a.dh||60),vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed-35,start:elapsed,life:.35+Math.random()*.65,spin:Math.random()*8-4,size:3+Math.random()*7,color:['#527c24','#92b83c','#c7df65','#76502e','#a77a42'][i%5]});
+ }
+ if(final)flags.add(cut.flag);
+}
+function drawBrambleDebris(){
+ for(let i=brambleDebris.length-1;i>=0;i--){
+  const p=brambleDebris[i],t=elapsed-p.start;
+  if(t>=p.life||p.panel!==panel){brambleDebris.splice(i,1);continue;}
+  ctx.save();ctx.globalAlpha=1-t/p.life;
+  ctx.translate(p.x+p.vx*t,p.y+p.vy*t+95*t*t);ctx.rotate(p.spin*t);
+  ctx.fillStyle=p.color;ctx.beginPath();ctx.ellipse(0,0,p.size,p.size*.38,0,0,Math.PI*2);ctx.fill();ctx.restore();
+ }
+}
 function attackPose(){
  if(!heroAttack||heroAttack.panel!==panel||knockedOut)return null;
  const t=elapsed-heroAttack.start;
@@ -850,16 +876,23 @@ function drawSwing(){
  ctx.restore();
 }
 function swingSword(){
- if(treehouseIntro||activeObject||knockedOut||!flags.has('swordEquipped')||attackPose())return;
+ if(brambleCut||treehouseIntro||activeObject||knockedOut||!flags.has('swordEquipped')||attackPose())return;
  if(!heroAttackSprites[facing]?.strike)return;
  heroAttack={start:elapsed,panel,hit:false};
 }
 function updateHeroAttack(){
  if(!heroAttack)return;
- if(heroAttack.panel!==panel||knockedOut||treehouseIntro||activeObject){heroAttack=null;return;}
+ if(heroAttack.panel!==panel||knockedOut||treehouseIntro||activeObject){heroAttack=null;brambleCut=null;return;}
  const t=elapsed-heroAttack.start;
- if(t>=.3&&!heroAttack.hit){heroAttack.hit=true;applyHeroStrike();}
- if(t>=.9)heroAttack=null;
+ if(t>=.3&&!heroAttack.hit){
+  heroAttack.hit=true;
+  if(brambleCut){brambleCut.count++;brambleImpact(brambleCut,brambleCut.count===3);}
+  else applyHeroStrike();
+ }
+ if(t>=.9){
+  if(brambleCut&&brambleCut.count<3){facing=brambleCut.dir;heroAttack={start:elapsed,panel,hit:false};}
+  else{heroAttack=null;brambleCut=null;}
+ }
 }
 function applyHeroStrike(){
  if(panel===24){dragonSwordHit();return;}
@@ -1662,7 +1695,7 @@ function draw(){
   if(GOLD_SPARKLE_HIGHLIGHTS)goldSparkleHighlight(o.outline,o.x,o.y,W,H);else ctx.stroke(o.outline);
   ctx.restore();
  }
- drawGoblins();drawDragon();drawHero();drawSwing();drawCombatHUD();
+ drawBrambleDebris();drawGoblins();drawDragon();drawHero();drawSwing();drawCombatHUD();
  drawUnicornArrival();
  if(panel===15&&swordFlash>0){
   const progress=1-swordFlash/1.35;
@@ -1891,7 +1924,7 @@ function tick(now){
  }else if(!activeObject){
  let dx=Number(keys.has('ArrowRight')||keys.has('d'))-Number(keys.has('ArrowLeft')||keys.has('a'));
  let dy=Number(keys.has('ArrowDown')||keys.has('s'))-Number(keys.has('ArrowUp')||keys.has('w'));
- if(attackPose()){dx=0;dy=0;}
+ if(brambleCut||attackPose()){dx=0;dy=0;}
  if(dx&&dy){dx*=Math.SQRT1_2;dy*=Math.SQRT1_2}
  if(Math.abs(dx)>Math.abs(dy))facing=dx>0?'east':'west';
  else if(dy)facing=dy>0?'south':'north';
