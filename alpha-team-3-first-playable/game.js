@@ -478,7 +478,7 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
   ["Mossy Boulder","A great stone crowned with a tiny kingdom of moss.",[[1330,200],[1345,155],[1380,120],[1420,102],[1460,105],[1500,130],[1520,165],[1535,195],[1500,222],[1450,238],[1390,232],[1350,220]]]
   ];
   for(const [name,description,outline] of sevenScenery)panels[6].objects.push({name,outline,highlight:{points:outline},edgeRange:95,visibleWhen:()=>true,actions:[{label:"EXAMINE",run:()=>description}]});
-  panels[6].objects.unshift({name:"George",outline:chameleonOutline,highlight:{points:chameleonOutline},edgeRange:165,visibleWhen:()=>chameleonSeen,actions:[{label:"TALK",run:()=>{if(chameleonGift)return "Good luck, brave knight! And please don’t tell Grandpa about the potions!";chameleonGift=true;gameState.inventory.push("Detect Invisibility Potion");gameState.quest="Continue your adventure";return "Surprise! I'm George! I borrowed a few invisibility potions from my grandpa, the old wise mage. Why? Just look at how my parents dress me! You'd want to be invisible too! Here, take this Detect Invisibility Potion. It might come in handy on your adventure!";}}]});
+  panels[6].objects.unshift({name:"George",outline:chameleonOutline,highlight:{points:chameleonOutline},edgeRange:165,visibleWhen:()=>chameleonSeen,actions:[{label:"TALK",run:()=>{if(chameleonGift)return "Good luck, brave knight! And please don’t tell Grandpa about the potions!";chameleonGift=true;gameState.inventory.push("Detect Invisibility Potion");gameState.quest="Continue your adventure";return ["Surprise! I'm George! I ‘borrowed’ a few invisibility potions from my grandpa, the old wise mage.","Why? Just look at how my parents dress me! You'd want to be invisible too!","Here, take this Detect Invisibility Potion. It might come in handy on your adventure!"];}}]});
   function sevenMessage(copy){openPopup({name:"",actions:[{label:"OK",run:()=>null}]});modalCopy.textContent=copy;}
   function enterSeven(){if(!chameleonIntro&&!chameleonGift){chameleonIntro=true;sevenMessage("You have a strange feeling that someone is watching you...");}}
   function drawChameleonPoof(){if(gameState.panel!==7)return;const p=(elapsed-chameleonPoof)/.8;if(p<0||p>=1)return;ctx.save();ctx.globalAlpha=1-p;for(let i=0;i<40;i++){const a=i*2.399,r=12+p*(45+i%8*9);ctx.fillStyle=["#fff7cb","#a8ff9c","#e2b5ff"][i%3];ctx.beginPath();ctx.arc(364+Math.cos(a)*r,145+Math.sin(a)*r-p*20,3+(i%5)*2,0,Math.PI*2);ctx.fill();}ctx.restore();}
@@ -698,7 +698,7 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
       modalCopy.appendChild(reward);
     }
     const ok=document.createElement("button");
-    ok.textContent="Got it!";
+    ok.textContent="OK";
     ok.addEventListener("click",closePopup);
     modalButtons.replaceChildren(ok);
   }
@@ -719,7 +719,16 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
         const acquired=gameState.inventory.filter(item=>{const i=remaining.indexOf(item);if(i<0)return true;remaining.splice(i,1);return false;});
         modalCopy.textContent = typeof result === "string" ? result : "";
         refreshUI();
-        if(acquired.length)showItemReward(typeof result==="string"?result:"",acquired);
+        if(Array.isArray(result)){
+          let page=0;
+          const show=()=>{
+            if(page===result.length-1&&acquired.length){showItemReward(result[page],acquired);return;}
+            modalCopy.textContent=result[page];
+            const next=document.createElement("button");next.textContent=page<result.length-1?"NEXT":"OK";next.classList.add("secondary");
+            next.addEventListener("click",()=>{if(page<result.length-1){page++;show();}else closePopup();});modalButtons.replaceChildren(next);
+          };show();
+        }
+        else if(acquired.length)showItemReward(typeof result==="string"?result:"",acquired);
         else if (result === null) closePopup();
         else if ((action.label === "EXAMINE" || action.label === "TALK") && typeof result === "string") {
           const ok = document.createElement("button");
