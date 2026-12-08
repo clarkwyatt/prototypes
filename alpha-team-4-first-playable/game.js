@@ -415,13 +415,13 @@ unicornArt.onload=()=>{
   for(let x=l;x<=r;x++)if(p[(y*c.width+x)*4+3]>48){lo=Math.min(lo,x);hi=Math.max(hi,x);}
   if(hi>=lo){left.push([(lo-l)*scale-dw/2,(y-t)*scale+24-dh]);right.push([(hi-l)*scale-dw/2,(y-t)*scale+24-dh]);}
  }
- if(left.length){const q=new Path2D();q.moveTo(...left[0]);for(const pt of left.slice(1))q.lineTo(...pt);for(const pt of right.reverse())q.lineTo(...pt);q.closePath();unicornOutline=q;for(const id of [3,15])for(const o of panels[id-1].objects)if(o.id==='unicorn'||o.id==='returningUnicorn')o.outline=q;}
+ if(left.length){const q=new Path2D();q.moveTo(...left[0]);for(const pt of left.slice(1))q.lineTo(...pt);for(const pt of right.reverse())q.lineTo(...pt);q.closePath();unicornOutline=q;for(const id of [3,15])for(const o of panels[id-1].objects)if(o.id==='unicorn'||o.id==='returningUnicorn'){if(id===15){const mirrored=new Path2D();mirrored.addPath(q,new DOMMatrix([-1,0,0,1,0,0]));o.outline=mirrored;}else o.outline=q;}}
 };
 unicornArt.src='./assets/npcs/team4_unicorn.png';
-function drawUnicorn(ctx,x,y){
+function drawUnicorn(ctx,x,y,flip=false){
  if(!unicornCrop)return;
  const {l,t,w,h,dw,dh}=unicornCrop;
- ctx.drawImage(unicornArt,l,t,w,h,x-dw/2,y+24-dh,dw,dh);
+ ctx.save();ctx.translate(x,y);if(flip)ctx.scale(-1,1);ctx.drawImage(unicornArt,l,t,w,h,-dw/2,24-dh,dw,dh);ctx.restore();
 }
 panels[2].objects.push({
  id:'unicorn',name:'Unicorn',kind:'npc',x:775,y:490,outline:unicornOutline,reach:100,
@@ -450,7 +450,7 @@ panels[14].objects.push({
  outline:unicornOutline,reach:110,
  description:'The Unicorn has stepped through a shimmer of ancient starlight.',
  isVisible:()=>flags.has('swordEquipped')&&!swordRevealPending,
- draw(ctx){drawUnicorn(ctx,this.x,this.y)},
+ draw(ctx){drawUnicorn(ctx,this.x,this.y,true)},
  actions:[{label:'TALK',primary:true,run:()=>{
   flags.add('armorWarning');
   setQuest('Find Leather Armor');
