@@ -547,9 +547,26 @@ loadGoblinSprites();
     gameState.inventory=gameState.inventory.filter(x=>x!=="Detect Invisibility Potion");campRevealed=true;gameState.quest="Defeat Goblins 0/4";refreshUI();playCombatSound("reveal");
     sevenMessage("Four shimmering figures appear! Goblins have invaded the campsite!");
   }
+function drawCampHealth(){
+ // Combat health floats above the player rather than occupying the HUD.
+ if(gameState.panel!==8||!campRevealed||campClear()||campRested)return;
+ const width=84,height=10,x=hero.x-width/2,y=hero.y-82;
+ const ratio=Math.max(0,Math.min(1,campHP/100));
+ const color=ratio<.25?'#e44942':ratio<=.5?'#f2c644':'#42c76b';
+ // Critical health pulses visibly without hiding the bar completely.
+ const alpha=ratio<.25?.35+.65*(.5+.5*Math.sin(elapsed*13)):1;
+ ctx.save();
+ ctx.globalAlpha=alpha;
+ ctx.fillStyle='rgba(18,34,25,.85)';ctx.beginPath();ctx.roundRect(x-2,y-2,width+4,height+4,4);ctx.fill();
+ ctx.fillStyle='#343c37';ctx.fillRect(x,y,width,height);
+ ctx.fillStyle=color;if(ratio>0)ctx.fillRect(x,y,width*ratio,height);
+ ctx.restore();
+}
+
+  function campSwordHit(g){const [vx,vy]=vectors[facing],dx=g.x-hero.x,dy=g.y-hero.y;return dx*vx+dy*vy>=0&&dx*vx+dy*vy<=142.5&&Math.abs(dx*vy-dy*vx)<=54;}
   function campStrike(){
     if(!campRevealed||campClear())return;
-    for(const g of goblins){if(g.hp<=0||!inSwing(g.x,g.y,115))continue;g.hp=Math.max(0,g.hp-10);const [vx,vy]=vectors[facing],x=g.x+vx*25,y=g.y+vy*25;if(!isSolid(x,y)){g.x=x;g.y=y;}}
+    for(const g of goblins){if(g.hp<=0||!campSwordHit(g))continue;g.hp=Math.max(0,g.hp-10);const [vx,vy]=vectors[facing],x=g.x+vx*37.5,y=g.y+vy*37.5;if(!isSolid(x,y)){g.x=x;g.y=y;}}
     gameState.quest="Defeat Goblins "+goblins.filter(g=>g.hp<=0).length+"/4";
     if(campClear()){gameState.quest="Rest at Campsite";campCards(["Goblins! They must have been using invisibility magic to ambush unsuspecting travelers.","Goblins hunt at night. It would be too dangerous to continue. You should rest at the campsite until morning."]);}
     refreshUI();
@@ -558,21 +575,30 @@ loadGoblinSprites();
     campKnockedOut=true;openPopup({name:"You Got Knocked Out!",actions:[{label:"TRY AGAIN",run:()=>{campHP=100;campLastHit=-100;campKnockedOut=false;hero.x=110;hero.y=550;goblins.forEach((g,i)=>Object.assign(g,{x:campSpawns[i][0],y:campSpawns[i][1],hp:50,alert:false,lastAttack:-10,attackStart:-10,retreatUntil:0,hitDone:false}));gameState.quest="Defeat Goblins 0/4";return null;}}]});
   }
   function drawCampGoblins(){
-    if(gameState.panel!==8||!campRevealed)return;
+    if(gameState.panel!==8||!campRevealed||campRested)return;
     for(const g of goblins){
       const age=elapsed-g.attackStart,pose=age>=0&&age<.5?"windup":age>=.5&&age<.65?"strike":"idle";
       const frames=goblinSprites[g.direction||"south"],frame=frames[g.hp<=0?"idle":pose]||frames.idle||goblinSprites.south.idle;
       if(!frame)continue;
       const h=115,w=frame.w*h/frame.h,alpha=Math.min(1,.15+(50-g.hp)/10*.20+(g.hp===10?.05:0));
       ctx.save();ctx.translate(g.x,g.y);
-      if(g.hp<=0){ctx.rotate(-Math.PI/2);ctx.drawImage(frame.img,-w/2,-h/2,w,h);}
+      if(g.hp<=0){ctx.save();ctx.translate(0,10);ctx.rotate(-Math.PI/2);ctx.drawImage(frame.img,-w/2,-h/2,w,h);ctx.restore();
+   for(let i=0;i<3;i++){
+    const t=elapsed*2.1+i*Math.PI*2/3;
+    const sx=Math.cos(t)*28.5,sy=-52+Math.sin(t)*9;
+    ctx.save();ctx.translate(sx,sy);ctx.rotate(t);
+    ctx.fillStyle='#ffe77c';ctx.beginPath();
+    for(let k=0;k<10;k++){const a=k*Math.PI/5-Math.PI/2,rad=k%2?4:9;ctx.lineTo(Math.cos(a)*rad,Math.sin(a)*rad)}
+    ctx.closePath();ctx.fill();ctx.restore();
+   }
+}
       else{
         ctx.globalAlpha=alpha;ctx.drawImage(frame.img,-w/2,22-h,w,h);
         if(alpha<1){ctx.globalAlpha=.45+.12*Math.sin(elapsed*8+g.variant);ctx.shadowColor="#b8faff";ctx.shadowBlur=9;ctx.filter="brightness(1.7) saturate(.3)";ctx.drawImage(frame.img,-w/2+Math.sin(elapsed*12)*2,22-h,w,h);ctx.filter="none";ctx.shadowBlur=0;}
         ctx.globalAlpha=1;ctx.fillStyle="#412e29";ctx.fillRect(-23,-105,46,5);ctx.fillStyle="#dc5b4d";ctx.fillRect(-23,-105,46*g.hp/50,5);
       }ctx.restore();
     }
-    if(!campClear()){ctx.save();ctx.fillStyle="#302c28";ctx.fillRect(616,105,400,16);ctx.fillStyle=campHP<=25?(Math.sin(elapsed*12)>0?"#e33434":"#802222"):campHP<=50?"#e5c33c":"#43b95a";ctx.fillRect(618,107,396*campHP/100,12);ctx.restore();}
+
   }
 function updateGoblins(dt){
  if(gameState.panel!==8||!campRevealed||campKnockedOut||activeObject)return;
@@ -587,9 +613,9 @@ function updateGoblins(dt){
     const vx=Math.cos(g.attackFacing),vy=Math.sin(g.attackFacing);
     const fx=hero.x-g.x,fy=hero.y-g.y;
     const forward=fx*vx+fy*vy,sideways=Math.abs(fx*vy-fy*vx);
-    if(forward>0&&forward<76&&sideways<38&&elapsed-campLastHit>=.55){
+    if(forward>0&&forward<114&&sideways<57&&elapsed-campLastHit>=.55){
      campLastHit=elapsed;campHP=Math.max(0,campHP-10);
-     const knock=30,tx=campClamp(hero.x+vx*knock,25,WORLD_W-25),ty=campClamp(hero.y+vy*knock,60,WORLD_H-25);
+     const knock=45,tx=campClamp(hero.x+vx*knock,25,WORLD_W-25),ty=campClamp(hero.y+vy*knock,60,WORLD_H-25);
      if(!isSolid(tx,ty)){hero.x=tx;hero.y=ty;}
      if(campHP===0){campKnockout();return}
     }
@@ -597,7 +623,7 @@ function updateGoblins(dt){
    if(elapsed-g.attackStart>=.65)g.retreatUntil=g.attackStart+1.65;
    continue;
   }
-  if(d<190)g.alert=true;
+  if(d<285)g.alert=true;
   if(!g.alert)continue;
   g.direction=goblinDirection(dx,dy);
   const otherAttacking=goblins.some(o=>o!==g&&o.hp>0&&elapsed-o.attackStart<.65);
@@ -605,11 +631,11 @@ function updateGoblins(dt){
   const angle=Math.atan2(g.y-hero.y,g.x-hero.x);
   const orbitSign=g.variant===1?-1:1;
   const flank=(g.variant-1)*.55;
-  const targetRadius=retreat?108:otherAttacking?105:58;
-  const turn=retreat?.55:otherAttacking?.65:Math.abs(d-targetRadius)>35?flank:.12*Math.sin(elapsed*2+g.variant*2);
+  const targetRadius=retreat?162:otherAttacking?157.5:87;
+  const turn=retreat?.55:otherAttacking?.65:Math.abs(d-targetRadius)>52.5?flank:.12*Math.sin(elapsed*2+g.variant*2);
   const tx=hero.x+Math.cos(angle+turn*orbitSign)*targetRadius;
   const ty=hero.y+Math.sin(angle+turn*orbitSign)*targetRadius;
-  if(!retreat&&!otherAttacking&&d<=69&&elapsed-g.lastAttack>=1.25){
+  if(!retreat&&!otherAttacking&&d<=103.5&&elapsed-g.lastAttack>=1.25){
    g.lastAttack=elapsed;g.attackStart=elapsed;g.hitDone=false;
    g.attackFacing=({east:0,south:Math.PI/2,west:Math.PI,north:-Math.PI/2})[g.direction];
   }else{
@@ -617,16 +643,16 @@ function updateGoblins(dt){
    for(const o of goblins){
     if(o===g||o.hp<=0)continue;
     const ax=g.x-o.x,ay=g.y-o.y,dist=Math.hypot(ax,ay);
-    if(dist<95&&dist>0){const force=(95-dist)*1.8;vx+=ax/dist*force;vy+=ay/dist*force;}
+    if(dist<142.5&&dist>0){const force=(142.5-dist)*1.8;vx+=ax/dist*force;vy+=ay/dist*force;}
    }
    const len=Math.hypot(vx,vy);
    if(len<2)continue;
-   const heading=Math.atan2(vy,vx),step=Math.min((retreat?88:75)*dt,len);
+   const heading=Math.atan2(vy,vx),step=Math.min((retreat?132:112.5)*dt,len);
    for(const offset of [0,.55*orbitSign,-.55*orbitSign,1.1*orbitSign,-1.1*orbitSign,1.65*orbitSign,-1.65*orbitSign]){
     const nx=campClamp(g.x+Math.cos(heading+offset)*step,25,WORLD_W-25),ny=campClamp(g.y+Math.sin(heading+offset)*step,60,WORLD_H-25);
     if([[0,0],[-12,0],[12,0],[0,-12],[0,12]].some(([x,y])=>isSolid(nx+x,ny+y)))continue;
-    if(Math.hypot(nx-hero.x,ny-hero.y)<40)continue;
-    if(goblins.some(o=>o!==g&&o.hp>0&&Math.hypot(nx-o.x,ny-o.y)<60&&Math.hypot(nx-o.x,ny-o.y)<=Math.hypot(g.x-o.x,g.y-o.y)))continue;
+    if(Math.hypot(nx-hero.x,ny-hero.y)<60)continue;
+    if(goblins.some(o=>o!==g&&o.hp>0&&Math.hypot(nx-o.x,ny-o.y)<90&&Math.hypot(nx-o.x,ny-o.y)<=Math.hypot(g.x-o.x,g.y-o.y)))continue;
     g.x=nx;g.y=ny;break;
    }
   }
@@ -1122,7 +1148,7 @@ function updateGoblins(dt){
     const frame=attacking?heroAttackSprites[attackFacing]?.[pose]:heroWalkingSprites[facing]?.[walking?"0"+(1+Math.floor(walkTime*8)%4):"01"];
     if(frame){const scale=heroSize/214;ctx.drawImage(frame,hero.x-128*scale,hero.y+heroSize/2-239*scale,256*scale,256*scale);}
     else if(heroImage.complete&&heroImage.naturalWidth){const w=heroSize*heroImage.naturalWidth/heroImage.naturalHeight;ctx.drawImage(heroImage,hero.x-w/2,hero.y-heroSize/2,w,heroSize);}
-    drawSwing();
+    drawSwing();drawCampHealth();
   }
   let attackFacing="south",facing="south",swingUntil=0,lastSwing=-Infinity,elapsed=0;
   const heroAttackSprites={north:{},south:{},west:{},east:{}},heroWalkingSprites={north:{},south:{},west:{},east:{}};
@@ -1309,7 +1335,7 @@ async function loadHeroWalkingSprites(){
       let dy = Number(keys.has("s") || keys.has("ArrowDown")) - Number(keys.has("w") || keys.has("ArrowUp"));
       if (dx && dy) { dx *= Math.SQRT1_2; dy *= Math.SQRT1_2; }
       if(dx||dy)facing=Math.abs(dx)>Math.abs(dy)?(dx>0?"east":"west"):(dy>0?"south":"north");
-      const ox=hero.x,oy=hero.y;move(dx * hero.speed * dt, dy * hero.speed * dt);walking=!!(dx||dy)&&(ox!==hero.x||oy!==hero.y);if(walking)walkTime+=dt;else walkTime=0;
+      const ox=hero.x,oy=hero.y;const speed=gameState.panel===8&&campRevealed&&!campClear()?322.5:hero.speed;move(dx * speed * dt, dy * speed * dt);walking=!!(dx||dy)&&(ox!==hero.x||oy!==hero.y);if(walking)walkTime+=dt;else walkTime=0;
     }
     if(gameState.panel===7&&!chameleonSeen&&!activeObject&&polygonBlocks(hero.x,hero.y,chameleonOutline,125)&&georgeArt.naturalWidth){chameleonSeen=true;chameleonPoof=elapsed;playCombatSound("pollen");}
     draw();
