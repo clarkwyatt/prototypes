@@ -675,20 +675,21 @@ function drawHouse(ctx,x,y){
  ctx.fillStyle='#79543c';ctx.fillRect(-11,8,22,32);ctx.fillStyle='#e4b967';ctx.fillRect(6,23,4,4);
  ctx.fillStyle='#7cbdcf';ctx.fillRect(-30,-5,15,17);ctx.fillRect(15,-5,15,17);ctx.restore();
 }
+const villagerArt=new Image();
+let villagerCrop=null;
+villagerArt.onload=()=>{
+ const c=document.createElement('canvas');c.width=villagerArt.naturalWidth;c.height=villagerArt.naturalHeight;
+ const g=c.getContext('2d');g.drawImage(villagerArt,0,0);
+ const p=g.getImageData(0,0,c.width,c.height).data;
+ let l=c.width,t=c.height,r=-1,b=-1;
+ for(let y=0;y<c.height;y++)for(let x=0;x<c.width;x++)if(p[(y*c.width+x)*4+3]>24){l=Math.min(l,x);t=Math.min(t,y);r=Math.max(r,x);b=Math.max(b,y);}
+ if(r>=l&&b>=t)villagerCrop={l,t,w:r-l+1,h:b-t+1};
+};
+villagerArt.src='./assets/npcs/team4_old_villager.png';
 function drawVillager(ctx,x,y){
- ctx.save();ctx.translate(x,y);
- // Elder villager: silver hair, long beard, stooped shoulders, walking staff.
- ctx.fillStyle='#5c5148';ctx.fillRect(-11,20,8,17);ctx.fillRect(4,20,8,17);
- ctx.fillStyle='#6d6657';ctx.beginPath();ctx.moveTo(-18,-8);ctx.lineTo(15,-8);ctx.lineTo(19,26);ctx.lineTo(-20,26);ctx.closePath();ctx.fill();
- ctx.fillStyle='#446c5a';ctx.fillRect(-13,-6,26,29);
- ctx.fillStyle='#c4b18b';ctx.fillRect(-17,8,6,14);ctx.fillRect(12,8,6,14);
- ctx.fillStyle='#9a9a91';ctx.beginPath();ctx.arc(0,-18,15,0,Math.PI*2);ctx.fill();
- ctx.fillStyle='#e4b78e';ctx.beginPath();ctx.arc(0,-15,12,0,Math.PI*2);ctx.fill();
- ctx.fillStyle='#e2e0d2';ctx.beginPath();ctx.moveTo(-9,-8);ctx.quadraticCurveTo(0,17,9,-8);ctx.lineTo(5,7);ctx.lineTo(-5,7);ctx.closePath();ctx.fill();
- ctx.fillStyle='#423b36';ctx.fillRect(-7,-17,3,2);ctx.fillRect(4,-17,3,2);
- ctx.strokeStyle='#7d5938';ctx.lineWidth=4;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(22,-7);ctx.lineTo(22,38);ctx.stroke();
- ctx.fillStyle='#d1ad6d';ctx.beginPath();ctx.arc(22,-8,4,0,Math.PI*2);ctx.fill();
- ctx.restore();
+ if(!villagerCrop)return;
+ const {l,t,w,h}=villagerCrop,dh=71,dw=w*dh/h;
+ ctx.drawImage(villagerArt,l,t,w,h,x-dw/2,y+37-dh,dw,dh);
 }
 function drawGate(ctx,x,y){ctx.save();ctx.translate(x,y);ctx.fillStyle='#6c4931';ctx.fill(gateOutline);for(let j=-55;j<55;j+=21){ctx.fillStyle='#a8774a';ctx.fillRect(-17,j,34,13)}ctx.restore()}
 function drawPath(){
