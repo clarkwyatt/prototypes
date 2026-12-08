@@ -1244,6 +1244,32 @@ function updateGoblins(dt){
     ctx.restore();
   }
 
+const bubbleArt={normal:new Image(),shout:new Image()};
+ bubbleArt.normal.src="../alpha-team-2-first-playable/assets/items/team2_speech_bubble.png";
+ bubbleArt.shout.src="../alpha-team-2-first-playable/assets/items/team2_speech_bubble_shout.png";
+ const comicFontLink=document.createElement("link");
+ comicFontLink.rel="stylesheet";comicFontLink.href="https://fonts.googleapis.com/css2?family=Comic+Neue:wght@700&display=swap";document.head.append(comicFontLink);
+ function comicBubble(words,x,y,tailX,tailY){
+   ctx.save();ctx.font='700 32px "Comic Neue", "Comic Sans MS", cursive';
+   const im=bubbleArt[(words==="FLUFFY PET!"||words==="HEY!"||words==="I'M HANGRY! FEED ME!"||words==="TO ATTENTION, SOLDIER!")?"shout":"normal"];
+   const lines=[];let line="";
+   for(const word of words.split(" ")){const next=line?line+" "+word:word;if(line&&ctx.measureText(next).width>490){lines.push(line);line=word;}else line=next;}if(line)lines.push(line);
+   const shout=words==="FLUFFY PET!"||words==="HEY!"||words==="I'M HANGRY! FEED ME!"||words==="TO ATTENTION, SOLDIER!";
+   const w=Math.max(240,Math.max(...lines.map(l=>ctx.measureText(l).width))/(shout?0.58:0.66)+24),h=Math.max(shout?130:112,lines.length*36+84);
+   const left=Math.max(12,Math.min(WORLD_W-w-12,tailX-w/2)),top=Math.max(8,Math.min(WORLD_H-h-22,tailY-h));
+   if(im.complete&&im.naturalWidth){ctx.imageSmoothingEnabled=true;ctx.drawImage(im,left,top,w,h);}
+   else{ctx.fillStyle="#fffaf1";ctx.strokeStyle="#503329";ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(left+w*.45,top+h*.72);ctx.lineTo(left+w*.5,top+h);ctx.lineTo(left+w*.58,top+h*.72);ctx.closePath();ctx.fill();ctx.stroke();ctx.beginPath();ctx.roundRect(left,top,w,h*.78,24);ctx.fill();ctx.stroke();}
+   ctx.fillStyle="#38251e";ctx.textAlign="center";ctx.textBaseline="middle";
+   lines.forEach((l,i)=>ctx.fillText(l,left+w/2,top+h*(shout?.46:.43)+(i-(lines.length-1)/2)*36));
+   ctx.restore();
+ }
+
+  let foxCallSeen=false,foxCallUntil=0;
+  function drawFoxCall(){
+    if(gameState.panel!==16||inBunnyHome||inMageHut||roseStarted)return;
+    if(!foxCallSeen){foxCallSeen=true;foxCallUntil=performance.now()+2800;}
+    if(performance.now()<foxCallUntil)comicBubble("Hey, over here!",310,90,310,110);
+  }
   function draw() {
     drawRoseArrow();if(inMageHut)roseArrow.style.display="none";
     if (!canvas.width || !canvas.height) return;
@@ -1337,7 +1363,7 @@ function updateGoblins(dt){
     const frame=attacking?heroAttackSprites[attackFacing]?.[pose]:heroWalkingSprites[facing]?.[walking?"0"+(1+Math.floor(walkTime*8)%4):"01"];
     if(frame){const scale=heroSize/214;ctx.drawImage(frame,hero.x-128*scale,hero.y+heroSize/2-239*scale,256*scale,256*scale);}
     else if(heroImage.complete&&heroImage.naturalWidth){const w=heroSize*heroImage.naturalWidth/heroImage.naturalHeight;ctx.drawImage(heroImage,hero.x-w/2,hero.y-heroSize/2,w,heroSize);}
-    drawSwing();drawCampHealth();
+    drawSwing();drawFoxCall();drawCampHealth();
   }
   let attackFacing="south",facing="south",swingUntil=0,lastSwing=-Infinity,elapsed=0;
   const heroAttackSprites={north:{},south:{},west:{},east:{}},heroWalkingSprites={north:{},south:{},west:{},east:{}};
