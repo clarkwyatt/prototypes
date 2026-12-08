@@ -414,7 +414,7 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
     if(fifteenTwenty)hero.x=gameState.panel===15?660:1035;
     if(twentyTwentyFive)hero.x=gameState.panel===20?875:900;
     if (isSolid(hero.x,hero.y)) {gameState.panel=old;hero.x=ox;hero.y=oy;return false;}
-    if(gameState.panel===6&&gameState.quest==="Explore the Forest"){gameState.quest="Talk To Fox Family";refreshUI();}
+    if(gameState.panel===6&&foxHintAssignments.size<3&&gameState.quest==="Explore the Forest"){gameState.quest="Talk To Fox Family";refreshUI();}
     if(gameState.panel===11&&foxHintAssignments.size>0&&(gameState.quest==="Talk To Fox Family"||gameState.quest==="Explore the Forest")){gameState.quest="Attack Flowers";refreshUI();}
     if(gameState.panel===7)enterSeven();
     return true;
@@ -785,6 +785,25 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
     }
     ctx.restore();
   }
+  function drawPanelElevenFlowerGlows(time){
+    if(gameState.panel!==11)return;
+    ctx.save();ctx.scale(WORLD_W/1443,WORLD_H/847);ctx.globalCompositeOperation="screen";
+    const flowers=[[[535,170],[566,154],[598,170]],[[1041,233],[1073,216],[1105,233]],[[1227,361],[1252,349],[1278,361]],[[419,490],[451,474],[482,490]]];
+    flowers.forEach((bulbs,j)=>{
+      bulbs.forEach(([x,y],i)=>{
+        const phase=time*2.5+j*1.7+i*.65,f=.75+.25*Math.sin(phase),r=27*f+12;
+        const g=ctx.createRadialGradient(x,y,2,x,y,r);
+        g.addColorStop(0,"rgba(255,248,155,"+(.48*f)+")");g.addColorStop(.35,"rgba(255,205,45,"+(.24*f)+")");g.addColorStop(1,"rgba(255,180,20,0)");
+        ctx.fillStyle=g;ctx.fillRect(x-r,y-r,r*2,r*2);
+      });
+      const [x,y]=bulbs[1];
+      for(let i=0;i<9;i++){
+        const p=(time*.42+i/9+j*.17)%1,px=x+Math.sin(i*2.4+p*5)*38,py=y+24-p*65;
+        ctx.globalAlpha=Math.sin(Math.PI*p)*.72;ctx.fillStyle="#fff4a0";ctx.beginPath();ctx.arc(px,py,1.3+i%3*.45,0,Math.PI*2);ctx.fill();
+      }
+      ctx.globalAlpha=1;
+    });ctx.restore();
+  }
   function drawOutdoorAmbient(time){
     const panel=gameState.panel,width=WORLD_W,height=WORLD_H;
     if(panel===25)return;
@@ -893,6 +912,7 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
     }
     }
     drawPanelOneRiver(performance.now()/1000);
+    drawPanelElevenFlowerGlows(performance.now()/1000);
     drawOutdoorAmbient(performance.now()/1000);
     drawBoss();drawChameleonPoof();
     const now = performance.now();
