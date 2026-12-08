@@ -925,7 +925,52 @@ function updateGoblins(dt){
   function leaveMage(){inMageHut=false;[hero.x,hero.y]=mageReturn;facing="south";closePopup();return null;}
   mageObjects.push({name:"Exit",outline:mageExit,highlight:{points:mageExit},edgeRange:90,actions:[{label:"EXAMINE",run:()=>"The doorway leads back to the woodland trail."},{label:"EXIT",run:leaveMage}]});
   panels[8].objects.find(o=>o.name==="Wizard's Hut").actions.push({label:"ENTER",run:()=>{if(!mageArt.naturalWidth)return "The hut is not ready yet.";mageReturn=[hero.x,hero.y];inMageHut=true;hero.x=816;hero.y=815;facing="north";closePopup();return null;}});
-  function mageBlocked(x,y){return x<245||x>1390||y<505||y>875||mageFurniture.some(o=>polygonBlocks(x,y,o[2],25))||polygonBlocks(x,y,[[0,370],[230,370],[245,650],[0,650]],25)||polygonBlocks(x,y,[[140,725],[330,725],[330,900],[140,900]],25)||polygonBlocks(x,y,[[1190,790],[1370,790],[1370,960],[1190,960]],25);}
+  function mageBlocked(x,y){return polygonBlocks(x,y,[[770,575],[850,575],[850,640],[770,640]],20)|| x<245||x>1390||y<505||y>875||mageFurniture.some(o=>polygonBlocks(x,y,o[2],25))||polygonBlocks(x,y,[[0,370],[230,370],[245,650],[0,650]],25)||polygonBlocks(x,y,[[140,725],[330,725],[330,900],[140,900]],25)||polygonBlocks(x,y,[[1190,790],[1370,790],[1370,960],[1190,960]],25);}
+  const wizardSprites={north:{},south:{},west:{},east:{}};
+  async function loadWizardSprites(){
+ const response=await fetch('./assets/team3_wizard_sprites_v1.zip',{cache:'no-store'});
+ if(!response.ok)throw Error('Hero attack ZIP unavailable');
+ const bytes=await response.arrayBuffer(),view=new DataView(bytes);
+ let end=bytes.byteLength-22;
+ while(end>=0&&view.getUint32(end,true)!==0x06054b50)end--;
+ if(end<0)throw Error('Invalid attack ZIP');
+ let pos=view.getUint32(end+16,true);
+ const count=view.getUint16(end+10,true),dirs={forward:'south',back:'north',left:'west',right:'east'};
+ for(let i=0;i<count;i++){
+  if(view.getUint32(pos,true)!==0x02014b50)throw Error('Invalid ZIP directory');
+  const method=view.getUint16(pos+10,true),size=view.getUint32(pos+20,true),n=view.getUint16(pos+28,true),extra=view.getUint16(pos+30,true),comment=view.getUint16(pos+32,true),offset=view.getUint32(pos+42,true);
+  const name=new TextDecoder().decode(new Uint8Array(bytes,pos+46,n));pos+=46+n+extra+comment;
+  const match=name.match(/team3_wizard_(forward|back|left|right)_(0[1-4])\.png$/);
+  if(!match)continue;
+  const start=offset+30+view.getUint16(offset+26,true)+view.getUint16(offset+28,true);
+  let blob=new Blob([new Uint8Array(bytes,start,size)]);
+  if(method===8)blob=await new Response(blob.stream().pipeThrough(new DecompressionStream('deflate-raw'))).blob();
+  else if(method!==0)continue;
+  const url=URL.createObjectURL(new Blob([blob],{type:'image/png'}));
+  const img=new Image();img.src=url;await img.decode();URL.revokeObjectURL(url);
+  wizardSprites[dirs[match[1]]][match[2]]=img;
+ }
+}
+
+
+  loadWizardSprites().catch(e=>console.warn("Wizard sprites:",e));
+  let wizardStarted=false,wizardDone=false,wizardCrystal=false;
+  const elderSources=new Set();
+  function wizardQuest(){gameState.quest=elderSources.size===3&&wizardCrystal?"Return to Wizard":"Elder Wood "+elderSources.size+"/3 | Crystal "+Number(wizardCrystal)+"/1";}
+  function wizardTalk(){
+    if(wizardDone)return "May the lightning guide your courage, young knight!";
+    if(!wizardStarted){wizardStarted=true;wizardQuest();return ["The road ahead is treacherous, young knight. Your sword alone will not be enough.","A Talking Tree Monster lurks ahead. I can craft a Lightning Wand to help you defeat it.","Bring me three shards of elder wood from the ancient tree outside and the two old stumps farther along the forest trail.","I also need one pure crystal from either of the nearby crystal clusters."]; }
+    if(elderSources.size<3||!wizardCrystal)return "The wand still needs "+(3-elderSources.size)+" elder wood shard(s) and "+Number(!wizardCrystal)+" pure crystal.";
+    wizardDone=true;gameState.inventory=gameState.inventory.filter(x=>x!=="Elder Wood Shard"&&x!=="Pure Crystal");gameState.inventory.push("Lightning Wand");gameState.quest="Continue your adventure";return ["Excellent! Elder wood to channel the storm, and pure crystal to focus its power.","Take this Lightning Wand. Its magic will be vital against the Talking Tree Monster!"];
+  }
+  for(const [n,name] of [[9,"Ancient Tree"],[4,"Tree Stump"],[5,"Tree Stump"],[4,"Crystal Cluster"],[5,"Crystal Cluster"]]){
+    const o=panels[n-1].objects.find(o=>o.name===name),wood=name!=="Crystal Cluster";
+    if(!o)throw Error("Missing wizard ingredient");
+    o.actions.push({label:"COLLECT",when:()=>wizardStarted&&!wizardDone&&(wood?!elderSources.has(n):!wizardCrystal),run:()=>{if(wood){elderSources.add(n);gameState.inventory.push("Elder Wood Shard");}else{wizardCrystal=true;gameState.inventory.push("Pure Crystal");}wizardQuest();return wood?"You gather a loose shard of ancient elder wood.":"You carefully select a crystal of remarkable purity.";}});
+  }
+  const wizardOutline=[[755,470],[865,470],[885,640],[745,640]];
+  mageObjects.unshift({name:"Wizard",outline:wizardOutline,highlight:{points:wizardOutline},edgeRange:130,actions:[{label:"EXAMINE",run:()=>"An old mage whose robes seem to carry the scent of thunderstorms and dusty spellbooks."},{label:"TALK",run:wizardTalk}]});
+  function drawWizard(){if(!inMageHut)return;const frame=wizardSprites.south["01"];if(frame){const h=170,w=h*frame.naturalWidth/frame.naturalHeight;ctx.drawImage(frame,810-w/2,470,w,h);}else{ctx.save();ctx.fillStyle="#69489b";ctx.beginPath();ctx.moveTo(810,475);ctx.lineTo(760,625);ctx.lineTo(860,625);ctx.closePath();ctx.fill();ctx.fillStyle="#f1d5a9";ctx.beginPath();ctx.arc(810,535,20,0,Math.PI*2);ctx.fill();ctx.restore();}}
   function near(o) {
     if(o.edgeRange && o.outline) return polygonBlocks(hero.x,hero.y,o.outline,o.edgeRange);
     const ix = o.interactX ?? o.x, iy = o.interactY ?? o.y;
@@ -1201,6 +1246,7 @@ function updateGoblins(dt){
     if(!inMageHut)drawOutdoorAmbient(performance.now()/1000);
     if(gameState.panel===7&&chameleonSeen&&georgeArt.naturalWidth){const h=145,w=h*georgeArt.naturalWidth/georgeArt.naturalHeight;ctx.drawImage(georgeArt,364-w/2,211-h,w,h);}
     drawCampGoblins();drawBoss();drawChameleonPoof();
+    drawWizard();
     const now = performance.now();
     for (const o of visibleObjects()) {
       if (!near(o) || !o.highlight) continue;
