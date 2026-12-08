@@ -898,7 +898,7 @@ function drawHero(c=ctx,x=hero.x,y=hero.y){
  if(frame){
   const h=60,w=frame.w*h/frame.h;
   c.save();c.translate(x,y);
-  c.fillStyle='#0003';c.beginPath();c.ellipse(0,25,18,6,0,Math.PI*2);c.fill();
+  c.fillStyle='#0003';c.beginPath();c.ellipse(0,25,18,6,0,0,Math.PI*2);c.fill();
   try{c.drawImage(frame.img,frame.l,frame.t,frame.w,frame.h,-w/2,22-h,w,h);c.restore();return;}catch(error){c.restore();}
  }
 
