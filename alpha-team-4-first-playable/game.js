@@ -1485,6 +1485,54 @@ function drawRainbowSwordAura(time){
  }
  ctx.restore();
 }
+function drawTreasureRoomVFX(t){
+ const open=flags.has('treasureChestOpen');
+ // Positions measured in the supplied 1632 x 960 room artwork.
+ ctx.save();ctx.scale(W/1632,H/960);ctx.globalCompositeOperation='screen';
+ const fires=[[114,348,45],[393,344,25],[628,269,24],[1004,269,24],[1240,344,25],[1518,348,45],[135,785,55],[1487,785,55]];
+ function glow(x,y,r,color,alpha){
+  const g=ctx.createRadialGradient(x,y,0,x,y,r);
+  g.addColorStop(0,'rgba('+color+','+alpha+')');g.addColorStop(1,'rgba('+color+',0)');
+  ctx.fillStyle=g;ctx.fillRect(x-r,y-r,r*2,r*2);
+ }
+ for(let j=0;j<fires.length;j++){
+  const [x,y,r]=fires[j],f=.8+.12*Math.sin(t*9+j)+.08*Math.sin(t*17+j*3);
+  glow(x,y,r*2.8,'255,119,20',.28*f);
+  glow(x,y,r*.9,'255,218,91',.48*f);
+  for(let i=0;i<9;i++){
+   const p=(t*(.55+i*.025)+i*.137+j*.23)%1;
+   const px=x+Math.sin(p*7+i*2+j)*r*.42*p,py=y-p*r*2.5;
+   glow(px,py,3+3*(1-p),'255,180,45',.8*(1-p));
+  }
+ }
+ // Shimmer across the actual gold pile, never across the walkable carpet.
+ for(let i=0;i<55;i++){
+  const x=330+(i*137.51)%970, y=650-((i*83.71)%1)*1;
+  const top=445+Math.abs(x-815)*.32;
+  const py=top+((i*0.61803398875)%1)*(650-top);
+  const pulse=Math.pow(Math.max(0,Math.sin(t*2.7+i*2.399)),10);
+  if(pulse<.04)continue;
+  const r=3+7*pulse;
+  glow(x,py,r*2,'255,216,95',pulse*.55);
+  ctx.fillStyle='rgba(255,249,207,'+pulse+')';
+  ctx.beginPath();ctx.moveTo(x,py-r);ctx.lineTo(x+r*.19,py-r*.19);ctx.lineTo(x+r,py);ctx.lineTo(x+r*.19,py+r*.19);ctx.lineTo(x,py+r);ctx.lineTo(x-r*.19,py+r*.19);ctx.lineTo(x-r,py);ctx.lineTo(x-r*.19,py-r*.19);ctx.closePath();ctx.fill();
+ }
+ if(open){
+  glow(815,413,145,'255,191,36',.48+.13*Math.sin(t*3));
+  for(let i=0;i<7;i++){
+   const a=-Math.PI/2+(i-3)*.22+.045*Math.sin(t*1.6+i);
+   const len=130+35*Math.sin(t*2+i);
+   const g=ctx.createLinearGradient(815,415,815+Math.cos(a)*len,415+Math.sin(a)*len);
+   g.addColorStop(0,'rgba(255,222,100,.25)');g.addColorStop(1,'rgba(255,205,50,0)');
+   ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(815,415);ctx.lineTo(815+Math.cos(a-.055)*len,415+Math.sin(a-.055)*len);ctx.lineTo(815+Math.cos(a+.055)*len,415+Math.sin(a+.055)*len);ctx.closePath();ctx.fill();
+  }
+  for(let i=0;i<30;i++){
+   const p=(t*.45+i/30)%1,x=815+Math.sin(i*2.4+p*3)*p*145,y=414-p*190;
+   glow(x,y,4+3*Math.sin(i)**2,'255,240,145',Math.sin(Math.PI*p)*.85);
+  }
+ }
+ ctx.restore();
+}
 function draw(){
  if(activeHouse){drawHouseInterior();return}
  if(panel===1&&panelOneArt.complete&&panelOneArt.naturalWidth){
@@ -1531,7 +1579,8 @@ function draw(){
  if(panel===2){drawVillageLanternGlow(elapsed);drawVillageChimneySmoke(elapsed);}
  if(panel===3)drawPondAmbient(elapsed);
  if(panel===15&&!flags.has('swordEquipped'))drawRainbowSwordAura(elapsed);
- drawOutdoorAmbient(elapsed);
+ if(panel===25)drawTreasureRoomVFX(elapsed);
+ else drawOutdoorAmbient(elapsed);
  for(const o of visibleObjects()){
   o.draw(ctx);
   if(!canInteract(o)||!nearby(o))continue;
