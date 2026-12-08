@@ -474,11 +474,11 @@ panels[14].objects.push({
 // Leather armor pickups appear after the sword is equipped.
 // Keep these small and away from the center paths until the art pass.
 const armorPieces=[
- {panel:14,name:'Breastplate',x:170,y:560},
- {panel:13,name:'Helm',x:660,y:507,outline:new Path2D('M -27 9 Q -34 -5 -20 -12 L -16 -27 L -3 -15 L 9 -28 L 14 -10 L 30 -13 L 21 5 L 29 15 L 5 19 L -20 16 Z')},
- {panel:18,name:'Gauntlets',x:655,y:351,outline:new Path2D('M -32 14 L -25 1 L -34 -8 L -15 -6 L -20 -20 L -5 -12 L 0 -29 L 10 -13 L 24 -21 L 20 -5 L 34 -8 L 25 8 L 32 16 L 8 23 L -18 20 Z')},
- {panel:17,name:'Greaves',x:712,y:382,outline:new Path2D('M -58 12 L -48 -12 L -29 -22 L -40 -37 L -13 -27 L 0 -48 L 13 -29 L 38 -40 L 29 -18 L 56 -20 L 45 1 L 58 15 L 30 21 L 15 39 L -3 23 L -27 35 L -30 15 Z')},
- {panel:16,name:'Boots',x:608,y:476,outline:new Path2D('M -51 0 L -31 -12 L -42 -24 L -16 -18 L -10 -38 L 5 -24 L 23 -37 L 20 -16 L 48 -20 L 35 -4 L 53 5 L 25 15 L 8 35 L -8 17 L -31 23 L -27 9 Z')}
+ {panel:14,name:'Breastplate',x:230,y:514,outline:new Path2D('M -51 -15 L -34 -34 L -17 -26 L -3 -41 L 7 -26 L 27 -30 L 41 -11 L 31 4 L 51 19 L 31 38 L 10 26 L -7 34 L -24 19 L -45 11 Z')},
+ {panel:13,name:'Helm',x:319,y:161,outline:new Path2D('M -46 -22 L -27 -52 L -14 -34 L 7 -45 L 17 -26 L 38 -19 L 24 0 L 51 15 L 34 34 L 10 26 L 0 45 L -17 26 L -38 15 Z')},
+ {panel:18,name:'Gauntlets',x:319,y:165,outline:new Path2D('M -46 -22 L -31 -52 L -15 -35 L 3 -47 L 17 -26 L 34 -22 L 24 -4 L 48 11 L 31 30 L 10 23 L 0 41 L -17 23 L -38 11 Z')},
+ {panel:17,name:'Greaves',x:477,y:585,outline:new Path2D('M -67 -34 L -55 -60 L -31 -45 L -14 -60 L -3 -34 L 21 -45 L 38 -22 L 65 0 L 51 26 L 27 38 L 3 23 L -17 53 L -38 30 L -58 19 Z')},
+ {panel:16,name:'Boots',x:144,y:480,outline:new Path2D('M -48 -49 L -27 -60 L -12 -45 L 7 -47 L 24 -34 L 45 -22 L 27 -11 L 14 15 L -3 4 L -21 23 L -31 -4 L -45 -11 Z')}
 ];
 // Each armor piece is concealed in a patch of outer foliage; no armor art is drawn.
 const foliageOutline=new Path2D('M -49 17 Q -64 -7 -44 -26 Q -35 -51 -8 -38 Q 17 -53 37 -31 Q 62 -20 49 7 Q 56 31 25 35 Q -5 48 -25 33 Q -48 39 -49 17 Z');
@@ -984,7 +984,7 @@ function hitsOutline(o,x,y,margin=0){
  return hit;
 }
 // Global proximity rule: highlights and clicks require standing near the object.
-const nearby=o=>hitsOutline(o,hero.x,hero.y,o.id==='forestSword'?o.reach:Math.min(o.reach??48,55));
+const nearby=o=>hitsOutline(o,hero.x,hero.y,(o.id==='forestSword'||o.id.startsWith('armor'))?o.reach:Math.min(o.reach??48,55));
 const grass=document.createElement('canvas'),ground=grass.getContext('2d');
 grass.width=W;grass.height=H;
 let grassPanel=0;
@@ -1543,7 +1543,7 @@ function forestFoliageBlocked(x,y){
  // Armor is hidden in the undergrowth, but the player must be able to
  // approach it from the open side. Preserve the full interaction radius.
  const armor=armorPieces.find(p=>p.panel===panel);
- if(panel!==13&&panel!==18&&panel!==17&&panel!==16&&armor&&Math.hypot(x-armor.x,y-armor.y)<112)return false;
+ // Armor interaction reaches into foliage without removing scenery collision.
  // Clear the painted eastern gate approach only after unlocking it.
  if(panel===21&&flags.has('campGateOpen')&&x>850&&y>265&&y<365)return false;
  // Keep all intended screen transitions free of foliage collision.
