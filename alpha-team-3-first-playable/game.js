@@ -537,8 +537,9 @@ loadGoblinSprites();
     const show=()=>{modalCopy.textContent=cards[i];const b=document.createElement("button");b.textContent=i<cards.length-1?"NEXT":"OK";b.onclick=()=>{if(++i<cards.length)show();else closePopup();};modalButtons.replaceChildren(b);};show();
   }
   function enterCamp(){
-    if(campIntro){refreshUI();return;}campIntro=true;gameState.quest="Use Detect Invisibility Potion";refreshUI();
-    sevenMessage("A foul stench hangs in the air. You sense that strange magic is at play here...");
+    if(campIntro&&campRevealed){refreshUI();return;}campIntro=true;gameState.quest="Use Detect Invisibility Potion";refreshUI();
+    openPopup({name:"",actions:[{label:"USE DETECT INVISIBILITY POTION",when:()=>gameState.inventory.includes("Detect Invisibility Potion"),run:()=>{useCampPotion();return undefined;}}]});
+    modalCopy.textContent="A foul stench hangs in the air. You sense that strange magic is at play here...";
   }
   function useCampPotion(){
     if(gameState.panel!==8||campRevealed||!gameState.inventory.includes("Detect Invisibility Potion"))return;
@@ -853,6 +854,7 @@ function updateGoblins(dt){
   function openPopup(o) {
     activeObject = o;
     modalTitle.textContent = o.name || "";
+    modalCopy.style.paddingRight="30px";
     modalCopy.textContent = "";
     modalButtons.replaceChildren();
     const actions = (o.actions || []).filter(a => !a.when || a.when(gameState));
@@ -894,7 +896,7 @@ function updateGoblins(dt){
   function refreshUI() {
     questText.textContent = gameState.quest;
     itemsText.textContent = gameState.inventory.length ? gameState.inventory.join(", ") : "Empty";
-    if(gameState.panel===8&&!campRevealed&&gameState.inventory.includes("Detect Invisibility Potion")){const b=document.createElement("button");b.textContent="USE DETECT INVISIBILITY POTION";b.onclick=useCampPotion;itemsText.replaceChildren(b);}
+
   }
   canvas.addEventListener("pointerdown", event => {
     if(event.button===2){event.preventDefault();swingSword();return;}
