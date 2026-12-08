@@ -918,7 +918,16 @@ function updateGoblins(dt){
   function drawRoseArrow(){
     if(!gameState.inventory.includes("Golden Rose Compass")){roseArrow.style.display="none";return;}
     const n=gameState.panel;
-    const angles={16:90,17:180,18:180,21:-90,22:0,23:0,24:Math.atan2(350-hero.y,1330-hero.x)*180/Math.PI,19:-90};
+    const angles={16:90,17:180,18:180,22:0,23:0,19:-90};
+    if(n===21||n===24){
+      const arch=panels[n-1].objects.find(o=>o.name==="Ancient Archway");
+      const points=arch?.highlight?.points||arch?.outline;
+      if(points?.length){
+        const xs=points.map(p=>p[0]),ys=points.map(p=>p[1]);
+        const x=(Math.min(...xs)+Math.max(...xs))/2,y=(Math.min(...ys)+Math.max(...ys))/2;
+        angles[n]=Math.atan2((y-hero.y)*canvas.height/WORLD_H,(x-hero.x)*canvas.width/WORLD_W)*180/Math.PI;
+      }
+    }
     if(!(n in angles)){roseArrow.style.display="none";return;}
     roseArrow.style.display="block";roseArrow.style.transform="translate(-50%,-50%) rotate("+angles[n]+"deg)";
     roseArrow.style.opacity=String(.8+.2*Math.sin(elapsed*4));
