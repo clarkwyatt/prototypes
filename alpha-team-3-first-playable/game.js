@@ -804,6 +804,23 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
       ctx.globalAlpha=1;
     });ctx.restore();
   }
+  function drawPanelTwelvePond(time){
+    if(gameState.panel!==12)return;
+    ctx.save();ctx.scale(WORLD_W/1440,WORLD_H/846);
+    const water=[[779,400],[801,376],[833,367],[878,367],[911,345],[969,350],[1008,319],[1045,315],[1091,312],[1128,326],[1160,350],[1200,355],[1208,385],[1235,402],[1255,409],[1240,438],[1212,457],[1170,472],[1120,481],[1080,488],[1040,479],[1010,467],[970,448],[935,462],[897,475],[860,462],[825,449],[790,430]];
+    ctx.beginPath();water.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();
+    const pads=[[880,416,66,29],[936,375,24,11],[1133,368,43,18],[1175,433,44,19]];
+    for(const [x,y,rx,ry] of pads){ctx.moveTo(x+rx,y);ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);}
+    ctx.clip("evenodd");ctx.lineCap="round";
+    pads.forEach(([x,y,rx,ry],j)=>{
+      for(let i=0;i<3;i++){
+        const p=(time*.36+j*.173+i/3)%1;
+        ctx.strokeStyle="rgba(220,250,255,"+(.55*Math.sin(Math.PI*p))+")";
+        ctx.lineWidth=1.6;
+        ctx.beginPath();ctx.ellipse(x,y,rx+4+22*p,ry+3+12*p,0,.05,Math.PI*2-.05);ctx.stroke();
+      }
+    });ctx.restore();
+  }
   function drawOutdoorAmbient(time){
     const panel=gameState.panel,width=WORLD_W,height=WORLD_H;
     if(panel===25)return;
@@ -913,6 +930,7 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
     }
     drawPanelOneRiver(performance.now()/1000);
     drawPanelElevenFlowerGlows(performance.now()/1000);
+    drawPanelTwelvePond(performance.now()/1000);
     drawOutdoorAmbient(performance.now()/1000);
     drawBoss();drawChameleonPoof();
     const now = performance.now();
