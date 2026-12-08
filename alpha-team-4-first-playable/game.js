@@ -1238,6 +1238,30 @@ function drawRuneStoneGlow(time){
   ctx.restore();
  }
 }
+function drawRainbowSwordAura(time){
+ const x=809,y=278;
+ ctx.save();ctx.globalCompositeOperation='screen';
+ const pulse=.65+.35*Math.sin(time*2.1);
+ const g=ctx.createRadialGradient(x,y,8,x,y,95);
+ g.addColorStop(0,'rgba(255,225,130,'+(.22*pulse)+')');
+ g.addColorStop(.5,'rgba(190,105,255,'+(.13*pulse)+')');
+ g.addColorStop(1,'rgba(120,190,255,0)');
+ ctx.fillStyle=g;ctx.fillRect(x-95,y-95,190,190);
+ for(let i=0;i<22;i++){
+  const p=(time*.32+i/22)%1,a=p*Math.PI*4+i*.18;
+  const px=x+Math.cos(a)*(24+12*Math.sin(p*Math.PI)),py=365-p*190;
+  const alpha=Math.sin(p*Math.PI)*.85;
+  ctx.fillStyle='hsla('+((p*360+time*45)%360)+',100%,75%,'+alpha+')';
+  ctx.beginPath();ctx.arc(px,py,1.4+1.5*Math.sin(p*Math.PI),0,Math.PI*2);ctx.fill();
+ }
+ for(let i=0;i<7;i++){
+  const a=i*2.399,px=x+Math.cos(a)*48,py=y+Math.sin(a)*82;
+  const q=Math.pow(Math.max(0,Math.sin(time*2.8+i*1.7)),5),z=2+7*q;
+  ctx.strokeStyle='rgba(255,249,195,'+(q*.9)+')';ctx.lineWidth=1.4;
+  ctx.beginPath();ctx.moveTo(px-z,py);ctx.lineTo(px+z,py);ctx.moveTo(px,py-z);ctx.lineTo(px,py+z);ctx.stroke();
+ }
+ ctx.restore();
+}
 function draw(){
  if(activeHouse){drawHouseInterior();return}
  if(panel===1&&panelOneArt.complete&&panelOneArt.naturalWidth){
@@ -1283,6 +1307,7 @@ function draw(){
  if(panel===1)drawRuneStoneGlow(elapsed);
  if(panel===2){drawVillageLanternGlow(elapsed);drawVillageChimneySmoke(elapsed);}
  if(panel===3)drawPondAmbient(elapsed);
+ if(panel===15&&!flags.has('swordEquipped'))drawRainbowSwordAura(elapsed);
  drawOutdoorAmbient(elapsed);
  for(const o of visibleObjects()){
   o.draw(ctx);
@@ -1379,11 +1404,7 @@ const forestFoliageShapes={
   [[0,345],[70,365],[125,410],[140,470],[115,520],[205,555],[250,615],[230,655],[280,720],[0,720]],
   [[1120,450],[1070,460],[1020,485],[1000,530],[940,515],[880,525],[855,575],[805,605],[790,645],[850,680],[850,720],[1120,720]]
  ],
- 15:[
-  [[0,0],[1120,0],[1120,230],[1030,255],[960,205],[855,225],[755,200],[640,220],[510,200],[380,240],[240,215],[105,260],[0,245]],
-  [[0,470],[80,485],[175,535],[260,620],[315,720],[0,720]],
-  [[1120,450],[1050,495],[960,570],[885,720],[1120,720]]
- ]
+ 15:[[[0,0],[1120,0],[1120,243],[1068,278],[1005,299],[966,273],[920,239],[873,184],[818,128],[756,145],[733,205],[764,243],[733,273],[678,269],[647,226],[655,188],[616,158],[553,162],[507,132],[460,149],[413,188],[366,184],[327,154],[304,192],[265,209],[195,201],[171,167],[140,205],[78,231],[0,239]],[[0,367],[70,384],[121,427],[160,487],[140,521],[195,547],[253,555],[288,598],[312,649],[359,675],[374,720],[0,720]],[[1120,376],[1052,384],[1005,427],[974,487],[998,530],[959,564],[912,598],[857,623],[826,666],[803,720],[1120,720]],[[761,367],[779,351],[826,351],[850,370],[861,404],[873,423],[842,442],[779,440],[740,421],[756,397]]]
 };
 const forestCollisionPaths=Object.fromEntries(Object.entries(forestFoliageShapes).map(([id,shapes])=>[
  Number(id),shapes.map(points=>{
@@ -1430,7 +1451,7 @@ function forestFoliageBlocked(x,y){
  }
  // Panel 8 has broad open grass; use only its painted scenery masks
  // and narrow perimeter strips, rather than the generic deep border.
- if(panel===8||panel===3||panel===9||panel===14){
+ if(panel===8||panel===3||panel===9||panel===14||panel===15){
   if(x<24||x>W-24||y<24||y>H-24)return true;
   ctx.save();ctx.resetTransform();
   const hit=forestCollisionPaths[panel].some(shape=>ctx.isPointInPath(shape,x,y));
