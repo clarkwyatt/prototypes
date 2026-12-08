@@ -42,7 +42,7 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
   const canvas = document.querySelector("#world");
   const ctx = canvas.getContext("2d");
   const keys = new Set();
-  const hero = { x: 535, y: 315, speed: 282 };
+  const hero = { x: 815, y: 780, speed: 282 };
   const heroSize = 120;
   const WORLD_W = 1632, WORLD_H = 960;
   const heroImage = new Image();
@@ -83,7 +83,7 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
   const modalTitle = document.querySelector("#modal-title");
   const modalCopy = document.querySelector("#modal-copy");
   const modalButtons = document.querySelector("#modal-buttons");
-  const gameState = { panel: 1, inventory: [], quest: "Explore the Forest", world: {}, encounters: {} };
+  const gameState = { panel: 1, inventory: [], quest: "Find Your Sword", world: {}, encounters: {} };
   const panels = Array.from({ length: 25 }, (_, i) => ({ id: i + 1, exits: {}, objects: [], solids: [], roads: [] }));
   // Connections traced from the Guide's revised paper map.
   // Panels 2 and 3 have NO roads. Panel 1 exits SOUTH into 6.
@@ -242,6 +242,7 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
   const panelSixObstacles=[[[0,0],[260,0],[265,100],[229,161],[185,198],[177,269],[205,313],[170,335],[105,339],[64,315],[34,317],[52,270],[47,210],[0,190]],[[1130,0],[1500,0],[1495,100],[1435,150],[1400,181],[1398,251],[1430,285],[1400,303],[1330,302],[1290,282],[1314,243],[1308,182],[1210,170],[1160,130]],[[895,642],[909,680],[932,710],[921,718],[951,746],[939,755],[976,780],[963,790],[1002,816],[988,825],[1031,854],[1015,880],[969,903],[927,912],[919,959],[869,959],[860,916],[810,911],[764,892],[755,872],[792,840],[781,830],[821,801],[809,790],[847,760],[835,750],[870,714],[860,704]],[[1350,540],[1360,495],[1395,452],[1450,425],[1500,424],[1548,446],[1570,485],[1577,534],[1540,563],[1460,580],[1390,573]],[[8,586],[21,548],[51,520],[86,513],[115,529],[139,563],[143,591],[118,611],[51,610],[15,600]],[[560,753],[578,729],[606,718],[639,722],[662,741],[670,764],[645,780],[590,779]],[[1053,451],[1075,451],[1104,465],[1107,444],[1118,431],[1090,417],[1083,391],[1090,384],[1129,400],[1142,368],[1154,363],[1164,381],[1168,409],[1175,424],[1165,440],[1155,451],[1164,476],[1160,496],[1148,502],[1118,501],[1103,493],[1083,494],[1065,482]],[[1230,435],[1241,423],[1243,391],[1252,380],[1263,391],[1269,421],[1309,405],[1324,409],[1315,432],[1298,449],[1300,463],[1311,477],[1340,470],[1348,474],[1339,497],[1325,511],[1300,516],[1287,522],[1250,522],[1238,512],[1238,486],[1244,470],[1232,459]],[[1174,356],[1182,337],[1174,309],[1176,282],[1186,270],[1200,281],[1214,317],[1233,319],[1255,292],[1276,283],[1286,287],[1282,311],[1265,343],[1261,365],[1271,379],[1264,390],[1252,380],[1243,391],[1238,425],[1229,437],[1235,458],[1223,467],[1197,468],[1187,459],[1188,431],[1179,407],[1188,382],[1175,372]],[[265,0],[470,0],[450,78],[400,120],[370,174],[315,190],[280,168],[300,125]],[[1450,135],[1632,120],[1632,440],[1560,445],[1510,412],[1530,345],[1470,310]],[[1530,505],[1632,650],[1632,960],[1370,960],[1360,850],[1400,720]],[[1140,835],[1170,792],[1220,775],[1270,780],[1300,820],[1308,865],[1260,890],[1190,890]],[[260,350],[280,329],[315,318],[350,330],[375,365],[360,384],[290,383]],[[1130,270],[1150,236],[1190,218],[1240,225],[1270,250],[1280,280],[1250,307],[1160,310]],[[1030,330],[1050,302],[1090,292],[1120,310],[1135,340],[1110,354],[1050,351]]];
   const panelSixPath=[[650,0],[1040,0],[1030,160],[990,270],[920,365],[830,450],[730,520],[625,600],[550,690],[490,790],[475,880],[505,960],[0,960],[0,870],[60,730],[140,620],[240,510],[350,420],[470,340],[570,250],[630,150]];
   function isSolid(x,y) {
+    if(inBunnyHome)return homeBlocked(x,y);
     if(inMageHut)return mageBlocked(x,y);
     const radius = 24;
     if (x < radius || x > WORLD_W-radius || y < radius || y > WORLD_H-radius) return true;
@@ -362,7 +363,7 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
     return currentPanel().solids.some(s => x+radius>s.x && x-radius<s.x+s.w && y+radius>s.y && y-radius<s.y+s.h);
   }
   function transition(direction, along) {
-    if(inMageHut)return false;
+    if(inBunnyHome||inMageHut)return false;
     if(gameState.panel===8&&campRevealed&&!campClear())return false;
     const exit = currentPanel().exits[direction];
     if (!exit) return false;
@@ -439,7 +440,7 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
     if (!isSolid(hero.x,ny)) hero.y=ny;
   }
   function visibleObjects() {
-    return (inMageHut?mageObjects:currentPanel().objects).filter(o => !o.hidden && (!o.visibleWhen || o.visibleWhen(gameState)));
+    return (inBunnyHome?homeObjects:inMageHut?mageObjects:currentPanel().objects).filter(o => !o.hidden && (!o.visibleWhen || o.visibleWhen(gameState)));
   }
   // Panel 01 scenery interactions; artwork coordinates independent of collision.
   const sceneryScale=([x,y])=>[(x-3)*WORLD_W/1439,y*WORLD_H/847];
@@ -977,6 +978,36 @@ function updateGoblins(dt){
   const wizardOutline=[[755,470],[865,470],[885,640],[745,640]];
   mageObjects.unshift({name:"Wizard",outline:wizardOutline,highlight:{points:wizardOutline},edgeRange:130,actions:[{label:"EXAMINE",run:()=>"An old mage whose robes seem to carry the scent of thunderstorms and dusty spellbooks."},{label:"TALK",run:wizardTalk}]});
   function drawWizard(){if(!inMageHut)return;const frame=wizardSprites.south["01"];if(frame){const h=170,w=h*frame.naturalWidth/frame.naturalHeight;ctx.drawImage(frame,810-w/2,470,w,h);}else{ctx.save();ctx.fillStyle="#69489b";ctx.beginPath();ctx.moveTo(810,475);ctx.lineTo(760,625);ctx.lineTo(860,625);ctx.closePath();ctx.fill();ctx.fillStyle="#f1d5a9";ctx.beginPath();ctx.arc(810,535,20,0,Math.PI*2);ctx.fill();ctx.restore();}}
+  let inBunnyHome=true,hasSword=false,homeReturn=[535,315];
+  const homeArt=new Image();homeArt.src=new URL("art/team3_bunny_house_interior.webp",document.currentScript.src).href;
+  const homeObjects=[],homeSolids=[];
+  function homeObject(name,description,outline,solid=true,actions=[]){
+    homeObjects.push({name,outline,highlight:{points:outline},edgeRange:120,actions:[{label:"EXAMINE",run:()=>description},...actions]});if(solid)homeSolids.push(outline);
+  }
+  const boxPoly=(x,y,w,h)=>[[x,y],[x+w,y],[x+w,y+h],[x,y+h]];
+  homeObject("Sword Chest","A little chest at the foot of your bed, where you keep your most treasured adventuring gear.",[[325,690],[370,650],[460,635],[500,650],[522,695],[520,755],[395,810],[325,780]],true,[{label:"OPEN",when:()=>!hasSword,run:()=>{hasSword=true;gameState.inventory.push("Sword");gameState.quest="Explore the Forest";return "Your trusty sword! No knight should leave home without it.";}}]);
+  homeObject("Bed","A cozy bed fit for a knight who dreams of heroic deeds and enormous carrots.",[[20,470],[235,410],[285,505],[475,540],[520,590],[305,790],[30,735]]);
+  homeObject("Bedside Table","A warm lantern keeps the monsters under the bed at bay.",boxPoly(265,445,165,100));
+  homeObject("Bookshelf","Tales of brave rabbits and faraway kingdoms fill these shelves.",boxPoly(430,185,215,325));
+  homeObject("Scroll Basket","Old maps and unfinished adventure plans poke out of the basket.",boxPoly(560,410,110,110));
+  homeObject("Writing Table","A quiet spot for planning your next grand adventure.",boxPoly(665,370,290,150));
+  homeObject("Large Chest","Winter blankets and spare tunics, neatly packed away.",[[1060,385],[1100,325],[1260,335],[1305,380],[1300,510],[1220,535],[1060,505]],true,[{label:"OPEN",run:()=>["Nothing but spare blankets and tunics."]}]);
+  homeObject("Barrel","A supply of crunchy carrots for the road.",boxPoly(1305,335,145,200),true,[{label:"OPEN",run:()=>["A barrel full of carrots, but no sword."]}]);
+  homeObject("Supply Sack","A sack of provisions for a hungry traveler.",boxPoly(1230,435,120,120),true,[{label:"OPEN",run:()=>["Dried herbs and travel snacks."]}]);
+  homeObject("Wooden Crate","A sturdy crate holding odds and ends from past adventures.",boxPoly(1390,410,220,170),true,[{label:"OPEN",run:()=>["Spare supplies, but nothing sharp."]}]);
+  homeObject("Reading Table","A candle illuminates a stack of favorite stories.",[[1180,695],[1430,630],[1632,690],[1632,865],[1210,875]]);
+  homeObject("Exit","The woodland trail awaits beyond your doorstep.",[[650,850],[980,850],[1010,960],[630,960]],false,[{label:"EXIT",run:()=>{if(!hasSword)return ["I should find my trusty sword before leaving home."];inBunnyHome=false;[hero.x,hero.y]=homeReturn;facing="south";return null;}}]);
+  panels[0].objects.find(o=>o.name==="Home").actions.push({label:"ENTER",run:()=>{homeReturn=[hero.x,hero.y];inBunnyHome=true;hero.x=815;hero.y=780;facing="north";return null;}});
+  function homeBlocked(x,y){return x<65||x>1560||y<535||y>880||homeSolids.some(p=>polygonBlocks(x,y,p,22));}
+  function drawHomeLights(t){
+    ctx.save();ctx.globalCompositeOperation="screen";
+    for(const [x,y,r] of [[677,125,78],[956,125,78],[349,420,65],[1418,618,48]]){
+      const f=.8+.12*Math.sin(t*5+x)+.08*Math.sin(t*11+y),g=ctx.createRadialGradient(x,y,3,x,y,r*f);
+      g.addColorStop(0,"rgba(255,211,85,0.35)");g.addColorStop(.45,"rgba(255,153,40,0.13)");g.addColorStop(1,"rgba(255,120,20,0)");ctx.fillStyle=g;ctx.fillRect(x-r,y-r,r*2,r*2);
+    }
+    for(let i=0;i<5;i++){const p=(t*.8+i/5)%1;ctx.globalAlpha=.55*Math.sin(Math.PI*p);ctx.fillStyle="#ffd98b";ctx.beginPath();ctx.ellipse(1418+Math.sin(t*5+i)*4,615-p*38,1.5,3,0,0,Math.PI*2);ctx.fill();}
+    ctx.restore();
+  }
   function near(o) {
     if(o.edgeRange && o.outline) return polygonBlocks(hero.x,hero.y,o.outline,o.edgeRange);
     const ix = o.interactX ?? o.x, iy = o.interactY ?? o.y;
@@ -1050,6 +1081,7 @@ function updateGoblins(dt){
   }
   function refreshUI() {
     questText.textContent = gameState.quest;
+    if(controlsText)controlsText.textContent=hasSword?"Move: WASD / Arrow Keys | Attack: Right-click / Spacebar":"Move: WASD / Arrow Keys";
     itemsText.textContent = gameState.inventory.length ? gameState.inventory.join(", ") : "Empty";
 
   }
@@ -1193,7 +1225,8 @@ function updateGoblins(dt){
     ctx.setTransform(canvas.width / WORLD_W, 0, 0, canvas.height / WORLD_H, 0, 0);
     if (!grassPattern) makeGrassPattern();
     ctx.fillStyle = grassPattern; ctx.fillRect(0, 0, WORLD_W, WORLD_H);
-    if(inMageHut){ctx.drawImage(mageArt,0,0,WORLD_W,WORLD_H);}
+    if(inBunnyHome){if(homeArt.naturalWidth)ctx.drawImage(homeArt,0,0,WORLD_W,WORLD_H);drawHomeLights(performance.now()/1000);}
+    else if(inMageHut){ctx.drawImage(mageArt,0,0,WORLD_W,WORLD_H);}
     else if (gameState.panel === 1 && panelOneArt.complete && panelOneArt.naturalWidth) {
       ctx.drawImage(panelOneArt,0,0,WORLD_W,WORLD_H);
     } else if(gameState.panel===6 && panelSixArt.complete && panelSixArt.naturalWidth){
@@ -1246,10 +1279,10 @@ function updateGoblins(dt){
       ctx.restore();
     }
     }
-    drawPanelOneRiver(performance.now()/1000);
+    if(!inBunnyHome)drawPanelOneRiver(performance.now()/1000);
     drawPanelElevenFlowerGlows(performance.now()/1000);
     drawPanelTwelvePond(performance.now()/1000);
-    if(!inMageHut)drawOutdoorAmbient(performance.now()/1000);
+    if(!inMageHut&&!inBunnyHome)drawOutdoorAmbient(performance.now()/1000);
     if(gameState.panel===7&&chameleonSeen&&georgeArt.naturalWidth){const h=145,w=h*georgeArt.naturalWidth/georgeArt.naturalHeight;ctx.drawImage(georgeArt,364-w/2,211-h,w,h);}
     drawCampGoblins();drawBoss();drawChameleonPoof();
     drawWizard();
@@ -1390,6 +1423,7 @@ async function loadHeroWalkingSprites(){
     }
   }
   function swingSword(){
+    if(!hasSword)return;
     if(restStart!==null||activeObject||modal.classList.contains("open")||elapsed<swingUntil)return;
     lastSwing=elapsed;swingUntil=elapsed+.9;attackFacing=facing;strikeDone=false;
   }
@@ -1502,6 +1536,7 @@ async function loadHeroWalkingSprites(){
   document.querySelector("#debug-go").addEventListener("click", () => {
     const target = Number(debugSelect.value);
     if (!Number.isInteger(target) || target < 1 || target > 25) return;
+    inBunnyHome=false;inMageHut=false;hasSword=true;
     gameState.panel = target;
     const safe = target===1 ? [535,315] : target===6 ? [820,100] : target===11 ? [245,100] : target===7 ? [440,900] : target===8 ? [80,550] : target===13 ? [800,90] : target===18 ? [880,90] : target===16 ? [1450,620] : target===21 ? [510,90] : target===22 ? [90,620] : target===23 ? [90,480] : target===10 ? [910,90] : target===15 ? [735,90] : target===20 ? [1035,90] : target===25 ? [900,90] : target===4 ? [210,870] : target===5 ? [90,410] : target===9 ? [505,870] : target===14 ? [620,870] : target===19 ? [720,870] : target===24 ? [90,445] : currentPanel().roads[0]?.[0] || [WORLD_W / 2, WORLD_H / 2];
     hero.x = safe[0] === 0 ? 32 : safe[0] === WORLD_W ? WORLD_W-32 : safe[0];
