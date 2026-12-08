@@ -870,7 +870,7 @@ async function loadHeroSprites(){
    let blob=new Blob([new Uint8Array(bytes,start,size)]);
    if(method===8)blob=await new Response(blob.stream().pipeThrough(new DecompressionStream('deflate-raw'))).blob();
    else if(method!==0)continue;
-   const url=URL.createObjectURL(new Blob([blob],{type:'image/png'}));
+   const url=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(new Blob([blob],{type:'image/png'}));});
    const img=new Image();img.src=url;
    await img.decode();
    const crop=document.createElement('canvas');crop.width=img.naturalWidth;crop.height=img.naturalHeight;
@@ -880,7 +880,7 @@ async function loadHeroSprites(){
    for(let yy=0;yy<crop.height;yy++)for(let xx=0;xx<crop.width;xx++)if(pixels[(yy*crop.width+xx)*4+3]>24){l=Math.min(l,xx);t=Math.min(t,yy);rr=Math.max(rr,xx);b=Math.max(b,yy);}
    if(rr>=l&&b>=t){const sprite=document.createElement('canvas');sprite.width=rr-l+1;sprite.height=b-t+1;sprite.getContext('2d').drawImage(img,l,t,sprite.width,sprite.height,0,0,sprite.width,sprite.height);heroSprites[dirs[match[1]]][Number(match[2])-1]={img:sprite,l:0,t:0,w:sprite.width,h:sprite.height};}
   }
- }catch(error){console.warn('Hero sprites:',error);}
+ }catch(error){console.warn('Hero sprites:',error);throw error;}
 }
 const heroSpritesReady=loadHeroSprites();
 function paintRoomHero(){
@@ -1648,7 +1648,7 @@ function showTreehouse(){
   treehouseIntro=false;scene.hidden=true;placeHeroSafely(340,390);keys.clear();canvas.focus({preventScroll:true});
  };
 }
-heroSpritesReady.then(()=>{showTreehouse();last=performance.now();requestAnimationFrame(tick);});
+heroSpritesReady.then(()=>{if(!heroSprites.south[0])throw Error('No forward sprite decoded');showTreehouse();last=performance.now();requestAnimationFrame(tick);}).catch(error=>{setQuest('Sprite error: '+error.message);console.error(error);});
 // Internal foundation API for later student-designed content.
 window.team4={panels,hero,inventory,flags,setQuest,addItem,removeItem,openPopup,closePopup,get panel(){return panel}};
 })();
