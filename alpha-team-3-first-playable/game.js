@@ -83,7 +83,7 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
   const modalTitle = document.querySelector("#modal-title");
   const modalCopy = document.querySelector("#modal-copy");
   const modalButtons = document.querySelector("#modal-buttons");
-  const gameState = { panel: 1, inventory: [], quest: "", world: {}, encounters: {} };
+  const gameState = { panel: 1, inventory: [], quest: "Explore the Forest", world: {}, encounters: {} };
   const panels = Array.from({ length: 25 }, (_, i) => ({ id: i + 1, exits: {}, objects: [], solids: [], roads: [] }));
   // Connections traced from the Guide's revised paper map.
   // Panels 2 and 3 have NO roads. Panel 1 exits SOUTH into 6.
@@ -414,6 +414,7 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
     if(fifteenTwenty)hero.x=gameState.panel===15?660:1035;
     if(twentyTwentyFive)hero.x=gameState.panel===20?875:900;
     if (isSolid(hero.x,hero.y)) {gameState.panel=old;hero.x=ox;hero.y=oy;return false;}
+    if(gameState.panel===6&&gameState.quest==="Explore the Forest"){gameState.quest="Talk To Fox Family";refreshUI();}
     if(gameState.panel===7)enterSeven();
     return true;
   }
@@ -444,6 +445,7 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
   const foxHintAssignments=new Map();
   function foxHint(name){
     if(!foxHintAssignments.has(name))foxHintAssignments.set(name,foxHints[foxHintAssignments.size]);
+    if(gameState.quest==="Explore the Forest"||gameState.quest==="Talk To Fox Family"){gameState.quest="Attack Flowers";refreshUI();}
     return foxHintAssignments.get(name);
   }
   for(const [name,description,outline] of [["Fennec Fox (Blue)","Strike one of the four pollen plants with your sword! Its golden dust can reveal a dog hiding nearby.",[[1053,451],[1075,451],[1104,465],[1107,444],[1118,431],[1090,417],[1083,391],[1090,384],[1129,400],[1142,368],[1154,363],[1164,381],[1168,409],[1175,424],[1165,440],[1155,451],[1164,476],[1160,496],[1148,502],[1118,501],[1103,493],[1083,494],[1065,482]]],["Fennec Fox (Green)","When he appears, strike quickly! You have only three seconds before he vanishes and hides by another plant.",[[1230,435],[1241,423],[1243,391],[1252,380],[1263,391],[1269,421],[1309,405],[1324,409],[1315,432],[1298,449],[1300,463],[1311,477],[1340,470],[1348,474],[1339,497],[1325,511],[1300,516],[1287,522],[1250,522],[1238,512],[1238,486],[1244,470],[1232,459]]],["Fennec Fox (Red)","Beware, brave knight! A magical wiener dog guards the road ahead. He can vanish into thin air!",[[1174,356],[1182,337],[1174,309],[1176,282],[1186,270],[1200,281],[1214,317],[1233,319],[1255,292],[1276,283],[1286,287],[1282,311],[1265,343],[1261,365],[1271,379],[1264,390],[1252,380],[1243,391],[1238,425],[1229,437],[1235,458],[1223,467],[1197,468],[1187,459],[1188,431],[1179,407],[1188,382],[1175,372]]],["Oak Tree","An ancient oak with roots fit to trip a careless giant.",[[0,0],[260,0],[265,100],[229,161],[185,198],[177,269],[205,313],[170,335],[105,339],[64,315],[34,317],[52,270],[47,210],[0,190]]],["Oak Tree","A leafy guardian of the woodland road.",[[1130,0],[1500,0],[1495,100],[1435,150],[1400,181],[1398,251],[1430,285],[1400,303],[1330,302],[1290,282],[1314,243],[1308,182],[1210,170],[1160,130]]],["Pine Tree","Its pointed crown could almost be a wizard's hat.",[[895,642],[909,680],[932,710],[921,718],[951,746],[939,755],[976,780],[963,790],[1002,816],[988,825],[1031,854],[1015,880],[969,903],[927,912],[919,959],[869,959],[860,916],[810,911],[764,892],[755,872],[792,840],[781,830],[821,801],[809,790],[847,760],[835,750],[870,714],[860,704]]],["Boulder","A stone as stubborn as a sleeping troll.",[[1350,540],[1360,495],[1395,452],[1450,425],[1500,424],[1548,446],[1570,485],[1577,534],[1540,563],[1460,580],[1390,573]]],["Boulder","A mossy stone, warmed by the afternoon sun.",[[8,586],[21,548],[51,520],[86,513],[115,529],[139,563],[143,591],[118,611],[51,610],[15,600]]],["Boulder","A tiny mountain for a very ambitious ant.",[[560,753],[578,729],[606,718],[639,722],[662,741],[670,764],[645,780],[590,779]]]]){
@@ -969,7 +971,7 @@ async function loadHeroWalkingSprites(){
       const [x,y]=plants[i];
       if(!plantHit(i))continue;
       clouds.push({x,y:y-55,start:elapsed});playCombatSound("pollen");
-      if(!visible&&i===boss.plant&&boss.hp>0){boss.x=x+55;boss.y=y;boss.until=elapsed+3;playCombatSound("reveal");}
+      if(!visible&&i===boss.plant&&boss.hp>0){boss.x=x+55;boss.y=y;boss.until=elapsed+3;gameState.quest="Defeat Weiner Dog";refreshUI();playCombatSound("reveal");}
     }
   }
   let combatAudio;
