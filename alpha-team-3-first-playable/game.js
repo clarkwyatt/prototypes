@@ -59,10 +59,10 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
   panelElevenArt.addEventListener("load",draw);
   const openGateArt=new Image();openGateArt.src=new URL("art/team3_panel_11_unlocked.webp",document.currentScript.src).href;openGateArt.addEventListener("load",draw);
   const panelTwelveArt=new Image();panelTwelveArt.src=new URL("art/team3_panel_12.webp",document.currentScript.src).href;panelTwelveArt.addEventListener("load",draw);
-  const panel07Art=new Image(),panel07ChameleonArt=new Image();
+  const panel07Art=new Image(),georgeArt=new Image();
   panel07Art.src=new URL("art/team3_panel_07.webp",document.currentScript.src).href;
-  panel07ChameleonArt.src=new URL("art/team3_panel_07._chameleon.webp",document.currentScript.src).href;
-  panel07Art.addEventListener("load",draw);panel07ChameleonArt.addEventListener("load",draw);
+  georgeArt.src=new URL("assets/team3_george.png",document.currentScript.src).href;
+  panel07Art.addEventListener("load",draw);georgeArt.addEventListener("load",draw);
   const panel08Art=new Image();
   panel08Art.src=new URL("art/team3_panel_08.webp?v=2470624",document.currentScript.src).href;
   panel08Art.addEventListener("error",()=>{if(!panel08Art.src.includes("(1)")&&!panel08Art.src.includes("%281%29"))panel08Art.src=new URL("art/team3_panel_08(1).webp",document.currentScript.src).href;});
@@ -269,6 +269,7 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
       return twelveScenery.some(o=>polygonBlocks(x,y,o[2],12))||twelveBorder.some(p=>polygonBlocks(x,y,p,12));
     }
     if(gameState.panel===7){
+      if(chameleonSeen&&polygonBlocks(x,y,[[335,175],[393,175],[393,211],[335,211]],12))return true;
       if(y>WORLD_H-55&&(x<245||x>655))return true;
       if(x>WORLD_W-55&&(y<335||y>785))return true;
       if(polygonBlocks(x,y,sevenPath,12))return false;
@@ -467,7 +468,7 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
   for(const [name,description,outline] of twelveScenery)panels[11].objects.push({name,outline,highlight:{points:outline},edgeRange:100,actions:[{label:"EXAMINE",run:()=>description}]});
   let chameleonSeen=false,chameleonGift=false,chameleonIntro=false,chameleonPoof=-Infinity;
   const chameleonRock=[[432,150],[451,123],[478,104],[520,90],[555,96],[590,111],[619,136],[636,163],[612,181],[570,196],[514,201],[469,190],[443,175]];
-  const chameleonOutline=[[416,140],[416,122],[431,110],[448,109],[460,121],[463,99],[466,75],[482,56],[506,47],[524,49],[528,33],[541,27],[553,36],[570,41],[590,58],[588,70],[573,82],[548,87],[541,101],[525,107],[514,96],[500,110],[483,119],[468,138],[451,145],[440,135],[430,145]];
+  const chameleonOutline=[[322,75],[405,75],[405,211],[322,211]];
   const sevenPath=[[275,960],[265,770],[248,610],[233,490],[245,400],[285,345],[350,310],[440,270],[550,225],[680,178],[790,143],[875,140],[990,165],[1110,207],[1250,250],[1400,295],[1530,337],[1632,365],[1632,755],[1500,718],[1360,680],[1200,630],[1050,580],[920,540],[820,510],[750,510],[680,535],[630,580],[605,630],[612,780],[625,960]];
   const sevenScenery=[
   ["Mossy Rock","A sun-warmed rock. Something about it seems unusually interesting.",chameleonRock],
@@ -476,11 +477,11 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
   ["Mossy Boulders","Two old stones stand shoulder to shoulder, like loyal guards.",[[1150,820],[1160,790],[1190,760],[1230,744],[1260,751],[1290,777],[1325,785],[1360,810],[1385,850],[1370,890],[1320,920],[1260,920],[1210,890],[1180,850]]],
   ["Mossy Boulder","A great stone crowned with a tiny kingdom of moss.",[[1330,200],[1345,155],[1380,120],[1420,102],[1460,105],[1500,130],[1520,165],[1535,195],[1500,222],[1450,238],[1390,232],[1350,220]]]
   ];
-  for(const [name,description,outline] of sevenScenery)panels[6].objects.push({name,outline,highlight:{points:outline},edgeRange:95,visibleWhen:()=>name!=="Mossy Rock"||!chameleonSeen,actions:[{label:"EXAMINE",run:()=>description}]});
-  panels[6].objects.unshift({name:"Chameleon",outline:chameleonOutline,highlight:{points:chameleonOutline},edgeRange:165,visibleWhen:()=>chameleonSeen,actions:[{label:"TALK",run:()=>{if(chameleonGift)return "A clever disguise can fool even the sharpest eyes. Good luck, brave knight!";chameleonGift=true;gameState.inventory.push("Detect Invisibility Potion");gameState.quest="Continue your adventure";return "Surprise! I'm rather good at hiding, aren't I? Not everyone can see through a clever disguise. Here, take this potion. It might come in handy when your eyes can't be trusted!";}}]});
+  for(const [name,description,outline] of sevenScenery)panels[6].objects.push({name,outline,highlight:{points:outline},edgeRange:95,visibleWhen:()=>true,actions:[{label:"EXAMINE",run:()=>description}]});
+  panels[6].objects.unshift({name:"George",outline:chameleonOutline,highlight:{points:chameleonOutline},edgeRange:165,visibleWhen:()=>chameleonSeen,actions:[{label:"TALK",run:()=>{if(chameleonGift)return "Good luck, brave knight! And please don’t tell Grandpa about the potions!";chameleonGift=true;gameState.inventory.push("Detect Invisibility Potion");gameState.quest="Continue your adventure";return "Surprise! I'm George! I borrowed a few invisibility potions from my grandpa, the old wise mage. Why? Just look at how my parents dress me! You'd want to be invisible too! Here, take this Detect Invisibility Potion. It might come in handy on your adventure!";}}]});
   function sevenMessage(copy){openPopup({name:"",actions:[{label:"OK",run:()=>null}]});modalCopy.textContent=copy;}
   function enterSeven(){if(!chameleonIntro&&!chameleonGift){chameleonIntro=true;sevenMessage("You have a strange feeling that someone is watching you...");}}
-  function drawChameleonPoof(){if(gameState.panel!==7)return;const p=(elapsed-chameleonPoof)/.8;if(p<0||p>=1)return;ctx.save();ctx.globalAlpha=1-p;for(let i=0;i<40;i++){const a=i*2.399,r=12+p*(45+i%8*9);ctx.fillStyle=["#fff7cb","#a8ff9c","#e2b5ff"][i%3];ctx.beginPath();ctx.arc(510+Math.cos(a)*r,90+Math.sin(a)*r-p*20,3+(i%5)*2,0,Math.PI*2);ctx.fill();}ctx.restore();}
+  function drawChameleonPoof(){if(gameState.panel!==7)return;const p=(elapsed-chameleonPoof)/.8;if(p<0||p>=1)return;ctx.save();ctx.globalAlpha=1-p;for(let i=0;i<40;i++){const a=i*2.399,r=12+p*(45+i%8*9);ctx.fillStyle=["#fff7cb","#a8ff9c","#e2b5ff"][i%3];ctx.beginPath();ctx.arc(364+Math.cos(a)*r,145+Math.sin(a)*r-p*20,3+(i%5)*2,0,Math.PI*2);ctx.fill();}ctx.restore();}
   let campRested=false,restStart=null;
   const campPath=[[0,330],[180,265],[330,180],[450,145],[550,150],[700,215],[870,290],[990,365],[1050,460],[1080,560],[1050,720],[1020,960],[580,960],[610,770],[650,635],[480,560],[340,610],[180,680],[0,750]];
   const campScenery=[
@@ -885,7 +886,7 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
     } else if(gameState.panel===12&&panelTwelveArt.complete&&panelTwelveArt.naturalWidth){
       ctx.drawImage(panelTwelveArt,0,0,WORLD_W,WORLD_H);
     } else if(gameState.panel===7&&panel07Art.naturalWidth){
-      ctx.drawImage(chameleonSeen&&panel07ChameleonArt.naturalWidth?panel07ChameleonArt:panel07Art,0,0,WORLD_W,WORLD_H);
+      ctx.drawImage(panel07Art,0,0,WORLD_W,WORLD_H);
     } else if(gameState.panel===8&&panel08Art.naturalWidth){
       ctx.drawImage(panel08Art,0,0,WORLD_W,WORLD_H);
     } else if(lateArt[gameState.panel]?.naturalWidth){
@@ -932,6 +933,7 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
     drawPanelElevenFlowerGlows(performance.now()/1000);
     drawPanelTwelvePond(performance.now()/1000);
     drawOutdoorAmbient(performance.now()/1000);
+    if(gameState.panel===7&&chameleonSeen&&georgeArt.naturalWidth){const h=145,w=h*georgeArt.naturalWidth/georgeArt.naturalHeight;ctx.drawImage(georgeArt,364-w/2,211-h,w,h);}
     drawBoss();drawChameleonPoof();
     const now = performance.now();
     for (const o of visibleObjects()) {
@@ -1144,7 +1146,7 @@ async function loadHeroWalkingSprites(){
       if(dx||dy)facing=Math.abs(dx)>Math.abs(dy)?(dx>0?"east":"west"):(dy>0?"south":"north");
       const ox=hero.x,oy=hero.y;move(dx * hero.speed * dt, dy * hero.speed * dt);walking=!!(dx||dy)&&(ox!==hero.x||oy!==hero.y);if(walking)walkTime+=dt;else walkTime=0;
     }
-    if(gameState.panel===7&&!chameleonSeen&&!activeObject&&polygonBlocks(hero.x,hero.y,chameleonRock,125)&&panel07ChameleonArt.naturalWidth){chameleonSeen=true;chameleonPoof=elapsed;playCombatSound("pollen");}
+    if(gameState.panel===7&&!chameleonSeen&&!activeObject&&polygonBlocks(hero.x,hero.y,chameleonOutline,125)&&georgeArt.naturalWidth){chameleonSeen=true;chameleonPoof=elapsed;playCombatSound("pollen");}
     draw();
     requestAnimationFrame(update);
   }
