@@ -478,7 +478,7 @@ const armorPieces=[
  {panel:13,name:'Helm',x:660,y:507,outline:new Path2D('M -27 9 Q -34 -5 -20 -12 L -16 -27 L -3 -15 L 9 -28 L 14 -10 L 30 -13 L 21 5 L 29 15 L 5 19 L -20 16 Z')},
  {panel:18,name:'Gauntlets',x:655,y:351,outline:new Path2D('M -32 14 L -25 1 L -34 -8 L -15 -6 L -20 -20 L -5 -12 L 0 -29 L 10 -13 L 24 -21 L 20 -5 L 34 -8 L 25 8 L 32 16 L 8 23 L -18 20 Z')},
  {panel:17,name:'Greaves',x:712,y:382,outline:new Path2D('M -58 12 L -48 -12 L -29 -22 L -40 -37 L -13 -27 L 0 -48 L 13 -29 L 38 -40 L 29 -18 L 56 -20 L 45 1 L 58 15 L 30 21 L 15 39 L -3 23 L -27 35 L -30 15 Z')},
- {panel:16,name:'Boots',x:210,y:535}
+ {panel:16,name:'Boots',x:608,y:476,outline:new Path2D('M -51 0 L -31 -12 L -42 -24 L -16 -18 L -10 -38 L 5 -24 L 23 -37 L 20 -16 L 48 -20 L 35 -4 L 53 5 L 25 15 L 8 35 L -8 17 L -31 23 L -27 9 Z')}
 ];
 // Each armor piece is concealed in a patch of outer foliage; no armor art is drawn.
 const foliageOutline=new Path2D('M -49 17 Q -64 -7 -44 -26 Q -35 -51 -8 -38 Q 17 -53 37 -31 Q 62 -20 49 7 Q 56 31 25 35 Q -5 48 -25 33 Q -48 39 -49 17 Z');
@@ -1384,11 +1384,7 @@ const forestFoliageShapes={
   [[0,0],[1120,0],[1120,255],[1030,285],[950,290],[850,270],[760,260],[680,285],[625,330],[585,390],[530,400],[430,390],[350,375],[260,390],[180,420],[100,415],[0,400]],
   [[0,490],[100,505],[200,505],[300,470],[375,455],[470,485],[550,485],[620,465],[680,425],[720,365],[770,350],[850,365],[940,385],[1030,385],[1120,365],[1120,720],[0,720]]
  ],
- 16:[
-  [[0,0],[1120,0],[1120,260],[990,280],[820,300],[670,330],[520,350],[390,380],[240,445],[110,520],[0,565]],
-  [[0,690],[65,655],[140,620],[190,580],[240,545],[290,510],[325,500],[310,720],[0,720]],
-  [[850,720],[870,660],[915,595],[990,550],[1120,525],[1120,720]]
- ],
+ 16:[[[0,0],[1120,0],[1120,264],[1035,272],[942,281],[856,302],[786,323],[724,315],[646,310],[576,310],[506,323],[428,340],[350,374],[304,408],[257,451],[218,485],[171,485],[117,480],[0,476]],[[0,480],[58,485],[101,519],[160,553],[206,561],[241,578],[272,612],[307,655],[331,720],[0,720]],[[1120,387],[1043,395],[973,417],[926,451],[879,434],[817,421],[763,442],[720,489],[685,540],[654,578],[603,599],[584,646],[592,720],[1120,720]]],
  17:[[[0,0],[1120,0],[1120,282],[1052,286],[998,273],[927,273],[865,269],[811,256],[779,230],[725,188],[662,188],[608,213],[553,222],[507,260],[460,299],[448,324],[390,333],[327,333],[273,333],[218,320],[156,307],[78,311],[0,316]],[[0,418],[78,414],[140,427],[203,452],[249,491],[304,512],[359,537],[397,580],[436,627],[468,720],[0,720]],[[1120,380],[1068,384],[1029,401],[998,354],[966,380],[896,401],[857,439],[826,495],[803,555],[748,589],[717,644],[779,674],[818,720],[1120,720]],[[631,392],[662,358],[709,333],[748,358],[787,397],[803,435],[779,469],[740,478],[694,452],[647,444]]],
  21:[
   [[0,0],[410,0],[360,115],[290,170],[220,270],[150,370],[95,480],[0,520]],
@@ -1429,7 +1425,7 @@ function forestFoliageBlocked(x,y){
  // Armor is hidden in the undergrowth, but the player must be able to
  // approach it from the open side. Preserve the full interaction radius.
  const armor=armorPieces.find(p=>p.panel===panel);
- if(panel!==13&&panel!==18&&panel!==17&&armor&&Math.hypot(x-armor.x,y-armor.y)<112)return false;
+ if(panel!==13&&panel!==18&&panel!==17&&panel!==16&&armor&&Math.hypot(x-armor.x,y-armor.y)<112)return false;
  // Clear the painted eastern gate approach only after unlocking it.
  if(panel===21&&flags.has('campGateOpen')&&x>850&&y>265&&y<365)return false;
  // Keep all intended screen transitions free of foliage collision.
@@ -1440,16 +1436,10 @@ function forestFoliageBlocked(x,y){
  // Panel 16's painted southbound trail curves across the lower screen.
  // Keep that entire approach open instead of narrowing it to the exit
  // rectangle too early (which trapped the player on the path).
- if(panel===16&&y>390){
-  // Follow the painted lower bend: the trail is farther left before
-  // curving back toward the south exit. Allow room for the hero's radius.
-  const t=Math.max(0,Math.min(1,(y-390)/300));
-  const left=210+145*t,right=535+205*t;
-  if(x>left&&x<right)return false;
- }
+
  // Panel 8 has broad open grass; use only its painted scenery masks
  // and narrow perimeter strips, rather than the generic deep border.
- if(panel===8||panel===3||panel===9||panel===14||panel===15||panel===13||panel===18||panel===17){
+ if(panel===8||panel===3||panel===9||panel===14||panel===15||panel===13||panel===18||panel===17||panel===16){
   if(x<24||x>W-24||y<24||y>H-24)return true;
   ctx.save();ctx.resetTransform();
   const hit=forestCollisionPaths[panel].some(shape=>ctx.isPointInPath(shape,x,y));
