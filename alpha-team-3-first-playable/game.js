@@ -364,7 +364,7 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
     if(gameState.panel===8&&campRevealed&&!campClear())return false;
     const exit = currentPanel().exits[direction];
     if (!exit) return false;
-    if(gameState.panel===21&&exit.panel===22&&!roseDone&&!gameState.inventory.includes("Golden Rose Compass")){if(!activeObject&&elapsed-roseWarning>2){roseWarning=elapsed;sevenMessage("A strange enchantment clouds the path ahead. You cannot find your way through.");}return false;}
+    if((gameState.panel===21&&exit.panel===22)||(gameState.panel===22&&exit.panel===21)){if(!activeObject&&elapsed-roseWarning>2){roseWarning=elapsed;sevenMessage(roseDone?"The golden light points toward an ancient archway.":"A strange enchantment clouds the path ahead. You cannot find your way through.");}return false;}
     const panelOneLink=gameState.panel===1 || exit.panel===1;
     const sixEleven=gameState.panel===6&&exit.panel===11||gameState.panel===11&&exit.panel===6;
     if(gameState.panel===11&&exit.panel===12&&!gateOpen)return false;
@@ -863,8 +863,8 @@ function updateGoblins(dt){
     if(roseDone)return "May the Golden Rose Compass guide your paws safely through the forest!";
     if(!roseStarted){roseStarted=true;gameState.quest="Collect Flowers 0/5";return ["Hello again, brave knight! Evil magic has twisted the paths ahead. Even the wisest travelers lose their way.","Bring us five different golden flowers from these nearby clearings. We can weave their magic into a Golden Rose Compass.","With the compass, no dark enchantment can lead you astray!"];}
     if(roseCollected.size<5)return "You have found "+roseCollected.size+" of the five golden flowers. Keep searching the nearby forest!";
-    roseDone=true;gameState.inventory=gameState.inventory.filter(x=>!roseNames.includes(x));gameState.inventory.push("Golden Rose Compass");gameState.quest="Continue your adventure";
-    return ["Wonderful! All five flowers are here. Their magic will guide you through the enchanted forest.","Here is your Golden Rose Compass. Follow its magic, brave knight!"];
+    roseDone=true;gameState.inventory=gameState.inventory.filter(x=>!roseNames.includes(x));gameState.inventory.push("Golden Rose Compass");gameState.quest="Follow Compass Arrow";
+    return ["Wonderful! All five flowers are here. Their magic will guide you through the enchanted forest.","When the forest deceives your eyes, trust the golden light. Follow its arrow, brave knight, for forgotten stones may open paths unseen."];
   }
   panels[15].objects.unshift({name:"Fox Family",outline:familyOutline,highlight:{points:familyOutline},edgeRange:125,actions:[{label:"EXAMINE",run:()=>"Three fennec foxes huddle beneath the old oak. Their keen ears and ancient woodland wisdom make them excellent guides."},{label:"TALK",run:roseTalk}]});
   const roseSpots=[
@@ -875,6 +875,33 @@ function updateGoblins(dt){
   for(const [panel,i,x,y,rx,ry] of roseSpots){
     const outline=roseScale(Array.from({length:12},(_,j)=>[x+Math.cos(j*Math.PI/6)*rx,y+Math.sin(j*Math.PI/6)*ry]));
     panels[panel-1].objects.unshift({name:roseNames[i],outline,highlight:{points:outline},edgeRange:150,visibleWhen:()=>!roseCollected.has(i),actions:[{label:"EXAMINE",run:()=>roseDescriptions[i]},{label:"COLLECT",when:()=>roseStarted&&!roseDone&&!roseCollected.has(i),run:()=>{roseCollected.add(i);gameState.inventory.push(roseNames[i]);gameState.quest=roseCollected.size===5?"Return to Fox Family":"Collect Flowers "+roseCollected.size+"/5";return "You carefully gather the magical blossom.";}}]});
+  }
+  let rosePortalUsed=false;
+  function enterRoseArch(){
+    if(!gameState.inventory.includes("Golden Rose Compass"))return "The ancient stones are silent. Perhaps a little woodland magic could awaken them.";
+    const from=gameState.panel,to=from===21?22:21,ox=hero.x,oy=hero.y;
+    gameState.panel=to;
+    const candidates=to===22?[[1050,330],[1050,370],[1050,420]]:[[1330,435],[1330,470],[1250,470]];
+    const spot=candidates.find(([x,y])=>!isSolid(x,y));
+    if(!spot){gameState.panel=from;hero.x=ox;hero.y=oy;return "The passage is obstructed.";}
+    [hero.x,hero.y]=spot;facing="south";rosePortalUsed=true;
+    gameState.quest="Follow Compass Arrow";refreshUI();closePopup();return null;
+  }
+  for(const n of [21,22]){
+    const arch=panels[n-1].objects.find(o=>o.name==="Ancient Archway");
+    if(arch){arch.edgeRange=170;arch.actions.push({label:"ENTER",run:enterRoseArch});}
+  }
+  const roseArrow=document.createElement("span");
+  roseArrow.textContent="➤";roseArrow.setAttribute("aria-hidden","true");
+  roseArrow.style.cssText="position:absolute;left:50%;top:50%;font-size:32px;line-height:1;color:#ffc52b;text-shadow:0 0 3px #8b5500,0 0 8px #ffda55;pointer-events:none;display:none;z-index:2;";
+  document.querySelector(".compass")?.appendChild(roseArrow);
+  function drawRoseArrow(){
+    if(!gameState.inventory.includes("Golden Rose Compass")){roseArrow.style.display="none";return;}
+    const n=gameState.panel;
+    const angles={16:90,17:180,18:180,21:-90,22:0};
+    if(!(n in angles)){roseArrow.style.display="none";return;}
+    roseArrow.style.display="block";roseArrow.style.transform="translate(-50%,-50%) rotate("+angles[n]+"deg)";
+    roseArrow.style.opacity=String(.8+.2*Math.sin(elapsed*4));
   }
   function near(o) {
     if(o.edgeRange && o.outline) return polygonBlocks(hero.x,hero.y,o.outline,o.edgeRange);
@@ -1087,6 +1114,7 @@ function updateGoblins(dt){
   }
 
   function draw() {
+    drawRoseArrow();
     if (!canvas.width || !canvas.height) return;
     ctx.setTransform(canvas.width / WORLD_W, 0, 0, canvas.height / WORLD_H, 0, 0);
     if (!grassPattern) makeGrassPattern();
