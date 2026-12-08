@@ -298,6 +298,7 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
       if(polygonBlocks(x,y,eighteenPath,15))return false;
       return eighteenScenery.some(o=>polygonBlocks(x,y,o[2],18))||(y<150&&(x<670||x>1110))||(x<150&&y>690)||(x>1450&&y<500);
     }
+    if(gameState.panel===16&&polygonBlocks(x,y,familyOutline,8))return true;
     if(gameState.panel===17){
       if(y<55||y>905||(x<55&&(y<440||y>890))||(x>1577&&(y<115||y>540)))return true;
       if(polygonBlocks(x,y,latePaths[17],12))return false;
@@ -363,6 +364,7 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
     if(gameState.panel===8&&campRevealed&&!campClear())return false;
     const exit = currentPanel().exits[direction];
     if (!exit) return false;
+    if(gameState.panel===21&&exit.panel===22&&!roseDone&&!gameState.inventory.includes("Golden Rose Compass")){if(!activeObject&&elapsed-roseWarning>2){roseWarning=elapsed;sevenMessage("A strange enchantment clouds the path ahead. You cannot find your way through.");}return false;}
     const panelOneLink=gameState.panel===1 || exit.panel===1;
     const sixEleven=gameState.panel===6&&exit.panel===11||gameState.panel===11&&exit.panel===6;
     if(gameState.panel===11&&exit.panel===12&&!gateOpen)return false;
@@ -420,6 +422,7 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
     if(gameState.panel===11&&foxHintAssignments.size>0&&(gameState.quest==="Talk To Fox Family"||gameState.quest==="Explore the Forest")){gameState.quest="Attack Flowers";refreshUI();}
     if(gameState.panel===7)enterSeven();
     if(gameState.panel===8)enterCamp();
+    if(gameState.panel===16&&!roseStarted&&!roseDone){gameState.quest="Talk to Fox Family";refreshUI();}
     return true;
   }
   function move(dx,dy) {
@@ -850,6 +853,29 @@ function updateGoblins(dt){
   ["Ancient Tree","This old tree has stood guard over the ruins for centuries.",[[760,0],[1040,0],[1010,90],[940,130],[935,175],[970,215],[930,230],[900,210],[865,235],[830,220],[855,185],[850,130],[790,100]]]
   ]};
   for(const n of [4,5,9,10,14,15,16,17,19,20,21,22,23,24,25])for(const [name,description,outline] of lateScenery[n])panels[n-1].objects.push({name,outline,highlight:{points:outline},edgeRange:95,actions:[{label:"EXAMINE",run:()=>description}]});
+  let roseStarted=false,roseDone=false,roseWarning=-Infinity;
+  const roseCollected=new Set();
+  const roseNames=["Sunpetal","Golden Starbloom","Honeybell","Dawnblossom","Amber Rose"];
+  const roseDescriptions=["Its golden petals hold the warmth of a summer sunrise.","Tiny star-shaped blossoms remember the paths of the heavens.","Sweet as honey, this flower calls friendly woodland spirits.","A bright blossom said to reveal trails hidden by magic.","Its amber petals resist even the darkest enchantments."];
+  const roseScale=p=>p.map(([x,y])=>[x*WORLD_W/1440,y*WORLD_H/846]);
+  const familyOutline=roseScale([[160,207],[164,187],[190,180],[179,130],[203,131],[226,151],[249,107],[260,108],[260,165],[279,175],[279,90],[294,88],[320,119],[343,85],[350,91],[345,146],[374,165],[381,188],[369,202],[337,207],[310,202],[300,216],[267,217],[251,205],[239,222],[205,225],[178,219]]);
+  function roseTalk(){
+    if(roseDone)return "May the Golden Rose Compass guide your paws safely through the forest!";
+    if(!roseStarted){roseStarted=true;gameState.quest="Collect Flowers 0/5";return ["Hello again, brave knight! Evil magic has twisted the paths ahead. Even the wisest travelers lose their way.","Bring us five different golden flowers from these nearby clearings. We can weave their magic into a Golden Rose Compass.","With the compass, no dark enchantment can lead you astray!"];}
+    if(roseCollected.size<5)return "You have found "+roseCollected.size+" of the five golden flowers. Keep searching the nearby forest!";
+    roseDone=true;gameState.inventory=gameState.inventory.filter(x=>!roseNames.includes(x));gameState.inventory.push("Golden Rose Compass");gameState.quest="Continue your adventure";
+    return ["Wonderful! All five flowers are here. Their magic will guide you through the enchanted forest.","Here is your Golden Rose Compass. Follow its magic, brave knight!"];
+  }
+  panels[15].objects.unshift({name:"Fox Family",outline:familyOutline,highlight:{points:familyOutline},edgeRange:125,actions:[{label:"EXAMINE",run:()=>"Three fennec foxes huddle beneath the old oak. Their keen ears and ancient woodland wisdom make them excellent guides."},{label:"TALK",run:roseTalk}]});
+  const roseSpots=[
+    [16,0,981,201,20,20],[16,1,825,582,24,20],
+    [17,2,440,671,46,30],[17,3,876,642,52,29],
+    [21,4,870,209,49,30]
+  ];
+  for(const [panel,i,x,y,rx,ry] of roseSpots){
+    const outline=roseScale(Array.from({length:12},(_,j)=>[x+Math.cos(j*Math.PI/6)*rx,y+Math.sin(j*Math.PI/6)*ry]));
+    panels[panel-1].objects.unshift({name:roseNames[i],outline,highlight:{points:outline},edgeRange:150,visibleWhen:()=>!roseCollected.has(i),actions:[{label:"EXAMINE",run:()=>roseDescriptions[i]},{label:"COLLECT",when:()=>roseStarted&&!roseDone&&!roseCollected.has(i),run:()=>{roseCollected.add(i);gameState.inventory.push(roseNames[i]);gameState.quest=roseCollected.size===5?"Return to Fox Family":"Collect Flowers "+roseCollected.size+"/5";return "You carefully gather the magical blossom.";}}]});
+  }
   function near(o) {
     if(o.edgeRange && o.outline) return polygonBlocks(hero.x,hero.y,o.outline,o.edgeRange);
     const ix = o.interactX ?? o.x, iy = o.interactY ?? o.y;
