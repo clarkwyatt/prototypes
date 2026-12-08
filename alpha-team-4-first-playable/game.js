@@ -856,7 +856,7 @@ function drawSwing(){
  if(attackPose()!=='strike')return;
  const progress=Math.max(0,Math.min(1,(elapsed-heroAttack.start-.3)/.15));
  const angle={north:-Math.PI/2,south:Math.PI/2,west:Math.PI,east:0}[facing];
- const alpha=Math.sin(progress*Math.PI);
+ const alpha=.5*Math.sin(progress*Math.PI);
  ctx.save();ctx.translate(hero.x,hero.y-12);ctx.rotate(angle);
  const colors=['#ff426d','#ff9b38','#fff05a','#55f58b','#40dfff','#7185ff','#d66aff'];
  const sweep=-.95+progress*.9;
