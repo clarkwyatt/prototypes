@@ -446,6 +446,7 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
   const foxHintAssignments=new Map();
   function foxHint(name){
     if(!foxHintAssignments.has(name))foxHintAssignments.set(name,foxHints[foxHintAssignments.size]);
+    if(foxHintAssignments.size===3&&gameState.quest==="Talk To Fox Family"){gameState.quest="Explore the Forest";refreshUI();}
 
     return foxHintAssignments.get(name);
   }
