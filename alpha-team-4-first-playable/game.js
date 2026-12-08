@@ -850,7 +850,7 @@ const heroSprites={north:[],south:[],west:[],east:[]};
 let heroWalkTime=0,heroWalking=false;
 async function loadHeroSprites(){
  try{
-  const response=await fetch('./assets/team4_hero_sprites_v1.zip');
+  const response=await fetch('./assets/team4_hero_sprites_v1.zip',{cache:'no-store'});
   if(!response.ok)throw Error('Hero ZIP unavailable');
   const bytes=await response.arrayBuffer(),view=new DataView(bytes);
   let end=bytes.byteLength-22;
@@ -882,7 +882,7 @@ async function loadHeroSprites(){
   }
  }catch(error){console.warn('Hero sprites:',error);}
 }
-loadHeroSprites();
+const heroSpritesReady=loadHeroSprites();
 function paintRoomHero(){
  const el=document.querySelector('#room-hero');
  // Use an independent canvas backing store, resetting all drawing state.
@@ -894,24 +894,14 @@ function paintRoomHero(){
 }
 function drawHero(c=ctx,x=hero.x,y=hero.y){
  const frames=heroSprites[facing]||heroSprites.south;
- const frame=frames[heroWalking?Math.floor(heroWalkTime*8)%4:0]||frames[0];
+ const frame=frames[heroWalking?Math.floor(heroWalkTime*8)%4:0]||frames[0]||heroSprites.south[0];
  if(frame){
   const h=60,w=frame.w*h/frame.h;
   c.save();c.translate(x,y);
   c.fillStyle='#0003';c.beginPath();c.ellipse(0,25,18,6,0,Math.PI*2);c.fill();
   try{c.drawImage(frame.img,frame.l,frame.t,frame.w,frame.h,-w/2,22-h,w,h);c.restore();return;}catch(error){c.restore();}
  }
- c.save();c.translate(x,y);c.lineCap='round';c.lineJoin='round';
- c.fillStyle='#0003';c.beginPath();c.ellipse(0,25,18,6,0,0,Math.PI*2);c.fill();
- c.strokeStyle='#334155';c.lineWidth=7;c.beginPath();c.moveTo(-6,7);c.lineTo(-8,19);c.moveTo(6,7);c.lineTo(8,19);c.stroke();
- c.strokeStyle='#252525';c.lineWidth=5;c.beginPath();c.moveTo(-9,20);c.lineTo(-3,20);c.moveTo(5,20);c.lineTo(11,20);c.stroke();
- c.fillStyle='#386a9b';c.beginPath();c.roundRect(-11,2,22,11,4);c.fill();
- c.strokeStyle='#efbd91';c.lineWidth=6;c.beginPath();c.moveTo(-10,-10);c.lineTo(-15,2);c.moveTo(10,-10);c.lineTo(15,2);c.stroke();
- c.fillStyle='#5b9a68';c.beginPath();c.roundRect(-12,-16,24,22,6);c.fill();
- c.fillStyle='#efbd91';c.fillRect(-4,-20,8,7);c.beginPath();c.arc(0,-27,11,0,Math.PI*2);c.fill();
- c.fillStyle='#49372e';c.beginPath();c.arc(0,-30,11,Math.PI,Math.PI*2);c.lineTo(10,-27);c.quadraticCurveTo(0,-34,-10,-27);c.fill();
- c.fillStyle='#27342f';for(const x of [-4,4]){c.beginPath();c.arc(x,-27,1.1,0,Math.PI*2);c.fill()}
- c.strokeStyle='#9b5947';c.lineWidth=1.4;c.beginPath();c.arc(0,-24,3.5,.2,Math.PI-.2);c.stroke();c.restore();
+
 }
 const houseInteriorArt=Array.from({length:5},(_,i)=>{
  const image=new Image();image.src='./art/team4_house_0'+(i+1)+'_interior.webp';return image;
@@ -1445,7 +1435,7 @@ document.querySelector('#debug-go').addEventListener('click',()=>{
  canvas.focus({preventScroll:true});
 });
 
-setQuest('Explore Village');updateInventory();requestAnimationFrame(tick);
+setQuest('Explore Village');updateInventory();
 // Interior interactables use the same EXAMINE -> Got it! dialogue treatment.
 const treehouseFeatures=[
  {name:'Adventure Table',x:18,y:36,w:20,h:24,shape:'ellipse(48% 46% at 50% 50%)',text:'A glowing lantern, a crisp red apple, and a little leather-bound book sit on the old oak table. The book is titled Adventures I Will Have Someday. Most of its pages are still blank.'},
@@ -1658,7 +1648,7 @@ function showTreehouse(){
   treehouseIntro=false;scene.hidden=true;placeHeroSafely(340,390);keys.clear();canvas.focus({preventScroll:true});
  };
 }
-showTreehouse();
+heroSpritesReady.then(()=>{showTreehouse();last=performance.now();requestAnimationFrame(tick);});
 // Internal foundation API for later student-designed content.
 window.team4={panels,hero,inventory,flags,setQuest,addItem,removeItem,openPopup,closePopup,get panel(){return panel}};
 })();
