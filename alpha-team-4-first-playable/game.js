@@ -1207,10 +1207,12 @@ function drawHero(c=ctx,x=hero.x,y=hero.y){
  const pose=attackPose();
  const attack=heroAttackSprites[facing]?.[pose];
  if(attack&&!treehouseIntro){
-  const size=84;
+  // Attack art has ~123 opaque pixels of standing height on a 256px canvas.
+  // Match the 60px walking hero using one scale for every pose.
+  const size=256*60/123;
   c.save();c.translate(x,y);
   c.fillStyle='#0003';c.beginPath();c.ellipse(0,25,18,6,0,0,Math.PI*2);c.fill();
-  c.drawImage(attack,-size/2,22-size*.88,size,size);c.restore();return;
+  c.drawImage(attack,-size/2,22-size*(244/256),size,size);c.restore();return;
  }
  if(frame){
   const h=60,w=frame.w*h/frame.h;
