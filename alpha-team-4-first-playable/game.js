@@ -546,21 +546,63 @@ function drawCombatSword(c,length=53,enemy=false){
  c.fillStyle=enemy?'#747e87':'#f6d36b';c.beginPath();c.arc(0,20,5,0,Math.PI*2);c.fill();c.stroke();
  c.restore();
 }
+const goblinSprites={north:{},south:{},west:{},east:{}};
+const goblinDirection=(dx,dy)=>Math.abs(dx)>Math.abs(dy)?(dx<0?'west':'east'):(dy<0?'north':'south');
+async function loadGoblinSprites(){
+ try{
+  const response=await fetch('./assets/team4_goblin_sprites_v1.zip',{cache:'no-store'});
+  if(!response.ok)throw Error('Goblin ZIP unavailable');
+  const bytes=await response.arrayBuffer(),view=new DataView(bytes);
+  let end=bytes.byteLength-22;
+  while(end>=0&&view.getUint32(end,true)!==0x06054b50)end--;
+  if(end<0)throw Error('Invalid hero ZIP');
+  let pos=view.getUint32(end+16,true);
+  const count=view.getUint16(end+10,true);
+  const dirs={forward:'south',back:'north',left:'west',right:'east'};
+  for(let i=0;i<count;i++){
+   if(view.getUint32(pos,true)!==0x02014b50)throw Error('Invalid ZIP directory');
+   const method=view.getUint16(pos+10,true),size=view.getUint32(pos+20,true),n=view.getUint16(pos+28,true),extra=view.getUint16(pos+30,true),comment=view.getUint16(pos+32,true),offset=view.getUint32(pos+42,true);
+   const name=new TextDecoder().decode(new Uint8Array(bytes,pos+46,n));
+   pos+=46+n+extra+comment;
+   const file=name.split('/').pop().toLowerCase();
+   if(!file.endsWith('.png'))continue;
+   const direction=file.match(/(?:^|[_ -])(forward|front|down|south|back|backward|up|north|left|west|right|east)(?=[_. -]|$)/);
+   if(!direction)continue;
+   const dir=({forward:'south',front:'south',down:'south',south:'south',back:'north',backward:'north',up:'north',north:'north',left:'west',west:'west',right:'east',east:'east'})[direction[1]];
+   const pose=/wind[_ -]?up|anticipation|prepare/.test(file)?'windup':/lunge|strike|attack|swing/.test(file)?'strike':'idle';
+   const start=offset+30+view.getUint16(offset+26,true)+view.getUint16(offset+28,true);
+   let blob=new Blob([new Uint8Array(bytes,start,size)]);
+   if(method===8)blob=await new Response(blob.stream().pipeThrough(new DecompressionStream('deflate-raw'))).blob();
+   else if(method!==0)continue;
+   const url=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(new Blob([blob],{type:'image/png'}));});
+   const img=new Image();img.src=url;
+   await img.decode();
+   const crop=document.createElement('canvas');crop.width=img.naturalWidth;crop.height=img.naturalHeight;
+   const cc=crop.getContext('2d',{willReadFrequently:true});cc.drawImage(img,0,0);
+   const pixels=cc.getImageData(0,0,crop.width,crop.height).data;
+   let l=crop.width,t=crop.height,rr=-1,b=-1;
+   for(let yy=0;yy<crop.height;yy++)for(let xx=0;xx<crop.width;xx++)if(pixels[(yy*crop.width+xx)*4+3]>24){l=Math.min(l,xx);t=Math.min(t,yy);rr=Math.max(rr,xx);b=Math.max(b,yy);}
+   if(rr>=l&&b>=t){const sprite=document.createElement('canvas');sprite.width=rr-l+1;sprite.height=b-t+1;sprite.getContext('2d').drawImage(img,l,t,sprite.width,sprite.height,0,0,sprite.width,sprite.height);goblinSprites[dir][pose]={img:sprite,l:0,t:0,w:sprite.width,h:sprite.height};}
+  }
+ }catch(error){console.warn('Goblin sprites:',error);}
+}
+
+loadGoblinSprites();
 function drawGoblins(){
  if(panel!==21)return;
  for(const g of goblins){
+  const age=elapsed-g.attackStart;
+  const pose=age>=0&&age<.5?'windup':age>=.5&&age<.65?'strike':'idle';
+  const dir=g.direction||'south',frames=goblinSprites[dir];
+  const idle=frames.idle||goblinSprites.south.idle||Object.values(goblinSprites).find(f=>f.idle)?.idle;
+  const frame=g.hp<=0?idle:frames[pose]||idle;
+  if(!frame)continue;
+  const h=74,w=frame.w*h/frame.h;
   ctx.save();ctx.translate(g.x,g.y);
+  ctx.fillStyle='#0003';ctx.beginPath();ctx.ellipse(0,22,23,7,0,0,Math.PI*2);ctx.fill();
   if(g.hp<=0){
-   // Flatten the same goblin into a sideways, unconscious pose.
-   ctx.fillStyle='rgba(10,20,12,.25)';ctx.beginPath();ctx.ellipse(0,18,27,7,0,0,Math.PI*2);ctx.fill();
    ctx.save();ctx.translate(0,10);ctx.rotate(-Math.PI/2);
-   ctx.fillStyle='#3b302c';ctx.fillRect(-17,10,13,16);ctx.fillRect(5,10,13,16);
-   ctx.fillStyle=['#7d4238','#4c6175','#755c39'][g.variant];ctx.beginPath();ctx.roundRect(-19,-19,38,37,8);ctx.fill();
-   ctx.fillStyle='#30271f';ctx.fillRect(-19,4,38,6);
-   ctx.fillStyle='#77a449';ctx.beginPath();ctx.ellipse(0,-26,20,19,0,0,Math.PI*2);ctx.fill();
-   ctx.beginPath();ctx.moveTo(-14,-32);ctx.lineTo(-32,-43);ctx.lineTo(-24,-19);ctx.moveTo(14,-32);ctx.lineTo(32,-43);ctx.lineTo(24,-19);ctx.fill();
-   ctx.strokeStyle='#273326';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-12,-29);ctx.lineTo(-5,-25);ctx.moveTo(-5,-29);ctx.lineTo(-12,-25);ctx.moveTo(5,-29);ctx.lineTo(12,-25);ctx.moveTo(12,-29);ctx.lineTo(5,-25);ctx.stroke();
-   ctx.fillStyle='#444b4c';ctx.fillRect(-19,-45,38,8);ctx.restore();
+   ctx.drawImage(frame.img,-w/2,-h/2,w,h);ctx.restore();
    for(let i=0;i<3;i++){
     const t=elapsed*2.1+i*Math.PI*2/3;
     const sx=Math.cos(t)*19,sy=-43+Math.sin(t)*6;
@@ -569,35 +611,12 @@ function drawGoblins(){
     for(let k=0;k<10;k++){const a=k*Math.PI/5-Math.PI/2,rad=k%2?4:9;ctx.lineTo(Math.cos(a)*rad,Math.sin(a)*rad)}
     ctx.closePath();ctx.fill();ctx.restore();
    }
-   ctx.restore();continue;
+
+  }else{
+   ctx.drawImage(frame.img,-w/2,22-h,w,h);
+   ctx.fillStyle='#412e29';ctx.fillRect(-23,-60,46,5);
+   ctx.fillStyle='#dc5b4d';ctx.fillRect(-23,-60,46*g.hp/50,5);
   }
-  const dx=hero.x-g.x,dy=hero.y-g.y;
-  const face=g.attackFacing??Math.atan2(dy,dx);
-  const attacking=elapsed-g.attackStart<.42;
-  const progress=attacking?Math.max(0,(elapsed-g.attackStart)/.42):0;
-  const swing=attacking?(-1.15+progress*2.7):0;
-  ctx.fillStyle='rgba(10,20,12,.35)';ctx.beginPath();ctx.ellipse(0,19,23,9,0,0,Math.PI*2);ctx.fill();
-  // Armored boots, patched tunic, belt, pointed ears and expressive face.
-  ctx.fillStyle='#3b302c';ctx.fillRect(-17,10,13,16);ctx.fillRect(5,10,13,16);
-  ctx.fillStyle=['#7d4238','#4c6175','#755c39'][g.variant];
-  ctx.beginPath();ctx.roundRect(-19,-19,38,37,8);ctx.fill();
-  ctx.fillStyle='#30271f';ctx.fillRect(-19,4,38,6);
-  ctx.fillStyle='#b99b55';ctx.fillRect(-5,2,10,10);
-  ctx.fillStyle='#77a449';ctx.beginPath();ctx.ellipse(0,-26,20,19,0,0,Math.PI*2);ctx.fill();
-  ctx.beginPath();ctx.moveTo(-14,-32);ctx.lineTo(-32,-43);ctx.lineTo(-24,-19);ctx.moveTo(14,-32);ctx.lineTo(32,-43);ctx.lineTo(24,-19);ctx.fill();
-  ctx.fillStyle='#273326';ctx.beginPath();ctx.moveTo(-13,-31);ctx.lineTo(-4,-28);ctx.lineTo(-12,-25);ctx.moveTo(13,-31);ctx.lineTo(4,-28);ctx.lineTo(12,-25);ctx.fill();
-  ctx.fillStyle='#f0d778';ctx.fillRect(-11,-29,5,4);ctx.fillRect(6,-29,5,4);
-  ctx.fillStyle='#37251d';ctx.beginPath();ctx.ellipse(0,-17,9,4,0,0,Math.PI*2);ctx.fill();
-  ctx.fillStyle='#fff2d9';ctx.fillRect(-5,-17,3,4);ctx.fillRect(3,-17,3,4);
-  ctx.fillStyle='#444b4c';ctx.beginPath();ctx.moveTo(-21,-36);ctx.lineTo(-13,-51);ctx.lineTo(13,-51);ctx.lineTo(22,-36);ctx.closePath();ctx.fill();
-  ctx.fillStyle='#aeb8b7';ctx.fillRect(-14,-49,28,4);
-  // Arm and sword rotate through a visible wind-up and follow-through.
-  ctx.save();ctx.translate(19,-9);
-  ctx.rotate(attacking?face+Math.PI/2+swing:-.25);
-  ctx.fillStyle='#79a34d';ctx.fillRect(-5,-4,10,24);
-  ctx.translate(0,12);drawCombatSword(ctx,37,true);ctx.restore();
-  ctx.fillStyle='#412e29';ctx.fillRect(-23,-44,46,5);
-  ctx.fillStyle='#dc5b4d';ctx.fillRect(-23,-44,46*(g.hp/50),5);
   ctx.restore();
  }
 }
@@ -667,10 +686,10 @@ function updateGoblins(dt){
  for(const g of goblins){
   if(g.hp<=0)continue;
   const dx=hero.x-g.x,dy=hero.y-g.y,d=Math.hypot(dx,dy);
-  const attacking=elapsed-g.attackStart<.42;
+  const attacking=elapsed-g.attackStart<1.25;
   // Damage lands during the sword's forward swing, not on approach.
   if(attacking){
-   if(!g.hitDone&&elapsed-g.attackStart>=.22){
+   if(!g.hitDone&&elapsed-g.attackStart>=.5){
     g.hitDone=true;
     const vx=Math.cos(g.attackFacing),vy=Math.sin(g.attackFacing);
     const fx=hero.x-g.x,fy=hero.y-g.y;
@@ -685,14 +704,15 @@ function updateGoblins(dt){
    continue;
   }
   if(d>190)continue;
+  g.direction=goblinDirection(dx,dy);
   if(d>62){
    const step=Math.min(75*dt,d-62);
    const nx=clamp(g.x+dx/d*step,25,W-25),ny=clamp(g.y+dy/d*step,60,H-25);
    // Avoid walking through painted foliage and camp walls.
    if(!forestFoliageBlocked(nx,ny)){g.x=nx;g.y=ny;}
-  }else if(elapsed-g.lastAttack>=1.15){
+  }else if(elapsed-g.lastAttack>=1.25){
    g.lastAttack=elapsed;g.attackStart=elapsed;g.hitDone=false;
-   g.attackFacing=Math.atan2(hero.y-g.y,hero.x-g.x);
+   g.attackFacing=({east:0,south:Math.PI/2,west:Math.PI,north:-Math.PI/2})[g.direction];
   }
  }
 }
