@@ -387,7 +387,7 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
     const twentyTwentyFive=[gameState.panel,exit.panel].includes(20)&&[gameState.panel,exit.panel].includes(25);
     if(tenFifteen ? (gameState.panel===10?(along<460||along>940):(along<580||along>890)) : fifteenTwenty ? (gameState.panel===15?(along<440||along>890):(along<920||along>1150)) : twentyTwentyFive ? (gameState.panel===20?(along<720||along>1030):(along<810||along>1000)) : fourFive ? (gameState.panel===4?(along<285||along>535):(along<275||along>550)) : fiveTen ? (gameState.panel===5?(along<1050||along>1570):(along<780||along>1050)) : nineFour ? (gameState.panel===9?(along<205||along>640):(along<25||along>405)) : nineteenFourteen ? (gameState.panel===19?(along<310||along>705):(along<410||along>830)) : fourteenNine ? (gameState.panel===14?(along<315||along>710):(along<275||along>770)) : twentyFourNineteen ? (gameState.panel===24?(along<630||along>920):(along<475||along>965)) : twentyThreeTwentyFour ? (gameState.panel===23?(along<395||along>615):(along<325||along>565)) : twentyTwoTwentyThree ? (gameState.panel===22?(along<285||along>680):(along<360||along>620)) : seventeenSixteen ? (gameState.panel===16?(along<405||along>880):(along<440||along>890)) : sixteenTwentyOne ? (gameState.panel===16?(along<240||along>650):(along<330||along>690)) : twentyOneTwentyTwo ? (gameState.panel===21?(along<440||along>800):(along<400||along>860)) : eighteenSeventeen ? (gameState.panel===18?(along<110||along>535):(along<115||along>540)) : thirteenEighteen ? (gameState.panel===13?(along<750||along>1140):(along<670||along>1110)) : eightThirteen ? (gameState.panel===8?(along<550||along>1050):(along<580||along>1050)) : sevenEight ? (gameState.panel===7?(along<335||along>785):(along<300||along>780)) : elevenTwelve ? (along<650||along>855) : twelveSeven ? (gameState.panel===7?(along<245||along>655):(along<285||along>600)) : panelOneLink ? (along<750 || along>1050) : sixEleven ? (along<35||along>480) : Math.abs(along - (direction === "east" || direction === "west" ? WORLD_H*exit.fraction : WORLD_W*exit.fraction)) > ROAD_WIDTH/2-24) return false;
     if(gameState.panel===7&&direction==="east"&&!chameleonGift){sevenMessage("Something is hiding nearby. Perhaps you should take a closer look before continuing your adventure.");return false;}
-    if(gameState.panel===8&&direction==="south"&&!campRested){sevenMessage("It's gotten really late, and the forest is looking rather spooky. You should rest at the campsite until morning.");return false;}
+    if(gameState.panel===8&&direction==="south"&&!campRested){sevenMessage(!campClear()?"The campsite is not safe yet. Deal with the hidden goblins first.":"Goblins hunt at night. Rest at the campsite until morning.");return false;}
     const old = gameState.panel, ox=hero.x, oy=hero.y;
     gameState.panel=exit.panel;
     if (direction==="east") {hero.x=32;hero.y=along;}
@@ -418,6 +418,7 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
     if(gameState.panel===6&&foxHintAssignments.size<3&&gameState.quest==="Explore the Forest"){gameState.quest="Talk To Fox Family";refreshUI();}
     if(gameState.panel===11&&foxHintAssignments.size>0&&(gameState.quest==="Talk To Fox Family"||gameState.quest==="Explore the Forest")){gameState.quest="Attack Flowers";refreshUI();}
     if(gameState.panel===7)enterSeven();
+    if(gameState.panel===8)enterCamp();
     return true;
   }
   function move(dx,dy) {
@@ -483,6 +484,153 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
   function enterSeven(){if(!chameleonIntro&&!chameleonGift){chameleonIntro=true;sevenMessage("You have a strange feeling that someone is watching you...");}}
   function drawChameleonPoof(){if(gameState.panel!==7)return;const p=(elapsed-chameleonPoof)/.8;if(p<0||p>=1)return;ctx.save();ctx.globalAlpha=1-p;for(let i=0;i<40;i++){const a=i*2.399,r=12+p*(45+i%8*9);ctx.fillStyle=["#fff7cb","#a8ff9c","#e2b5ff"][i%3];ctx.beginPath();ctx.arc(364+Math.cos(a)*r,145+Math.sin(a)*r-p*20,3+(i%5)*2,0,Math.PI*2);ctx.fill();}ctx.restore();}
   let campRested=false,restStart=null;
+const goblinSprites={north:{},south:{},west:{},east:{}};
+const goblinDirection=(dx,dy)=>Math.abs(dx)>Math.abs(dy)?(dx<0?'west':'east'):(dy<0?'north':'south');
+async function loadGoblinSprites(){
+ try{
+  const response=await fetch('../alpha-team-4-first-playable/assets/team4_goblin_sprites_v1.zip',{cache:'no-store'});
+  if(!response.ok)throw Error('Goblin ZIP unavailable');
+  const bytes=await response.arrayBuffer(),view=new DataView(bytes);
+  let end=bytes.byteLength-22;
+  while(end>=0&&view.getUint32(end,true)!==0x06054b50)end--;
+  if(end<0)throw Error('Invalid hero ZIP');
+  let pos=view.getUint32(end+16,true);
+  const count=view.getUint16(end+10,true);
+  const dirs={forward:'south',back:'north',left:'west',right:'east'};
+  for(let i=0;i<count;i++){
+   if(view.getUint32(pos,true)!==0x02014b50)throw Error('Invalid ZIP directory');
+   const method=view.getUint16(pos+10,true),size=view.getUint32(pos+20,true),n=view.getUint16(pos+28,true),extra=view.getUint16(pos+30,true),comment=view.getUint16(pos+32,true),offset=view.getUint32(pos+42,true);
+   const name=new TextDecoder().decode(new Uint8Array(bytes,pos+46,n));
+   pos+=46+n+extra+comment;
+   const file=name.split('/').pop().toLowerCase();
+   if(!file.endsWith('.png'))continue;
+   const direction=file.match(/(?:^|[_ -])(forward|front|down|south|back|backward|up|north|left|west|right|east)(?=[_. -]|$)/);
+   if(!direction)continue;
+   const dir=({forward:'south',front:'south',down:'south',south:'south',back:'north',backward:'north',up:'north',north:'north',left:'west',west:'west',right:'east',east:'east'})[direction[1]];
+   const pose=/wind[_ -]?up|anticipation|prepare/.test(file)?'windup':/lunge|strike|attack|swing/.test(file)?'strike':'idle';
+   const start=offset+30+view.getUint16(offset+26,true)+view.getUint16(offset+28,true);
+   let blob=new Blob([new Uint8Array(bytes,start,size)]);
+   if(method===8)blob=await new Response(blob.stream().pipeThrough(new DecompressionStream('deflate-raw'))).blob();
+   else if(method!==0)continue;
+   const url=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(new Blob([blob],{type:'image/png'}));});
+   const img=new Image();img.src=url;
+   await img.decode();
+   const crop=document.createElement('canvas');crop.width=img.naturalWidth;crop.height=img.naturalHeight;
+   const cc=crop.getContext('2d',{willReadFrequently:true});cc.drawImage(img,0,0);
+   const pixels=cc.getImageData(0,0,crop.width,crop.height).data;
+   let l=crop.width,t=crop.height,rr=-1,b=-1;
+   for(let yy=0;yy<crop.height;yy++)for(let xx=0;xx<crop.width;xx++)if(pixels[(yy*crop.width+xx)*4+3]>24){l=Math.min(l,xx);t=Math.min(t,yy);rr=Math.max(rr,xx);b=Math.max(b,yy);}
+   if(rr>=l&&b>=t){const sprite=document.createElement('canvas');sprite.width=rr-l+1;sprite.height=b-t+1;sprite.getContext('2d').drawImage(img,l,t,sprite.width,sprite.height,0,0,sprite.width,sprite.height);goblinSprites[dir][pose]={img:sprite,l:0,t:0,w:sprite.width,h:sprite.height};}
+  }
+ }catch(error){console.warn('Goblin sprites:',error);}
+}
+
+loadGoblinSprites();
+
+  let campRevealed=false,campIntro=false,campHP=100,campLastHit=-100,campKnockedOut=false;
+  const campSpawns=[[390,365],[690,350],[850,490],[800,700]];
+  const goblins=campSpawns.map(([x,y],variant)=>({x,y,variant,hp:50,lastAttack:-10,attackStart:-10,hitDone:false}));
+  const campClear=()=>goblins.every(g=>g.hp<=0);
+  const campClamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+  function campCards(cards){
+    openPopup({name:"",actions:[]});let i=0;
+    const show=()=>{modalCopy.textContent=cards[i];const b=document.createElement("button");b.textContent=i<cards.length-1?"NEXT":"OK";b.onclick=()=>{if(++i<cards.length)show();else closePopup();};modalButtons.replaceChildren(b);};show();
+  }
+  function enterCamp(){
+    if(campIntro){refreshUI();return;}campIntro=true;gameState.quest="Use Detect Invisibility Potion";refreshUI();
+    sevenMessage("A foul stench hangs in the air. You sense that strange magic is at play here...");
+  }
+  function useCampPotion(){
+    if(gameState.panel!==8||campRevealed||!gameState.inventory.includes("Detect Invisibility Potion"))return;
+    gameState.inventory=gameState.inventory.filter(x=>x!=="Detect Invisibility Potion");campRevealed=true;gameState.quest="Defeat Goblins (0/4)";refreshUI();playCombatSound("reveal");
+    sevenMessage("Four shimmering figures appear! Goblins have invaded the campsite!");
+  }
+  function campStrike(){
+    if(!campRevealed||campClear())return;
+    for(const g of goblins){if(g.hp<=0||!inSwing(g.x,g.y,115))continue;g.hp=Math.max(0,g.hp-10);const [vx,vy]=vectors[facing],x=g.x+vx*25,y=g.y+vy*25;if(!isSolid(x,y)){g.x=x;g.y=y;}}
+    gameState.quest="Defeat Goblins ("+goblins.filter(g=>g.hp<=0).length+"/4)";
+    if(campClear()){gameState.quest="Rest at Campsite";campCards(["Goblins! They must have been using invisibility magic to ambush unsuspecting travelers.","Goblins hunt at night. It would be too dangerous to continue. You should rest at the campsite until morning."]);}
+    refreshUI();
+  }
+  function campKnockout(){
+    campKnockedOut=true;openPopup({name:"You Got Knocked Out!",actions:[{label:"TRY AGAIN",run:()=>{campHP=100;campLastHit=-100;campKnockedOut=false;hero.x=110;hero.y=550;goblins.forEach((g,i)=>Object.assign(g,{x:campSpawns[i][0],y:campSpawns[i][1],hp:50,alert:false,lastAttack:-10,attackStart:-10,retreatUntil:0,hitDone:false}));gameState.quest="Defeat Goblins (0/4)";return null;}}]});
+  }
+  function drawCampGoblins(){
+    if(gameState.panel!==8||!campRevealed)return;
+    for(const g of goblins){
+      const age=elapsed-g.attackStart,pose=age>=0&&age<.5?"windup":age>=.5&&age<.65?"strike":"idle";
+      const frames=goblinSprites[g.direction||"south"],frame=frames[g.hp<=0?"idle":pose]||frames.idle||goblinSprites.south.idle;
+      if(!frame)continue;
+      const h=115,w=frame.w*h/frame.h,alpha=Math.min(1,.15+(50-g.hp)/10*.20+(g.hp===10?.05:0));
+      ctx.save();ctx.translate(g.x,g.y);
+      if(g.hp<=0){ctx.rotate(-Math.PI/2);ctx.drawImage(frame.img,-w/2,-h/2,w,h);}
+      else{
+        ctx.globalAlpha=alpha;ctx.drawImage(frame.img,-w/2,22-h,w,h);
+        if(alpha<1){ctx.globalAlpha=.45+.12*Math.sin(elapsed*8+g.variant);ctx.shadowColor="#b8faff";ctx.shadowBlur=9;ctx.filter="brightness(1.7) saturate(.3)";ctx.drawImage(frame.img,-w/2+Math.sin(elapsed*12)*2,22-h,w,h);ctx.filter="none";ctx.shadowBlur=0;}
+        ctx.globalAlpha=1;ctx.fillStyle="#412e29";ctx.fillRect(-23,-105,46,5);ctx.fillStyle="#dc5b4d";ctx.fillRect(-23,-105,46*g.hp/50,5);
+      }ctx.restore();
+    }
+    if(!campClear()){ctx.save();ctx.fillStyle="#302c28";ctx.fillRect(616,105,400,16);ctx.fillStyle=campHP<=25?(Math.sin(elapsed*12)>0?"#e33434":"#802222"):campHP<=50?"#e5c33c":"#43b95a";ctx.fillRect(618,107,396*campHP/100,12);ctx.restore();}
+  }
+function updateGoblins(dt){
+ if(gameState.panel!==8||!campRevealed||campKnockedOut||activeObject)return;
+ for(const g of goblins){
+  if(g.hp<=0)continue;
+  const dx=hero.x-g.x,dy=hero.y-g.y,d=Math.hypot(dx,dy);
+  const attacking=elapsed-g.attackStart<1.25;
+  // Damage lands during the sword's forward swing, not on approach.
+  if(attacking){
+   if(!g.hitDone&&elapsed-g.attackStart>=.5){
+    g.hitDone=true;
+    const vx=Math.cos(g.attackFacing),vy=Math.sin(g.attackFacing);
+    const fx=hero.x-g.x,fy=hero.y-g.y;
+    const forward=fx*vx+fy*vy,sideways=Math.abs(fx*vy-fy*vx);
+    if(forward>0&&forward<76&&sideways<38&&elapsed-campLastHit>=.55){
+     campLastHit=elapsed;campHP=Math.max(0,campHP-10);
+     const knock=30,tx=campClamp(hero.x+vx*knock,25,WORLD_W-25),ty=campClamp(hero.y+vy*knock,60,WORLD_H-25);
+     if(!isSolid(tx,ty)){hero.x=tx;hero.y=ty;}
+     if(campHP===0){campKnockout();return}
+    }
+   }
+   if(elapsed-g.attackStart>=.65)g.retreatUntil=g.attackStart+1.65;
+   continue;
+  }
+  if(d<190)g.alert=true;
+  if(!g.alert)continue;
+  g.direction=goblinDirection(dx,dy);
+  const otherAttacking=goblins.some(o=>o!==g&&o.hp>0&&elapsed-o.attackStart<.65);
+  const retreat=elapsed<(g.retreatUntil||0);
+  const angle=Math.atan2(g.y-hero.y,g.x-hero.x);
+  const orbitSign=g.variant===1?-1:1;
+  const flank=(g.variant-1)*.55;
+  const targetRadius=retreat?108:otherAttacking?105:58;
+  const turn=retreat?.55:otherAttacking?.65:Math.abs(d-targetRadius)>35?flank:.12*Math.sin(elapsed*2+g.variant*2);
+  const tx=hero.x+Math.cos(angle+turn*orbitSign)*targetRadius;
+  const ty=hero.y+Math.sin(angle+turn*orbitSign)*targetRadius;
+  if(!retreat&&!otherAttacking&&d<=69&&elapsed-g.lastAttack>=1.25){
+   g.lastAttack=elapsed;g.attackStart=elapsed;g.hitDone=false;
+   g.attackFacing=({east:0,south:Math.PI/2,west:Math.PI,north:-Math.PI/2})[g.direction];
+  }else{
+   let vx=tx-g.x,vy=ty-g.y;
+   for(const o of goblins){
+    if(o===g||o.hp<=0)continue;
+    const ax=g.x-o.x,ay=g.y-o.y,dist=Math.hypot(ax,ay);
+    if(dist<95&&dist>0){const force=(95-dist)*1.8;vx+=ax/dist*force;vy+=ay/dist*force;}
+   }
+   const len=Math.hypot(vx,vy);
+   if(len<2)continue;
+   const heading=Math.atan2(vy,vx),step=Math.min((retreat?88:75)*dt,len);
+   for(const offset of [0,.55*orbitSign,-.55*orbitSign,1.1*orbitSign,-1.1*orbitSign,1.65*orbitSign,-1.65*orbitSign]){
+    const nx=campClamp(g.x+Math.cos(heading+offset)*step,25,WORLD_W-25),ny=campClamp(g.y+Math.sin(heading+offset)*step,60,WORLD_H-25);
+    if([[0,0],[-12,0],[12,0],[0,-12],[0,12]].some(([x,y])=>isSolid(nx+x,ny+y)))continue;
+    if(Math.hypot(nx-hero.x,ny-hero.y)<40)continue;
+    if(goblins.some(o=>o!==g&&o.hp>0&&Math.hypot(nx-o.x,ny-o.y)<60&&Math.hypot(nx-o.x,ny-o.y)<=Math.hypot(g.x-o.x,g.y-o.y)))continue;
+    g.x=nx;g.y=ny;break;
+   }
+  }
+ }
+}
+
   const campPath=[[0,330],[180,265],[330,180],[450,145],[550,150],[700,215],[870,290],[990,365],[1050,460],[1080,560],[1050,720],[1020,960],[580,960],[610,770],[650,635],[480,560],[340,610],[180,680],[0,750]];
   const campScenery=[
   ["Campsite","A cozy tent awaits a weary knight. The fire crackles invitingly.",[[1100,252],[1140,204],[1235,105],[1348,65],[1370,100],[1450,209],[1455,255],[1420,280],[1360,312],[1290,297],[1210,275],[1140,263]]],
@@ -499,7 +647,7 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
   ];
   for(const [name,description,outline] of campScenery){
     const actions=[{label:"EXAMINE",run:()=>description}];
-    if(name==="Campsite")actions.push({label:"REST",when:()=>!campRested,run:()=>{restStart=performance.now();keys.clear();return null;}});
+    if(name==="Campsite")actions.push({label:"REST",when:()=>!campRested&&campClear(),run:()=>{restStart=performance.now();keys.clear();return null;}});
     panels[7].objects.push({name,outline,highlight:{points:outline},edgeRange:name==="Campsite"?155:95,actions});
   }
   const restOverlay=document.createElement("div");
@@ -512,7 +660,7 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
     restOverlay.style.opacity=String(Math.max(0,Math.min(1,t/850,(3500-t)/850)));
     restCaption.style.opacity=String(Math.max(0,Math.min(1,(t-850)/350,(2650-t)/350)));
     keys.clear();
-    if(t>=3500){campRested=true;restStart=null;restOverlay.style.display="none";keys.clear();}
+    if(t>=3500){campRested=true;gameState.quest="Continue your adventure";refreshUI();restStart=null;restOverlay.style.display="none";keys.clear();}
   }
   const thirteenPath=[[610,0],[1025,0],[1025,220],[1000,280],[950,325],[865,360],[760,390],[690,420],[655,450],[660,480],[710,510],[810,530],[950,560],[1050,600],[1130,660],[1175,730],[1180,800],[1150,860],[1110,920],[1110,960],[775,960],[790,910],[830,850],[865,790],[870,750],[840,715],[770,690],[660,660],[550,635],[450,600],[370,550],[330,500],[320,450],[345,390],[390,350],[470,310],[550,275],[595,235],[610,190]];
   const thirteenScenery=[
@@ -746,6 +894,7 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
   function refreshUI() {
     questText.textContent = gameState.quest;
     itemsText.textContent = gameState.inventory.length ? gameState.inventory.join(", ") : "Empty";
+    if(gameState.panel===8&&!campRevealed&&gameState.inventory.includes("Detect Invisibility Potion")){const b=document.createElement("button");b.textContent="USE DETECT INVISIBILITY POTION";b.onclick=useCampPotion;itemsText.replaceChildren(b);}
   }
   canvas.addEventListener("pointerdown", event => {
     if(event.button===2){event.preventDefault();swingSword();return;}
@@ -943,7 +1092,7 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
     drawPanelTwelvePond(performance.now()/1000);
     drawOutdoorAmbient(performance.now()/1000);
     if(gameState.panel===7&&chameleonSeen&&georgeArt.naturalWidth){const h=145,w=h*georgeArt.naturalWidth/georgeArt.naturalHeight;ctx.drawImage(georgeArt,364-w/2,211-h,w,h);}
-    drawBoss();drawChameleonPoof();
+    drawCampGoblins();drawBoss();drawChameleonPoof();
     const now = performance.now();
     for (const o of visibleObjects()) {
       if (!near(o) || !o.highlight) continue;
@@ -1086,6 +1235,7 @@ async function loadHeroWalkingSprites(){
   }
   function applyStrike(){
     playCombatSound("swing");
+    if(gameState.panel===8){campStrike();return;}
     if(gameState.panel!==11||boss.hp<=0)return;
     const visible=boss.until>elapsed;
     if(visible&&inSwing(...dogPosition(),115)){
@@ -1146,6 +1296,7 @@ async function loadHeroWalkingSprites(){
     if(!strikeDone&&elapsed-lastSwing>=.3){strikeDone=true;applyStrike();}
     if(rewardPending&&elapsed-defeatAt>=.65&&gameState.panel===11){rewardPending=false;gameState.inventory.push("Key");gameState.quest="Unlock the gate";refreshUI();openPopup({name:"Victory!",actions:[{label:"OK",run:()=>null}]});showItemReward("The magical wiener dog dropped a key!",["Key"]);}
     while(clouds.length&&elapsed-clouds[0].start>1.2)clouds.shift();
+    updateGoblins(dt);
     updateRest(now);
     walking=false;
     if (restStart===null&&!modal.classList.contains("open")&&elapsed>=swingUntil) {
