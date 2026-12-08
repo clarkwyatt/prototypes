@@ -360,6 +360,7 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
     return currentPanel().solids.some(s => x+radius>s.x && x-radius<s.x+s.w && y+radius>s.y && y-radius<s.y+s.h);
   }
   function transition(direction, along) {
+    if(gameState.panel===8&&campRevealed&&!campClear())return false;
     const exit = currentPanel().exits[direction];
     if (!exit) return false;
     const panelOneLink=gameState.panel===1 || exit.panel===1;
@@ -543,18 +544,18 @@ loadGoblinSprites();
   }
   function useCampPotion(){
     if(gameState.panel!==8||campRevealed||!gameState.inventory.includes("Detect Invisibility Potion"))return;
-    gameState.inventory=gameState.inventory.filter(x=>x!=="Detect Invisibility Potion");campRevealed=true;gameState.quest="Defeat Goblins (0/4)";refreshUI();playCombatSound("reveal");
+    gameState.inventory=gameState.inventory.filter(x=>x!=="Detect Invisibility Potion");campRevealed=true;gameState.quest="Defeat Goblins 0/4";refreshUI();playCombatSound("reveal");
     sevenMessage("Four shimmering figures appear! Goblins have invaded the campsite!");
   }
   function campStrike(){
     if(!campRevealed||campClear())return;
     for(const g of goblins){if(g.hp<=0||!inSwing(g.x,g.y,115))continue;g.hp=Math.max(0,g.hp-10);const [vx,vy]=vectors[facing],x=g.x+vx*25,y=g.y+vy*25;if(!isSolid(x,y)){g.x=x;g.y=y;}}
-    gameState.quest="Defeat Goblins ("+goblins.filter(g=>g.hp<=0).length+"/4)";
+    gameState.quest="Defeat Goblins "+goblins.filter(g=>g.hp<=0).length+"/4";
     if(campClear()){gameState.quest="Rest at Campsite";campCards(["Goblins! They must have been using invisibility magic to ambush unsuspecting travelers.","Goblins hunt at night. It would be too dangerous to continue. You should rest at the campsite until morning."]);}
     refreshUI();
   }
   function campKnockout(){
-    campKnockedOut=true;openPopup({name:"You Got Knocked Out!",actions:[{label:"TRY AGAIN",run:()=>{campHP=100;campLastHit=-100;campKnockedOut=false;hero.x=110;hero.y=550;goblins.forEach((g,i)=>Object.assign(g,{x:campSpawns[i][0],y:campSpawns[i][1],hp:50,alert:false,lastAttack:-10,attackStart:-10,retreatUntil:0,hitDone:false}));gameState.quest="Defeat Goblins (0/4)";return null;}}]});
+    campKnockedOut=true;openPopup({name:"You Got Knocked Out!",actions:[{label:"TRY AGAIN",run:()=>{campHP=100;campLastHit=-100;campKnockedOut=false;hero.x=110;hero.y=550;goblins.forEach((g,i)=>Object.assign(g,{x:campSpawns[i][0],y:campSpawns[i][1],hp:50,alert:false,lastAttack:-10,attackStart:-10,retreatUntil:0,hitDone:false}));gameState.quest="Defeat Goblins 0/4";return null;}}]});
   }
   function drawCampGoblins(){
     if(gameState.panel!==8||!campRevealed)return;
