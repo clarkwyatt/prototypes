@@ -364,7 +364,7 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
     if(gameState.panel===8&&campRevealed&&!campClear())return false;
     const exit = currentPanel().exits[direction];
     if (!exit) return false;
-    if((gameState.panel===21&&exit.panel===22)||(gameState.panel===22&&exit.panel===21)){if(!activeObject&&elapsed-roseWarning>2){roseWarning=elapsed;sevenMessage(roseDone?"The golden light points toward an ancient archway.":"A strange enchantment clouds the path ahead. You cannot find your way through.");}return false;}
+    if([[21,22],[22,21],[24,19],[19,24]].some(([a,b])=>gameState.panel===a&&exit.panel===b)){if(!activeObject&&elapsed-roseWarning>2){roseWarning=elapsed;sevenMessage("A mysterious magical force blocks the path. The forest will not let you pass.");}return false;}
     const panelOneLink=gameState.panel===1 || exit.panel===1;
     const sixEleven=gameState.panel===6&&exit.panel===11||gameState.panel===11&&exit.panel===6;
     if(gameState.panel===11&&exit.panel===12&&!gateOpen)return false;
@@ -879,17 +879,20 @@ function updateGoblins(dt){
   let rosePortalUsed=false;
   function enterRoseArch(){
     if(!gameState.inventory.includes("Golden Rose Compass"))return "The ancient stones are silent. Perhaps a little woodland magic could awaken them.";
-    const from=gameState.panel,to=from===21?22:21,ox=hero.x,oy=hero.y;
+    const from=gameState.panel,to=({21:22,22:21,24:19,19:24})[from],ox=hero.x,oy=hero.y;
     gameState.panel=to;
-    const candidates=to===22?[[1050,330],[1050,370],[1050,420]]:[[1330,435],[1330,470],[1250,470]];
-    const spot=candidates.find(([x,y])=>!isSolid(x,y));
+    const arch=panels[to-1].objects.find(o=>o.name==="Ancient Archway");
+    const anchor=({21:[1330,365],22:[1050,285],24:[1330,350],19:[1260,370]})[to];
+    const candidates=[];for(let y=45;y<WORLD_H-45;y+=8)for(let x=45;x<WORLD_W-45;x+=8)candidates.push([x,y]);
+    candidates.sort((a,b)=>Math.hypot(a[0]-anchor[0],a[1]-anchor[1])-Math.hypot(b[0]-anchor[0],b[1]-anchor[1]));
+    const spot=candidates.find(([x,y])=>!polygonBlocks(x,y,arch.outline,32)&&[[0,0],[-20,0],[20,0],[0,-20],[0,20]].every(([dx,dy])=>!isSolid(x+dx,y+dy)));
     if(!spot){gameState.panel=from;hero.x=ox;hero.y=oy;return "The passage is obstructed.";}
     [hero.x,hero.y]=spot;facing="south";rosePortalUsed=true;
     gameState.quest="Follow Compass Arrow";refreshUI();closePopup();return null;
   }
-  for(const n of [21,22]){
+  for(const n of [21,22,24,19]){
     const arch=panels[n-1].objects.find(o=>o.name==="Ancient Archway");
-    if(arch){arch.edgeRange=170;arch.actions.push({label:"ENTER",run:enterRoseArch});}
+    if(arch){arch.edgeRange=n===24?430: n===19?260:170;arch.actions.push({label:"ENTER",run:enterRoseArch});}
   }
   const roseArrow=document.createElement("span");
   roseArrow.textContent="➤";roseArrow.setAttribute("aria-hidden","true");
@@ -898,7 +901,7 @@ function updateGoblins(dt){
   function drawRoseArrow(){
     if(!gameState.inventory.includes("Golden Rose Compass")){roseArrow.style.display="none";return;}
     const n=gameState.panel;
-    const angles={16:90,17:180,18:180,21:-90,22:0};
+    const angles={16:90,17:180,18:180,21:-90,22:0,23:0,24:Math.atan2(350-hero.y,1330-hero.x)*180/Math.PI,19:-90};
     if(!(n in angles)){roseArrow.style.display="none";return;}
     roseArrow.style.display="block";roseArrow.style.transform="translate(-50%,-50%) rotate("+angles[n]+"deg)";
     roseArrow.style.opacity=String(.8+.2*Math.sin(elapsed*4));
