@@ -397,7 +397,7 @@ unicornArt.onload=()=>{
  let l=c.width,t=c.height,r=-1,b=-1;
  for(let y=0;y<c.height;y++)for(let x=0;x<c.width;x++)if(p[(y*c.width+x)*4+3]>24){l=Math.min(l,x);t=Math.min(t,y);r=Math.max(r,x);b=Math.max(b,y);}
  if(r<l||b<t)return;
- const w=r-l+1,h=b-t+1,scale=Math.min(96/w,93/h),dw=w*scale,dh=h*scale;
+ const w=r-l+1,h=b-t+1,scale=1.25*Math.min(96/w,93/h),dw=w*scale,dh=h*scale;
  unicornCrop={l,t,w,h,dw,dh};
  const outline=new Path2D();
  for(let y=t;y<=b;y+=Math.max(1,Math.floor(h/100))){
