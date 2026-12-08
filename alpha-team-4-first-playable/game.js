@@ -47,7 +47,8 @@ const GRID_SIZE=5;
 const sides={west:[-1,0,'east'],east:[1,0,'west'],north:[0,-1,'south'],south:[0,1,'north']};
 const bounds={left:22,right:W-22,top:42,bottom:H-22};
 let last=performance.now(),panel=1,elapsed=0;
-let facing='south',swingUntil=0,lastSwing=-1,heroHP=100,lastHeroHit=-1,knockedOut=false;
+let heroAttack=null;
+let facing='south',heroHP=100,lastHeroHit=-1,knockedOut=false;
 let activeHouse=0,houseExitPosition=null,interiorHouse=0;
 let treehouseIntro=true;const roomHero={x:50,y:48};
 // Interior art coordinates use percentages of the full room image.
@@ -820,20 +821,33 @@ function drawCombatHUD(){
  ctx.fillStyle=color;if(ratio>0)ctx.fillRect(x,y,width*ratio,height);
  ctx.restore();
 }
+function attackPose(){
+ if(!heroAttack||heroAttack.panel!==panel||knockedOut)return null;
+ const t=elapsed-heroAttack.start;
+ return t<.3?'windup':t<.45?'strike':t<.9?'recovery':null;
+}
 function drawSwing(){
- if(!flags.has('swordEquipped')||elapsed>swingUntil)return;
- const progress=1-(swingUntil-elapsed)/.32;
+ if(attackPose()!=='strike')return;
+ const progress=Math.max(0,Math.min(1,(elapsed-heroAttack.start-.3)/.15));
  const angle={north:-Math.PI/2,south:Math.PI/2,west:Math.PI,east:0}[facing];
- ctx.save();ctx.translate(hero.x,hero.y-12);
- ctx.rotate(angle+Math.PI/2-1.35+progress*2.7);
- ctx.translate(0,-13);drawCombatSword(ctx,38,false);
- ctx.strokeStyle='rgba(205,242,255,'+(0.55*(1-Math.abs(progress-.5)*2))+')';
- ctx.lineWidth=3;ctx.beginPath();ctx.arc(0,12,48,-Math.PI*.78,-Math.PI*.2);ctx.stroke();
+ ctx.save();ctx.translate(hero.x,hero.y-12);ctx.rotate(angle);
+ ctx.strokeStyle='rgba(255,225,130,'+(.8*Math.sin(progress*Math.PI))+')';
+ ctx.lineWidth=4;ctx.beginPath();ctx.arc(0,0,48,-1.2,1.2);ctx.stroke();
  ctx.restore();
 }
 function swingSword(){
- if(treehouseIntro||activeObject||knockedOut||!flags.has('swordEquipped')||elapsed-lastSwing<.35)return;
- lastSwing=elapsed;swingUntil=elapsed+.32;
+ if(treehouseIntro||activeObject||knockedOut||!flags.has('swordEquipped')||attackPose())return;
+ if(!heroAttackSprites[facing]?.strike)return;
+ heroAttack={start:elapsed,panel,hit:false};
+}
+function updateHeroAttack(){
+ if(!heroAttack)return;
+ if(heroAttack.panel!==panel||knockedOut||treehouseIntro||activeObject){heroAttack=null;return;}
+ const t=elapsed-heroAttack.start;
+ if(t>=.3&&!heroAttack.hit){heroAttack.hit=true;applyHeroStrike();}
+ if(t>=.9)heroAttack=null;
+}
+function applyHeroStrike(){
  if(panel===24){dragonSwordHit();return;}
  if(panel!==21)return;
  const v={north:[0,-1],south:[0,1],west:[-1,0],east:[1,0]}[facing];
@@ -1152,7 +1166,32 @@ async function loadHeroSprites(){
   }
  }catch(error){console.warn('Hero sprites:',error);throw error;}
 }
-const heroSpritesReady=loadHeroSprites();
+const heroAttackSprites={north:{},south:{},west:{},east:{}};
+async function loadHeroAttackSprites(){
+ const response=await fetch('./assets/team4_hero_attack_sprites_v1.zip',{cache:'no-store'});
+ if(!response.ok)throw Error('Hero attack ZIP unavailable');
+ const bytes=await response.arrayBuffer(),view=new DataView(bytes);
+ let end=bytes.byteLength-22;
+ while(end>=0&&view.getUint32(end,true)!==0x06054b50)end--;
+ if(end<0)throw Error('Invalid attack ZIP');
+ let pos=view.getUint32(end+16,true);
+ const count=view.getUint16(end+10,true),dirs={forward:'south',back:'north',left:'west',right:'east'};
+ for(let i=0;i<count;i++){
+  if(view.getUint32(pos,true)!==0x02014b50)throw Error('Invalid ZIP directory');
+  const method=view.getUint16(pos+10,true),size=view.getUint32(pos+20,true),n=view.getUint16(pos+28,true),extra=view.getUint16(pos+30,true),comment=view.getUint16(pos+32,true),offset=view.getUint32(pos+42,true);
+  const name=new TextDecoder().decode(new Uint8Array(bytes,pos+46,n));pos+=46+n+extra+comment;
+  const match=name.match(/team4_hero_attack_(forward|back|left|right)_(ready|windup|strike|recovery)\.png$/);
+  if(!match)continue;
+  const start=offset+30+view.getUint16(offset+26,true)+view.getUint16(offset+28,true);
+  let blob=new Blob([new Uint8Array(bytes,start,size)]);
+  if(method===8)blob=await new Response(blob.stream().pipeThrough(new DecompressionStream('deflate-raw'))).blob();
+  else if(method!==0)continue;
+  const url=URL.createObjectURL(new Blob([blob],{type:'image/png'}));
+  const img=new Image();img.src=url;await img.decode();URL.revokeObjectURL(url);
+  heroAttackSprites[dirs[match[1]]][match[2]]=img;
+ }
+}
+const heroSpritesReady=Promise.all([loadHeroSprites(),loadHeroAttackSprites().catch(error=>console.warn('Hero attack sprites:',error))]);
 function paintRoomHero(){
  const el=document.querySelector('#room-hero');
  // Use an independent canvas backing store, resetting all drawing state.
@@ -1165,6 +1204,14 @@ function paintRoomHero(){
 function drawHero(c=ctx,x=hero.x,y=hero.y){
  const frames=heroSprites[facing]||heroSprites.south;
  const frame=frames[heroWalking?Math.floor(heroWalkTime*8)%4:0]||frames[0]||heroSprites.south[0];
+ const pose=attackPose();
+ const attack=heroAttackSprites[facing]?.[pose];
+ if(attack&&!treehouseIntro){
+  const size=84;
+  c.save();c.translate(x,y);
+  c.fillStyle='#0003';c.beginPath();c.ellipse(0,25,18,6,0,0,Math.PI*2);c.fill();
+  c.drawImage(attack,-size/2,22-size*.88,size,size);c.restore();return;
+ }
  if(frame){
   const h=60,w=frame.w*h/frame.h;
   c.save();c.translate(x,y);
@@ -1810,6 +1857,7 @@ function tick(now){
   // Reveal the new background while the screen is at peak brightness.
   if(swordRevealPending&&previous>0.48&&swordFlash<=0.48)finishSwordReveal();
  }
+ updateHeroAttack();
  heroWalking=false;
  if(treehouseIntro){
  const rx=Number(keys.has('ArrowRight')||keys.has('d'))-Number(keys.has('ArrowLeft')||keys.has('a'));
@@ -1827,6 +1875,7 @@ function tick(now){
  }else if(!activeObject){
  let dx=Number(keys.has('ArrowRight')||keys.has('d'))-Number(keys.has('ArrowLeft')||keys.has('a'));
  let dy=Number(keys.has('ArrowDown')||keys.has('s'))-Number(keys.has('ArrowUp')||keys.has('w'));
+ if(attackPose()){dx=0;dy=0;}
  if(dx&&dy){dx*=Math.SQRT1_2;dy*=Math.SQRT1_2}
  if(Math.abs(dx)>Math.abs(dy))facing=dx>0?'east':'west';
  else if(dy)facing=dy>0?'south':'north';
