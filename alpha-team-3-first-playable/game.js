@@ -762,6 +762,28 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
     button.addEventListener("pointerdown", event => { event.preventDefault(); if (!modal.classList.contains("open")) keys.add(key); button.setPointerCapture(event.pointerId); });
     for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) button.addEventListener(type, () => keys.delete(key));
   });
+  function drawPanelOneRiver(time){
+    if(gameState.panel!==1)return;
+    ctx.save();ctx.scale(WORLD_W/1442,WORLD_H/843);
+    // Trace visible water separately on either side of the bridge.
+    const banks=[[[0,628],[45,640],[115,642],[150,660],[235,674],[310,691],[390,702],[430,694],[520,708],[605,719],[615,776],[555,786],[510,780],[460,770],[400,782],[350,780],[310,780],[250,779],[205,770],[165,744],[120,730],[75,690],[0,681]],[[960,726],[1000,738],[1080,742],[1150,750],[1220,751],[1300,746],[1370,724],[1442,698],[1442,746],[1390,754],[1350,779],[1300,802],[1240,818],[1180,818],[1130,806],[1080,797],[1020,794],[970,803],[914,800],[920,766]]];
+    ctx.beginPath();for(const poly of banks){poly.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();}
+    // Exclude the exposed midstream stones from the water mask.
+    for(const [x,y,rx,ry] of [[298,754,45,25],[106,669,16,8],[507,727,13,6],[1325,762,23,12]]){ctx.moveTo(x+rx,y);ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);}
+    ctx.clip("evenodd");ctx.lineCap="round";
+    const hash=n=>{const v=Math.sin(n*127.1+311.7)*43758.5453;return v-Math.floor(v);};
+    for(let i=0;i<95;i++){
+      const p=(time*(.045+hash(i+100)*.035)+hash(i+200))%1,x=p*1500-30,y=640+hash(i+300)*185;
+      const len=12+hash(i+400)*39;
+      ctx.globalAlpha=Math.sin(Math.PI*p)*(.18+hash(i+500)*.25);
+      ctx.strokeStyle=i%3?"#c0f3ff":"#ffffff";ctx.lineWidth=1.2+hash(i+600)*1.8;
+      ctx.beginPath();ctx.moveTo(x,y);ctx.quadraticCurveTo(x+len*.5,y+3*Math.sin(time+i),x+len,y+2);ctx.stroke();
+    }
+    for(const [x,y,rx,ry] of [[298,754,45,25],[106,669,16,8],[507,727,13,6],[1325,762,23,12],[190,655,45,20],[565,705,39,17],[1145,730,40,17],[1300,727,48,20]]){
+      for(let j=0;j<3;j++){const p=(time*.65+j/3)%1;ctx.globalAlpha=.55*(1-p);ctx.strokeStyle="#e0faff";ctx.lineWidth=1.7;ctx.beginPath();ctx.ellipse(x+p*12,y,rx+4+p*24,ry+3+p*10,0,.05,Math.PI*1.85);ctx.stroke();}
+    }
+    ctx.restore();
+  }
   function drawOutdoorAmbient(time){
     const panel=gameState.panel,width=WORLD_W,height=WORLD_H;
     if(panel===25)return;
@@ -869,6 +891,7 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
       ctx.restore();
     }
     }
+    drawPanelOneRiver(performance.now()/1000);
     drawOutdoorAmbient(performance.now()/1000);
     drawBoss();drawChameleonPoof();
     const now = performance.now();
