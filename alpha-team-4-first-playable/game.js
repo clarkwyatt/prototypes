@@ -872,7 +872,7 @@ async function loadHeroSprites(){
    else if(method!==0)continue;
    const url=URL.createObjectURL(new Blob([blob],{type:'image/png'}));
    const img=new Image();img.src=url;
-   try{await img.decode();}finally{URL.revokeObjectURL(url);}
+   await img.decode();
    const crop=document.createElement('canvas');crop.width=img.naturalWidth;crop.height=img.naturalHeight;
    const cc=crop.getContext('2d',{willReadFrequently:true});cc.drawImage(img,0,0);
    const pixels=cc.getImageData(0,0,crop.width,crop.height).data;
@@ -890,8 +890,7 @@ function drawHero(c=ctx,x=hero.x,y=hero.y){
   const h=60,w=frame.w*h/frame.h;
   c.save();c.translate(x,y);
   c.fillStyle='#0003';c.beginPath();c.ellipse(0,25,18,6,0,Math.PI*2);c.fill();
-  c.drawImage(frame.img,frame.l,frame.t,frame.w,frame.h,-w/2,22-h,w,h);
-  c.restore();return;
+  try{c.drawImage(frame.img,frame.l,frame.t,frame.w,frame.h,-w/2,22-h,w,h);c.restore();return;}catch(error){c.restore();}
  }
  c.save();c.translate(x,y);c.lineCap='round';c.lineJoin='round';
  c.fillStyle='#0003';c.beginPath();c.ellipse(0,25,18,6,0,0,Math.PI*2);c.fill();
@@ -1642,8 +1641,8 @@ function showTreehouse(){
   outline.style.filter='drop-shadow(0 0 5px #40e477)';
  }
  window.updateTeam4RoomDoor=updateRoomDoor;updateRoomDoor();
- const heroCanvas=room.querySelector('#room-hero');heroCanvas.style.zIndex='2';
- const hc=document.querySelector('#room-hero'),hctx=hc.getContext('2d');hctx.clearRect(0,0,100,130);hctx.setTransform(1.6,0,0,1.6,50,83);drawHero(hctx,0,0);
+ const heroCanvas=room.querySelector('#room-hero');room.appendChild(heroCanvas);Object.assign(heroCanvas.style,{position:'absolute',zIndex:'20',display:'block',visibility:'visible',opacity:'1',pointerEvents:'none',width:'70px',height:'91px',transform:'translate(-50%,-50%)'});
+ const hc=document.querySelector('#room-hero'),hctx=hc.getContext('2d');hctx.setTransform(1,0,0,1,0,0);hctx.clearRect(0,0,100,130);hctx.setTransform(1.6,0,0,1.6,50,83);drawHero(hctx,0,0);
  document.querySelector('#treehouse-door').onclick=()=>{
   if(!treehouseDoorNearby())return;
   if(interiorHouse){exitHouse();return;}
