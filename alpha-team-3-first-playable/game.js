@@ -865,6 +865,7 @@ function updateGoblins(dt){
       button.addEventListener("click", () => {
         const before=gameState.inventory.slice();
         const result = action.run?.(gameState, o);
+        if(action.label==="USE DETECT INVISIBILITY POTION")return;
         const remaining=before.slice();
         const acquired=gameState.inventory.filter(item=>{const i=remaining.indexOf(item);if(i<0)return true;remaining.splice(i,1);return false;});
         modalCopy.textContent = typeof result === "string" ? result : "";
@@ -1298,6 +1299,7 @@ async function loadHeroWalkingSprites(){
     if(!strikeDone&&elapsed-lastSwing>=.3){strikeDone=true;applyStrike();}
     if(rewardPending&&elapsed-defeatAt>=.65&&gameState.panel===11){rewardPending=false;gameState.inventory.push("Key");gameState.quest="Unlock the gate";refreshUI();openPopup({name:"Victory!",actions:[{label:"OK",run:()=>null}]});showItemReward("The magical wiener dog dropped a key!",["Key"]);}
     while(clouds.length&&elapsed-clouds[0].start>1.2)clouds.shift();
+    if(gameState.panel===8&&campIntro&&!campRevealed&&!activeObject&&gameState.inventory.includes("Detect Invisibility Potion"))enterCamp();
     updateGoblins(dt);
     updateRest(now);
     walking=false;
