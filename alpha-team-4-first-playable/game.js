@@ -878,11 +878,20 @@ async function loadHeroSprites(){
    const pixels=cc.getImageData(0,0,crop.width,crop.height).data;
    let l=crop.width,t=crop.height,rr=-1,b=-1;
    for(let yy=0;yy<crop.height;yy++)for(let xx=0;xx<crop.width;xx++)if(pixels[(yy*crop.width+xx)*4+3]>24){l=Math.min(l,xx);t=Math.min(t,yy);rr=Math.max(rr,xx);b=Math.max(b,yy);}
-   if(rr>=l&&b>=t)heroSprites[dirs[match[1]]][Number(match[2])-1]={img,l,t,w:rr-l+1,h:b-t+1};
+   if(rr>=l&&b>=t){const sprite=document.createElement('canvas');sprite.width=rr-l+1;sprite.height=b-t+1;sprite.getContext('2d').drawImage(img,l,t,sprite.width,sprite.height,0,0,sprite.width,sprite.height);heroSprites[dirs[match[1]]][Number(match[2])-1]={img:sprite,l:0,t:0,w:sprite.width,h:sprite.height};}
   }
  }catch(error){console.warn('Hero sprites:',error);}
 }
 loadHeroSprites();
+function paintRoomHero(){
+ const el=document.querySelector('#room-hero');
+ // Use an independent canvas backing store, resetting all drawing state.
+ el.width=100;el.height=130;
+ const hc=el.getContext('2d');hc.setTransform(1.6,0,0,1.6,50,83);
+ hc.globalAlpha=1;hc.globalCompositeOperation='source-over';
+ drawHero(hc,0,0);
+ el.style.left=roomHero.x+'%';el.style.top=roomHero.y+'%';
+}
 function drawHero(c=ctx,x=hero.x,y=hero.y){
  const frames=heroSprites[facing]||heroSprites.south;
  const frame=frames[heroWalking?Math.floor(heroWalkTime*8)%4:0]||frames[0];
@@ -1370,7 +1379,7 @@ function tick(now){
  updateTreehouseFeatures(document.querySelector('.treehouse-room'));
  const el=document.querySelector('#room-hero');el.style.left=roomHero.x+'%';el.style.top=roomHero.y+'%';
  heroWalking=Math.hypot(roomHero.x-oldRoomX,roomHero.y-oldRoomY)>.001;if(heroWalking)heroWalkTime+=dt;
- const hc=el.getContext('2d');hc.setTransform(1,0,0,1,0,0);hc.clearRect(0,0,el.width,el.height);hc.setTransform(1.6,0,0,1.6,50,83);drawHero(hc,0,0);
+ paintRoomHero();
  }else if(!activeObject){
  let dx=Number(keys.has('ArrowRight')||keys.has('d'))-Number(keys.has('ArrowLeft')||keys.has('a'));
  let dy=Number(keys.has('ArrowDown')||keys.has('s'))-Number(keys.has('ArrowUp')||keys.has('w'));
@@ -1642,7 +1651,7 @@ function showTreehouse(){
  }
  window.updateTeam4RoomDoor=updateRoomDoor;updateRoomDoor();
  const heroCanvas=room.querySelector('#room-hero');room.appendChild(heroCanvas);Object.assign(heroCanvas.style,{position:'absolute',zIndex:'20',display:'block',visibility:'visible',opacity:'1',pointerEvents:'none',width:'70px',height:'91px',transform:'translate(-50%,-50%)'});
- const hc=document.querySelector('#room-hero'),hctx=hc.getContext('2d');hctx.setTransform(1,0,0,1,0,0);hctx.clearRect(0,0,100,130);hctx.setTransform(1.6,0,0,1.6,50,83);drawHero(hctx,0,0);
+ paintRoomHero();
  document.querySelector('#treehouse-door').onclick=()=>{
   if(!treehouseDoorNearby())return;
   if(interiorHouse){exitHouse();return;}
