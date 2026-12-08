@@ -620,9 +620,115 @@ function drawGoblins(){
   ctx.restore();
  }
 }
+
+const dragonSprites={north:{},south:{},west:{},east:{}};
+async function loadDragonSprites(){
+ try{
+  const response=await fetch('./assets/team4_dragon_sprites_v1.zip',{cache:'no-store'});
+  if(!response.ok)throw Error('Dragon ZIP unavailable');
+  const bytes=await response.arrayBuffer(),view=new DataView(bytes);
+  let end=bytes.byteLength-22;
+  while(end>=0&&view.getUint32(end,true)!==0x06054b50)end--;
+  if(end<0)throw Error('Invalid hero ZIP');
+  let pos=view.getUint32(end+16,true);
+  const count=view.getUint16(end+10,true);
+  const dirs={forward:'south',back:'north',left:'west',right:'east'};
+  for(let i=0;i<count;i++){
+   if(view.getUint32(pos,true)!==0x02014b50)throw Error('Invalid ZIP directory');
+   const method=view.getUint16(pos+10,true),size=view.getUint32(pos+20,true),n=view.getUint16(pos+28,true),extra=view.getUint16(pos+30,true),comment=view.getUint16(pos+32,true),offset=view.getUint32(pos+42,true);
+   const name=new TextDecoder().decode(new Uint8Array(bytes,pos+46,n));
+   pos+=46+n+extra+comment;
+   const file=name.split('/').pop().toLowerCase();
+   if(!file.endsWith('.png'))continue;
+   const direction=file.match(/(?:^|[_ -])(forward|front|down|south|back|backward|up|north|left|west|right|east)(?=[_. -]|$)/);
+   if(!direction)continue;
+   const dir=({forward:'south',front:'south',down:'south',south:'south',back:'north',backward:'north',up:'north',north:'north',left:'west',west:'west',right:'east',east:'east'})[direction[1]];
+   const pose=/defeat|knockout|lying|fallen/.test(file)?'defeated':/stun/.test(file)?'stunned':/exhaust|vulnerab|recover/.test(file)?'recover':/damage|hurt|hit/.test(file)?'hurt':/fly|flying|flight|wing/.test(file)?(/lower|down|02/.test(file.replace(direction[0],''))?'fly2':'fly1'):/earth|slam|stomp/.test(file)?(/wind|prepare|rear/.test(file)?'slamWind':'slam'):/fire|breath/.test(file)?(/wind|prepare|inhale/.test(file)?'fireWind':'fire'):/walk/.test(file)?'walk':'idle';
+   const start=offset+30+view.getUint16(offset+26,true)+view.getUint16(offset+28,true);
+   let blob=new Blob([new Uint8Array(bytes,start,size)]);
+   if(method===8)blob=await new Response(blob.stream().pipeThrough(new DecompressionStream('deflate-raw'))).blob();
+   else if(method!==0)continue;
+   const url=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(new Blob([blob],{type:'image/png'}));});
+   const img=new Image();img.src=url;
+   await img.decode();
+   const crop=document.createElement('canvas');crop.width=img.naturalWidth;crop.height=img.naturalHeight;
+   const cc=crop.getContext('2d',{willReadFrequently:true});cc.drawImage(img,0,0);
+   const pixels=cc.getImageData(0,0,crop.width,crop.height).data;
+   let l=crop.width,t=crop.height,rr=-1,b=-1;
+   for(let yy=0;yy<crop.height;yy++)for(let xx=0;xx<crop.width;xx++)if(pixels[(yy*crop.width+xx)*4+3]>24){l=Math.min(l,xx);t=Math.min(t,yy);rr=Math.max(rr,xx);b=Math.max(b,yy);}
+   if(rr>=l&&b>=t){const sprite=document.createElement('canvas');sprite.width=rr-l+1;sprite.height=b-t+1;sprite.getContext('2d').drawImage(img,l,t,sprite.width,sprite.height,0,0,sprite.width,sprite.height);dragonSprites[dir][pose]={img:sprite,l:0,t:0,w:sprite.width,h:sprite.height};}
+  }
+ }catch(error){console.warn('Dragon sprites:',error);}
+}
+
+
+loadDragonSprites();
+const dragon={x:650,y:470,hp:300,state:'waiting',t:0,dir:'west',angle:Math.PI,cycle:0,attack:'fire',targets:[],hit:false,hurt:0};
+function resetDragon(){Object.assign(dragon,{x:650,y:470,hp:300,state:'waiting',t:0,dir:'west',angle:Math.PI,cycle:0,attack:'fire',targets:[],hit:false,hurt:0});}
+function dragonState(state){dragon.state=state;dragon.t=0;dragon.hit=false;}
+function dragonDamage(amount,x,y){
+ if(elapsed-lastHeroHit<1||knockedOut)return;
+ lastHeroHit=elapsed;heroHP=Math.max(0,heroHP-amount);
+ const a=Math.atan2(hero.y-y,hero.x-x);const nx=hero.x+Math.cos(a)*25,ny=hero.y+Math.sin(a)*25;
+ if(!blocked(nx,ny)){hero.x=nx;hero.y=ny;}
+ if(!heroHP)knockout();
+}
+function dragonSwordHit(){
+ const d=dragon;if(!['recover','stunned'].includes(d.state))return;
+ const dx=d.x-hero.x,dy=d.y-hero.y,v={north:[0,-1],south:[0,1],west:[-1,0],east:[1,0]}[facing];
+ if(Math.hypot(dx,dy)>125||dx*v[0]+dy*v[1]<-15)return;
+ d.hp=Math.max(0,d.hp-(d.state==='stunned'?30:15));d.hurt=elapsed+.15;
+ if(!d.hp){dragonState('defeated');flags.add('dragonDefeated');addItem('Castle Key');setQuest('Unlock the Castle Gate');
+ activeObject={id:'dragonReward'};titleEl.textContent='Dragon Vanquished!';copyEl.textContent='The mighty Dragon has been vanquished! The treasures of the castle are finally within your reach.';appendItemReward('Castle Key');showDialogueCard();}
+}
+function updateDragon(dt){
+ if(panel!==24||activeObject||knockedOut||flags.has('dragonDefeated'))return;
+ const d=dragon;d.t+=dt;
+ const phase=d.hp>210?1:d.hp>90?2:3;
+ if(d.state==='waiting'){if(!Object.values(dragonSprites).some(f=>f.idle))return;heroHP=100;setQuest('Defeat the Dragon');dragonState('entrance');return;}
+ if(d.state==='entrance'){if(d.t>1.5)dragonState('aim');return;}
+ if(d.state==='aim'){
+  const dx=hero.x-d.x,dy=hero.y-d.y,dist=Math.hypot(dx,dy);
+  d.dir=goblinDirection(dx,dy);
+  if(dist>155&&d.t<2){const nx=d.x+dx/dist*dt*65,ny=d.y+dy/dist*dt*65;if(!forestFoliageBlocked(nx,ny)){d.x=nx;d.y=ny;}return;}
+  d.angle=Math.atan2(dy,dx);d.attack=phase===1?'fire':['fire','slam','barrage'][d.cycle%3];d.cycle++;d.targets=[];dragonState('wind');return;
+ }
+ if(d.state==='wind'&&d.t>(phase===3?.8:1.2)){dragonState('strike');return;}
+ if(d.state==='strike'){
+  if(d.attack==='barrage'){
+   const n=Math.floor(d.t/.65);
+   if(n<4&&!d.targets[n])d.targets[n]={x:hero.x,y:hero.y,time:d.t,hit:false};
+   for(const p of d.targets)if(!p.hit&&d.t-p.time>.85){p.hit=true;if(Math.hypot(hero.x-p.x,hero.y-p.y)<58)dragonDamage(10,p.x,p.y);}
+   if(d.t>3.1){dragonState('stunned');playUnicornArrivalChime();}return;
+  }
+  if(!d.hit&&d.t>.22){d.hit=true;const dx=hero.x-d.x,dy=hero.y-d.y,dist=Math.hypot(dx,dy),a=Math.atan2(Math.sin(Math.atan2(dy,dx)-d.angle),Math.cos(Math.atan2(dy,dx)-d.angle));if(d.attack==='slam'?dist<145:dist<265&&Math.abs(a)<.52)dragonDamage(d.attack==='slam'?20:15,d.x,d.y);}
+  if(d.t>.8)dragonState('recover');return;
+ }
+ if(d.state==='recover'&&d.t>(phase===3?2:3)||d.state==='stunned'&&d.t>5)dragonState('aim');
+}
+function drawDragon(){
+ if(panel!==24||dragon.state==='waiting')return;
+ const d=dragon,air=d.state==='entrance'?Math.max(0,1-d.t/1.5)*200:d.attack==='barrage'&&d.state==='strike'?85:0;
+ ctx.save();
+ if(['wind','strike'].includes(d.state)&&d.attack!=='barrage'){
+  ctx.fillStyle=d.state==='wind'?'rgba(255,55,35,.22)':'rgba(255,135,20,.65)';
+  ctx.beginPath();if(d.attack==='slam')ctx.arc(d.x,d.y,d.state==='wind'?145:145*Math.min(1,d.t*3),0,Math.PI*2);else{ctx.moveTo(d.x,d.y);ctx.arc(d.x,d.y,265,d.angle-.52,d.angle+.52);ctx.closePath();}ctx.fill();
+  if(d.state==='strike'&&d.attack==='fire'){for(let i=0;i<38;i++){const p=(elapsed*2+i/38)%1,a=d.angle+Math.sin(i*8)*.48*p;ctx.fillStyle=i%2?'#ffb33d':'#ffed83';ctx.beginPath();ctx.arc(d.x+Math.cos(a)*p*250,d.y+Math.sin(a)*p*250,5+12*p,0,Math.PI*2);ctx.fill();}}
+ }
+ if(d.attack==='barrage'&&d.state==='strike')for(const p of d.targets){const age=d.t-p.time;if(age>.99)continue;ctx.fillStyle=age<.85?'rgba(255,50,25,.35)':'rgba(255,190,50,.8)';ctx.beginPath();ctx.arc(p.x,p.y,58,0,Math.PI*2);ctx.fill();ctx.fillStyle='#ffb52e';ctx.beginPath();ctx.arc(p.x,p.y-Math.max(0,.85-age)*220,12,0,Math.PI*2);ctx.fill();}
+ ctx.fillStyle='rgba(0,0,0,.28)';ctx.beginPath();ctx.ellipse(d.x,d.y+15,65,19,0,0,Math.PI*2);ctx.fill();
+ const pose=d.state==='defeated'?'defeated':d.hurt>elapsed?'hurt':d.state==='stunned'?'stunned':d.state==='recover'?'recover':air?(Math.floor(elapsed*6)%2?'fly1':'fly2'):d.state==='wind'?(d.attack==='slam'?'slamWind':'fireWind'):d.state==='strike'?(d.attack==='slam'?'slam':'fire'):d.state==='aim'?'walk':'idle';
+ const f=dragonSprites[d.dir],frame=f[pose]||f.idle||Object.values(dragonSprites).find(v=>v.idle)?.idle;
+ if(frame){const base=f.idle||frame,h=180*frame.h/base.h,w=h*frame.w/frame.h;ctx.drawImage(frame.img,d.x-w/2,d.y+18-h-air,w,h);}
+ if(d.state!=='defeated'){ctx.fillStyle='#302322';ctx.fillRect(d.x-65,d.y-185-air,130,9);ctx.fillStyle='#e65b45';ctx.fillRect(d.x-65,d.y-185-air,130*d.hp/300,9);}
+ if(d.state==='stunned'){drawUnicorn(ctx,170,475,true);if(d.t<1){ctx.lineWidth=12;for(let i=0;i<5;i++){ctx.strokeStyle='hsla('+i*65+',100%,65%,.7)';ctx.beginPath();ctx.moveTo(195,440+i*5);ctx.lineTo(d.x,d.y-70+i*5);ctx.stroke();}}}
+ if(['recover','stunned','defeated'].includes(d.state)){for(let i=0;i<3;i++){const a=elapsed*3+i*2.094;ctx.fillStyle='#ffe977';ctx.font='22px sans-serif';ctx.fillText('★',d.x+Math.cos(a)*38-10,d.y-165+Math.sin(a)*10);}}
+ ctx.restore();
+}
+
 function drawCombatHUD(){
  // Combat health floats above the player rather than occupying the HUD.
- if(panel!==21)return;
+ if(panel!==21&&(panel!==24||dragon.state==='waiting'||dragon.state==='defeated'))return;
  const width=56,height=7,x=hero.x-width/2,y=hero.y-57;
  const ratio=Math.max(0,Math.min(1,heroHP/100));
  const color=ratio<.25?'#e44942':ratio<=.5?'#f2c644':'#42c76b';
@@ -649,6 +755,7 @@ function drawSwing(){
 function swingSword(){
  if(treehouseIntro||activeObject||knockedOut||!flags.has('swordEquipped')||elapsed-lastSwing<.35)return;
  lastSwing=elapsed;swingUntil=elapsed+.32;
+ if(panel===24){dragonSwordHit();return;}
  if(panel!==21)return;
  const v={north:[0,-1],south:[0,1],west:[-1,0],east:[1,0]}[facing];
  for(const g of goblins){
@@ -675,7 +782,7 @@ function knockout(){
  actionsEl.replaceChildren();
  const retry=document.createElement('button');retry.type='button';retry.className='primary';retry.textContent='TRY AGAIN';
  retry.addEventListener('click',()=>{
-  knockedOut=false;heroHP=100;panel=16;hero.x=W/2;hero.y=H/2;
+  const dragonRetry=panel===24;knockedOut=false;heroHP=100;panel=dragonRetry?23:16;hero.x=W/2;hero.y=H/2;if(dragonRetry){resetDragon();setQuest('Defeat the Dragon');placeHeroSafely(hero.x,hero.y);}
   for(const g of goblins)g.lastAttack=-1;
   closePopup();
  });
@@ -1341,7 +1448,7 @@ function draw(){
   if(GOLD_SPARKLE_HIGHLIGHTS)goldSparkleHighlight(o.outline,o.x,o.y,W,H);else ctx.stroke(o.outline);
   ctx.restore();
  }
- drawGoblins();drawHero();drawSwing();drawCombatHUD();
+ drawGoblins();drawDragon();drawHero();drawSwing();drawCombatHUD();
  drawUnicornArrival();
  if(panel===15&&swordFlash>0){
   const progress=1-swordFlash/1.35;
@@ -1575,7 +1682,7 @@ function tick(now){
  const oldX=hero.x,oldY=hero.y;
  moveHero(dx*hero.speed*dt,dy*hero.speed*dt);
  heroWalking=Math.hypot(hero.x-oldX,hero.y-oldY)>.01;if(heroWalking)heroWalkTime+=dt;
- updateGoblins(dt);
+ updateGoblins(dt);updateDragon(dt);
  }
  draw();requestAnimationFrame(tick);
 }
