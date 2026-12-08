@@ -373,15 +373,41 @@ panels[1].objects.push({
  }}]
 });
 // Step 3: simple interactive unicorn in Panel 3. Art polish comes later.
-const unicornOutline=new Path2D('M -39 -13 L -30 -32 L -12 -38 L 4 -34 L 16 -46 L 26 -44 L 32 -32 L 43 -25 L 43 -10 L 25 -5 L 22 24 L 14 24 L 9 0 L -14 0 L -18 24 L -27 24 L -30 -2 Z');
+let unicornOutline=new Path2D('M -48 -60 L 48 -60 L 48 24 L -48 24 Z');
+const unicornArt=new Image();
+let unicornCrop=null;
+unicornArt.onload=()=>{
+ const c=document.createElement('canvas');c.width=unicornArt.naturalWidth;c.height=unicornArt.naturalHeight;
+ const g=c.getContext('2d');g.drawImage(unicornArt,0,0);
+ const p=g.getImageData(0,0,c.width,c.height).data;
+ let l=c.width,t=c.height,r=-1,b=-1;
+ for(let y=0;y<c.height;y++)for(let x=0;x<c.width;x++)if(p[(y*c.width+x)*4+3]>24){l=Math.min(l,x);t=Math.min(t,y);r=Math.max(r,x);b=Math.max(b,y);}
+ if(r<l||b<t)return;
+ const w=r-l+1,h=b-t+1,scale=Math.min(96/w,93/h),dw=w*scale,dh=h*scale;
+ unicornCrop={l,t,w,h,dw,dh};
+ const outline=new Path2D();
+ for(let y=t;y<=b;y+=Math.max(1,Math.floor(h/100))){
+  let start=-1;
+  for(let x=l;x<=r+1;x++){
+   const opaque=x<=r&&p[(y*c.width+x)*4+3]>48;
+   if(opaque&&start<0)start=x;
+   if(!opaque&&start>=0){outline.rect((start-l)*scale-dw/2,(y-t)*scale+24-dh,(x-start)*scale,Math.min(Math.max(1,Math.floor(h/100)),b-y+1)*scale);start=-1;}
+  }
+ }
+ // Use a single outer contour rather than stroking individual scan lines.
+ const left=[],right=[];
+ for(let y=t;y<=b;y+=Math.max(1,Math.floor(h/40))){
+  let lo=r+1,hi=l-1;
+  for(let x=l;x<=r;x++)if(p[(y*c.width+x)*4+3]>48){lo=Math.min(lo,x);hi=Math.max(hi,x);}
+  if(hi>=lo){left.push([(lo-l)*scale-dw/2,(y-t)*scale+24-dh]);right.push([(hi-l)*scale-dw/2,(y-t)*scale+24-dh]);}
+ }
+ if(left.length){const q=new Path2D();q.moveTo(...left[0]);for(const pt of left.slice(1))q.lineTo(...pt);for(const pt of right.reverse())q.lineTo(...pt);q.closePath();unicornOutline=q;for(const id of [3,15])for(const o of panels[id-1].objects)if(o.id==='unicorn'||o.id==='returningUnicorn')o.outline=q;}
+};
+unicornArt.src='./assets/npcs/team4_unicorn.png';
 function drawUnicorn(ctx,x,y){
- ctx.save();ctx.translate(x,y);
- ctx.fillStyle='#fff8f4';ctx.fill(unicornOutline);
- ctx.fillStyle='#e4b5ed';ctx.beginPath();ctx.moveTo(15,-43);ctx.lineTo(25,-68);ctx.lineTo(28,-41);ctx.fill();
- ctx.fillStyle='#e6c04b';ctx.beginPath();ctx.moveTo(25,-45);ctx.lineTo(32,-69);ctx.lineTo(35,-43);ctx.fill();
- ctx.fillStyle='#c68bdb';ctx.beginPath();ctx.ellipse(-31,-16,16,9,-.5,0,Math.PI*2);ctx.fill();
- ctx.fillStyle='#394454';ctx.beginPath();ctx.arc(31,-29,2.5,0,Math.PI*2);ctx.fill();
- ctx.restore();
+ if(!unicornCrop)return;
+ const {l,t,w,h,dw,dh}=unicornCrop;
+ ctx.drawImage(unicornArt,l,t,w,h,x-dw/2,y+24-dh,dw,dh);
 }
 panels[2].objects.push({
  id:'unicorn',name:'Unicorn',kind:'npc',x:775,y:490,outline:unicornOutline,reach:100,
