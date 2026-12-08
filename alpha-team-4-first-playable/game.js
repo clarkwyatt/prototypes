@@ -458,7 +458,7 @@ panels[14].objects.push({
  }}]
 });
 panels[14].objects.push({
- id:'forestSword',name:'Rainbow Sword',x:805,y:270,outline:swordOutline,reach:110,
+ id:'forestSword',name:'Rainbow Sword',x:805,y:270,outline:swordOutline,reach:145,
  description:'An enchanted blade rests upon an ancient tree stump, shimmering with every color of the rainbow. Its golden hilt holds a brilliant sapphire, and ribbons of magical light swirl around its edge. A legendary weapon worthy of a brave hero.',
  isVisible:()=>!flags.has('swordEquipped'),
  draw(ctx){if(!(panelFifteenSwordArt.complete&&panelFifteenSwordArt.naturalWidth>0))drawSword(ctx,this.x,this.y)},
@@ -984,7 +984,7 @@ function hitsOutline(o,x,y,margin=0){
  return hit;
 }
 // Global proximity rule: highlights and clicks require standing near the object.
-const nearby=o=>hitsOutline(o,hero.x,hero.y,Math.min(o.reach??48,55));
+const nearby=o=>hitsOutline(o,hero.x,hero.y,o.id==='forestSword'?o.reach:Math.min(o.reach??48,55));
 const grass=document.createElement('canvas'),ground=grass.getContext('2d');
 grass.width=W;grass.height=H;
 let grassPanel=0;
