@@ -1191,6 +1191,20 @@ function updateGoblins(dt){
     }
     ctx.restore();
   }
+  function drawPanelTwentyTwoMagic(time){
+    if(gameState.panel!==22)return;
+    ctx.save();ctx.scale(WORLD_W/1440,WORLD_H/846);ctx.globalCompositeOperation="screen";
+    for(const [x,y,rx,ry,phase] of [[820,168,17,29,0],[832,186,15,23,1],[1045,176,18,30,2],[1031,194,15,23,3],[1060,199,14,20,4]]){
+      const pulse=.78+.22*Math.sin(time*2.5+phase);
+      ctx.save();ctx.translate(x,y);ctx.scale(rx,ry);
+      const g=ctx.createRadialGradient(0,0,0,0,0,1.65);
+      g.addColorStop(0,"rgba(130,245,255,"+(.40*pulse)+")");
+      g.addColorStop(.45,"rgba(35,195,255,"+(.22*pulse)+")");
+      g.addColorStop(1,"rgba(25,155,255,0)");
+      ctx.fillStyle=g;ctx.fillRect(-1.65,-1.65,3.3,3.3);ctx.restore();
+    }
+    ctx.restore();
+  }
   function drawPanelTwelvePond(time){
     if(gameState.panel!==12)return;
     ctx.save();ctx.scale(WORLD_W/1440,WORLD_H/846);
@@ -1370,6 +1384,7 @@ const bubbleArt={normal:new Image(),shout:new Image()};
     drawPanelElevenFlowerGlows(performance.now()/1000);
     drawPanelTwelvePond(performance.now()/1000);
     drawPanelTwentyOneMagic(performance.now()/1000);
+    drawPanelTwentyTwoMagic(performance.now()/1000);
     drawPanelEighteenPond(performance.now()/1000);
     if(!inMageHut&&!inBunnyHome)drawOutdoorAmbient(performance.now()/1000);
     if(gameState.panel===7&&chameleonSeen&&georgeArt.naturalWidth){const h=145,w=h*georgeArt.naturalWidth/georgeArt.naturalHeight;ctx.drawImage(georgeArt,364-w/2,211-h,w,h);}
