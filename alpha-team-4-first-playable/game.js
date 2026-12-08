@@ -830,9 +830,23 @@ function drawSwing(){
  if(attackPose()!=='strike')return;
  const progress=Math.max(0,Math.min(1,(elapsed-heroAttack.start-.3)/.15));
  const angle={north:-Math.PI/2,south:Math.PI/2,west:Math.PI,east:0}[facing];
+ const alpha=Math.sin(progress*Math.PI);
  ctx.save();ctx.translate(hero.x,hero.y-12);ctx.rotate(angle);
- ctx.strokeStyle='rgba(255,225,130,'+(.8*Math.sin(progress*Math.PI))+')';
- ctx.lineWidth=4;ctx.beginPath();ctx.arc(0,0,48,-1.2,1.2);ctx.stroke();
+ const colors=['#ff426d','#ff9b38','#fff05a','#55f58b','#40dfff','#7185ff','#d66aff'];
+ const sweep=-.95+progress*.9;
+ ctx.globalCompositeOperation='lighter';
+ ctx.globalAlpha=alpha*.8;ctx.shadowBlur=9;
+ for(let i=0;i<colors.length;i++){
+  ctx.strokeStyle=colors[i];ctx.shadowColor=colors[i];ctx.lineWidth=3.2;ctx.lineCap='round';
+  ctx.beginPath();ctx.arc(0,0,55-i*3,sweep-.85,sweep+.85);ctx.stroke();
+ }
+ ctx.shadowBlur=0;ctx.fillStyle='#fff';
+ for(let i=0;i<7;i++){
+  const a=sweep-.8+i*.26,r=58+progress*14+(i%3)*4;
+  const x=Math.cos(a)*r,y=Math.sin(a)*r,z=2.5*(1-progress)+.5;
+  ctx.globalAlpha=alpha*(.5+(i%3)*.2);
+  ctx.beginPath();ctx.moveTo(x-z*2,y);ctx.lineTo(x,y-z);ctx.lineTo(x+z*2,y);ctx.lineTo(x,y+z);ctx.closePath();ctx.fill();
+ }
  ctx.restore();
 }
 function swingSword(){
