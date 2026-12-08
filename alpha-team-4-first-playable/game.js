@@ -785,10 +785,15 @@ function drawDragon(){
  if(d.attack==='fire'&&d.state==='wind')dragonVFXAt('mouth_charge',mouth.x,mouth.y,48+10*Math.sin(elapsed*15),48+10*Math.sin(elapsed*15),1,elapsed*2);
  if(d.attack==='fire'&&d.state==='strike'&&dragonVFX.fire_breath){
   ctx.save();ctx.translate(mouth.x,mouth.y);ctx.rotate(arc.angle);
-  const width=arc.range,height=2*width*Math.tan(arc.half);
-  ctx.beginPath();ctx.moveTo(0,0);ctx.arc(0,0,width,-arc.half,arc.half);ctx.closePath();ctx.clip();
-  ctx.globalAlpha=.94;ctx.drawImage(dragonVFX.fire_breath,0,-height/2,width,height);
-  ctx.globalAlpha=.32;const pulse=.95+.05*Math.sin(elapsed*23);ctx.drawImage(dragonVFX.fire_breath,0,-height*pulse/2,width*pulse,height*pulse);
+  // The painted nozzle is at (4,369) in the 1024x512 source,
+  // not at the vertical midpoint. Straighten its rising centerline
+  // with a shear so the flame follows the actual attack direction.
+  const width=arc.range,height=width*.72;
+  const img=dragonVFX.fire_breath;
+  ctx.transform(1,.32*height/width,0,1,0,0);
+  const pulse=.98+.02*Math.sin(elapsed*23);
+  ctx.globalAlpha=.98;
+  ctx.drawImage(img,-4*width/1024,-height*.72,width*pulse,height);
   ctx.restore();
   for(let i=0;i<22;i++){const p=(d.t*1.8+i/22)%1,a=arc.angle+Math.sin(i*7.9)*arc.half*.85;dragonVFXAt('ember',mouth.x+Math.cos(a)*p*arc.range,mouth.y+Math.sin(a)*p*arc.range,12+12*p,12+12*p,1-p,a+Math.PI*.78);}
  }
