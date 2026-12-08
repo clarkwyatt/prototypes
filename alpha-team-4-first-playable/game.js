@@ -477,7 +477,7 @@ const armorPieces=[
  {panel:14,name:'Breastplate',x:170,y:560},
  {panel:13,name:'Helm',x:660,y:507,outline:new Path2D('M -27 9 Q -34 -5 -20 -12 L -16 -27 L -3 -15 L 9 -28 L 14 -10 L 30 -13 L 21 5 L 29 15 L 5 19 L -20 16 Z')},
  {panel:18,name:'Gauntlets',x:655,y:351,outline:new Path2D('M -32 14 L -25 1 L -34 -8 L -15 -6 L -20 -20 L -5 -12 L 0 -29 L 10 -13 L 24 -21 L 20 -5 L 34 -8 L 25 8 L 32 16 L 8 23 L -18 20 Z')},
- {panel:17,name:'Greaves',x:815,y:215},
+ {panel:17,name:'Greaves',x:712,y:382,outline:new Path2D('M -58 12 L -48 -12 L -29 -22 L -40 -37 L -13 -27 L 0 -48 L 13 -29 L 38 -40 L 29 -18 L 56 -20 L 45 1 L 58 15 L 30 21 L 15 39 L -3 23 L -27 35 L -30 15 Z')},
  {panel:16,name:'Boots',x:210,y:535}
 ];
 // Each armor piece is concealed in a patch of outer foliage; no armor art is drawn.
@@ -1389,11 +1389,7 @@ const forestFoliageShapes={
   [[0,690],[65,655],[140,620],[190,580],[240,545],[290,510],[325,500],[310,720],[0,720]],
   [[850,720],[870,660],[915,595],[990,550],[1120,525],[1120,720]]
  ],
- 17:[
-  [[0,0],[1120,0],[1120,220],[1010,240],[900,215],[780,195],[650,215],[520,230],[410,275],[310,310],[200,300],[100,355],[0,350]],
-  [[0,490],[115,495],[230,530],[320,590],[400,720],[0,720]],
-  [[1120,470],[1050,500],[970,570],[920,720],[1120,720]]
- ],
+ 17:[[[0,0],[1120,0],[1120,282],[1052,286],[998,273],[927,273],[865,269],[811,256],[779,230],[725,188],[662,188],[608,213],[553,222],[507,260],[460,299],[448,324],[390,333],[327,333],[273,333],[218,320],[156,307],[78,311],[0,316]],[[0,418],[78,414],[140,427],[203,452],[249,491],[304,512],[359,537],[397,580],[436,627],[468,720],[0,720]],[[1120,380],[1068,384],[1029,401],[998,354],[966,380],[896,401],[857,439],[826,495],[803,555],[748,589],[717,644],[779,674],[818,720],[1120,720]],[[631,392],[662,358],[709,333],[748,358],[787,397],[803,435],[779,469],[740,478],[694,452],[647,444]]],
  21:[
   [[0,0],[410,0],[360,115],[290,170],[220,270],[150,370],[95,480],[0,520]],
   [[720,0],[1120,0],[1120,520],[1030,480],[950,365],[875,255],[790,155]],
@@ -1433,7 +1429,7 @@ function forestFoliageBlocked(x,y){
  // Armor is hidden in the undergrowth, but the player must be able to
  // approach it from the open side. Preserve the full interaction radius.
  const armor=armorPieces.find(p=>p.panel===panel);
- if(panel!==13&&panel!==18&&armor&&Math.hypot(x-armor.x,y-armor.y)<112)return false;
+ if(panel!==13&&panel!==18&&panel!==17&&armor&&Math.hypot(x-armor.x,y-armor.y)<112)return false;
  // Clear the painted eastern gate approach only after unlocking it.
  if(panel===21&&flags.has('campGateOpen')&&x>850&&y>265&&y<365)return false;
  // Keep all intended screen transitions free of foliage collision.
@@ -1453,7 +1449,7 @@ function forestFoliageBlocked(x,y){
  }
  // Panel 8 has broad open grass; use only its painted scenery masks
  // and narrow perimeter strips, rather than the generic deep border.
- if(panel===8||panel===3||panel===9||panel===14||panel===15||panel===13||panel===18){
+ if(panel===8||panel===3||panel===9||panel===14||panel===15||panel===13||panel===18||panel===17){
   if(x<24||x>W-24||y<24||y>H-24)return true;
   ctx.save();ctx.resetTransform();
   const hit=forestCollisionPaths[panel].some(shape=>ctx.isPointInPath(shape,x,y));
