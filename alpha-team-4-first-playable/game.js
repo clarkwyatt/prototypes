@@ -845,7 +845,54 @@ function drawGrass(){
  }
  ctx.drawImage(grass,0,0);
 }
+// Load the uploaded directional PNG frames directly from the ZIP.
+const heroSprites={north:[],south:[],west:[],east:[]};
+let heroWalkTime=0,heroWalking=false;
+async function loadHeroSprites(){
+ try{
+  const response=await fetch('./assets/team4_hero_sprites_v1.zip');
+  if(!response.ok)throw Error('Hero ZIP unavailable');
+  const bytes=await response.arrayBuffer(),view=new DataView(bytes);
+  let end=bytes.byteLength-22;
+  while(end>=0&&view.getUint32(end,true)!==0x06054b50)end--;
+  if(end<0)throw Error('Invalid hero ZIP');
+  let pos=view.getUint32(end+16,true);
+  const count=view.getUint16(end+10,true);
+  const dirs={forward:'south',back:'north',left:'west',right:'east'};
+  for(let i=0;i<count;i++){
+   if(view.getUint32(pos,true)!==0x02014b50)throw Error('Invalid ZIP directory');
+   const method=view.getUint16(pos+10,true),size=view.getUint32(pos+20,true),n=view.getUint16(pos+28,true),extra=view.getUint16(pos+30,true),comment=view.getUint16(pos+32,true),offset=view.getUint32(pos+42,true);
+   const name=new TextDecoder().decode(new Uint8Array(bytes,pos+46,n));
+   pos+=46+n+extra+comment;
+   const match=name.match(/team4_hero_(forward|back|left|right)_(0[1-4])\.png$/);
+   if(!match)continue;
+   const start=offset+30+view.getUint16(offset+26,true)+view.getUint16(offset+28,true);
+   let blob=new Blob([new Uint8Array(bytes,start,size)]);
+   if(method===8)blob=await new Response(blob.stream().pipeThrough(new DecompressionStream('deflate-raw'))).blob();
+   else if(method!==0)continue;
+   const url=URL.createObjectURL(new Blob([blob],{type:'image/png'}));
+   const img=new Image();img.src=url;
+   try{await img.decode();}finally{URL.revokeObjectURL(url);}
+   const crop=document.createElement('canvas');crop.width=img.naturalWidth;crop.height=img.naturalHeight;
+   const cc=crop.getContext('2d',{willReadFrequently:true});cc.drawImage(img,0,0);
+   const pixels=cc.getImageData(0,0,crop.width,crop.height).data;
+   let l=crop.width,t=crop.height,rr=-1,b=-1;
+   for(let yy=0;yy<crop.height;yy++)for(let xx=0;xx<crop.width;xx++)if(pixels[(yy*crop.width+xx)*4+3]>24){l=Math.min(l,xx);t=Math.min(t,yy);rr=Math.max(rr,xx);b=Math.max(b,yy);}
+   if(rr>=l&&b>=t)heroSprites[dirs[match[1]]][Number(match[2])-1]={img,l,t,w:rr-l+1,h:b-t+1};
+  }
+ }catch(error){console.warn('Hero sprites:',error);}
+}
+loadHeroSprites();
 function drawHero(c=ctx,x=hero.x,y=hero.y){
+ const frames=heroSprites[facing]||heroSprites.south;
+ const frame=frames[heroWalking?Math.floor(heroWalkTime*8)%4:0]||frames[0];
+ if(frame){
+  const h=60,w=frame.w*h/frame.h;
+  c.save();c.translate(x,y);
+  c.fillStyle='#0003';c.beginPath();c.ellipse(0,25,18,6,0,Math.PI*2);c.fill();
+  c.drawImage(frame.img,frame.l,frame.t,frame.w,frame.h,-w/2,22-h,w,h);
+  c.restore();return;
+ }
  c.save();c.translate(x,y);c.lineCap='round';c.lineJoin='round';
  c.fillStyle='#0003';c.beginPath();c.ellipse(0,25,18,6,0,0,Math.PI*2);c.fill();
  c.strokeStyle='#334155';c.lineWidth=7;c.beginPath();c.moveTo(-6,7);c.lineTo(-8,19);c.moveTo(6,7);c.lineTo(8,19);c.stroke();
@@ -1311,22 +1358,29 @@ function tick(now){
   // Reveal the new background while the screen is at peak brightness.
   if(swordRevealPending&&previous>0.48&&swordFlash<=0.48)finishSwordReveal();
  }
+ heroWalking=false;
  if(treehouseIntro){
  const rx=Number(keys.has('ArrowRight')||keys.has('d'))-Number(keys.has('ArrowLeft')||keys.has('a'));
  const ry=Number(keys.has('ArrowDown')||keys.has('s'))-Number(keys.has('ArrowUp')||keys.has('w'));
+ const oldRoomX=roomHero.x,oldRoomY=roomHero.y;
+ if(!activeObject){if(Math.abs(rx)>Math.abs(ry))facing=rx>0?'east':'west';else if(ry)facing=ry>0?'south':'north';}
  const nx=roomHero.x+(activeObject?0:rx)*dt*25,ny=roomHero.y+(activeObject?0:ry)*dt*30;
  if(!treehouseFloorBlocked(nx,roomHero.y))roomHero.x=nx;
  if(!treehouseFloorBlocked(roomHero.x,ny))roomHero.y=ny;
  window.updateTeam4RoomDoor?.();
  updateTreehouseFeatures(document.querySelector('.treehouse-room'));
  const el=document.querySelector('#room-hero');el.style.left=roomHero.x+'%';el.style.top=roomHero.y+'%';
+ heroWalking=Math.hypot(roomHero.x-oldRoomX,roomHero.y-oldRoomY)>.001;if(heroWalking)heroWalkTime+=dt;
+ const hc=el.getContext('2d');hc.setTransform(1,0,0,1,0,0);hc.clearRect(0,0,el.width,el.height);hc.setTransform(1.6,0,0,1.6,50,83);drawHero(hc,0,0);
  }else if(!activeObject){
  let dx=Number(keys.has('ArrowRight')||keys.has('d'))-Number(keys.has('ArrowLeft')||keys.has('a'));
  let dy=Number(keys.has('ArrowDown')||keys.has('s'))-Number(keys.has('ArrowUp')||keys.has('w'));
  if(dx&&dy){dx*=Math.SQRT1_2;dy*=Math.SQRT1_2}
  if(Math.abs(dx)>Math.abs(dy))facing=dx>0?'east':'west';
  else if(dy)facing=dy>0?'south':'north';
+ const oldX=hero.x,oldY=hero.y;
  moveHero(dx*hero.speed*dt,dy*hero.speed*dt);
+ heroWalking=Math.hypot(hero.x-oldX,hero.y-oldY)>.01;if(heroWalking)heroWalkTime+=dt;
  updateGoblins(dt);
  }
  draw();requestAnimationFrame(tick);
