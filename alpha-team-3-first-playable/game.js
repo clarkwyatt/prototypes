@@ -965,7 +965,7 @@ async function loadHeroWalkingSprites(){
     if(gameState.panel!==11||boss.hp<=0)return;
     const visible=boss.until>elapsed;
     if(visible&&inSwing(...dogPosition(),115)){
-      boss.hp=Math.max(0,boss.hp-10);
+      boss.hp=Math.max(0,boss.hp-20);
       if(!boss.hp){defeatAt=elapsed;rewardPending=true;clouds.push({x:boss.x,y:boss.y,start:elapsed});playCombatSound("pollen");}
     }
     for(let i=0;i<plants.length;i++){
