@@ -1126,6 +1126,24 @@ function drawOutdoorAmbient(time){
     }
     ctx.restore();
   }
+function drawVillageChimneySmoke(time){
+ // Five smoking chimney outlets, aligned to the painted village artwork.
+ const outlets=[[216,87],[475,81],[675,87],[275,401],[644,394]];
+ for(let j=0;j<outlets.length;j++){
+  const [x,y]=outlets[j];
+  for(let i=0;i<7;i++){
+   const p=(time*.32+i/7+j*.17)%1;
+   const px=x+p*22+Math.sin(p*5+j)*p*7,py=y-p*55;
+   const radius=4+p*12,alpha=.24*Math.sin(Math.PI*p);
+   ctx.save();ctx.translate(px,py);ctx.scale(1,.85);
+   const g=ctx.createRadialGradient(0,0,0,0,0,radius);
+   g.addColorStop(0,'rgba(245,239,222,'+alpha+')');
+   g.addColorStop(.45,'rgba(223,218,207,'+(alpha*.75)+')');
+   g.addColorStop(1,'rgba(210,205,195,0)');
+   ctx.fillStyle=g;ctx.fillRect(-radius,-radius,radius*2,radius*2);ctx.restore();
+  }
+ }
+}
 function drawRuneStoneGlow(time){
  // Centers measured from the two painted rune symbols on panel 1.
  for(const [x,y,rx,ry,phase] of [[856,211,21,25,0],[919,474,23,28,1.7]]){
@@ -1188,6 +1206,7 @@ function draw(){
   if(panel===1)drawTreehouse();
  }
  if(panel===1)drawRuneStoneGlow(elapsed);
+ if(panel===2)drawVillageChimneySmoke(elapsed);
  drawOutdoorAmbient(elapsed);
  for(const o of visibleObjects()){
   o.draw(ctx);
