@@ -808,18 +808,41 @@ function updateGoblins(dt){
      if(heroHP===0){knockout();return}
     }
    }
+   if(elapsed-g.attackStart>=.65)g.retreatUntil=g.attackStart+1.65;
    continue;
   }
-  if(d>190)continue;
+  if(d<190)g.alert=true;
+  if(!g.alert)continue;
   g.direction=goblinDirection(dx,dy);
-  if(d>62){
-   const step=Math.min(75*dt,d-62);
-   const nx=clamp(g.x+dx/d*step,25,W-25),ny=clamp(g.y+dy/d*step,60,H-25);
-   // Avoid walking through painted foliage and camp walls.
-   if(!forestFoliageBlocked(nx,ny)){g.x=nx;g.y=ny;}
-  }else if(elapsed-g.lastAttack>=1.25){
+  const otherAttacking=goblins.some(o=>o!==g&&o.hp>0&&elapsed-o.attackStart<.65);
+  const retreat=elapsed<(g.retreatUntil||0);
+  const angle=Math.atan2(g.y-hero.y,g.x-hero.x);
+  const orbitSign=g.variant===1?-1:1;
+  const flank=(g.variant-1)*.55;
+  const targetRadius=retreat?108:otherAttacking?105:58;
+  const turn=retreat?.55:otherAttacking?.65:Math.abs(d-targetRadius)>35?flank:.12*Math.sin(elapsed*2+g.variant*2);
+  const tx=hero.x+Math.cos(angle+turn*orbitSign)*targetRadius;
+  const ty=hero.y+Math.sin(angle+turn*orbitSign)*targetRadius;
+  if(!retreat&&!otherAttacking&&d<=69&&elapsed-g.lastAttack>=1.25){
    g.lastAttack=elapsed;g.attackStart=elapsed;g.hitDone=false;
    g.attackFacing=({east:0,south:Math.PI/2,west:Math.PI,north:-Math.PI/2})[g.direction];
+  }else{
+   let vx=tx-g.x,vy=ty-g.y;
+   for(const o of goblins){
+    if(o===g||o.hp<=0)continue;
+    const ax=g.x-o.x,ay=g.y-o.y,dist=Math.hypot(ax,ay);
+    if(dist<95&&dist>0){const force=(95-dist)*1.8;vx+=ax/dist*force;vy+=ay/dist*force;}
+   }
+   const len=Math.hypot(vx,vy);
+   if(len<2)continue;
+   const heading=Math.atan2(vy,vx),step=Math.min((retreat?88:75)*dt,len);
+   for(const offset of [0,.55*orbitSign,-.55*orbitSign,1.1*orbitSign,-1.1*orbitSign,1.65*orbitSign,-1.65*orbitSign]){
+    const nx=clamp(g.x+Math.cos(heading+offset)*step,25,W-25),ny=clamp(g.y+Math.sin(heading+offset)*step,60,H-25);
+    if([[0,0],[-12,0],[12,0],[0,-12],[0,12]].some(([x,y])=>forestFoliageBlocked(nx+x,ny+y)))continue;
+    if(Math.hypot(nx-hero.x,ny-hero.y)<40)continue;
+    if(goblins.some(o=>o!==g&&o.hp>0&&Math.hypot(nx-o.x,ny-o.y)<60&&Math.hypot(nx-o.x,ny-o.y)<=Math.hypot(g.x-o.x,g.y-o.y)))continue;
+    g.x=nx;g.y=ny;break;
+   }
   }
  }
 }
