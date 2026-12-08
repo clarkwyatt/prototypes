@@ -948,8 +948,8 @@ async function loadHeroWalkingSprites(){
   if(controlsText)controlsText.textContent="Move: WASD / Arrow Keys | Attack: Right-click / Spacebar";
   function dogPosition(){return [boss.x,boss.y];}
   function fleeDog(dt){
-    const dx=boss.x-hero.x,dy=boss.y-hero.y,a=Math.atan2(dy,dx),step=77.08*dt;
-    for(const offset of [0,.45,-.45,.9,-.9,1.4,-1.4,2,-2,Math.PI]){
+    const dx=boss.x-hero.x,dy=boss.y-hero.y,a=boss.plant===2?Math.PI:Math.atan2(dy,dx),step=77.08*dt;
+    for(const offset of (boss.plant===2?[0,.45,-.45,.9,-.9,1.4,-1.4]:[0,.45,-.45,.9,-.9,1.4,-1.4,2,-2,Math.PI])){
       const x=boss.x+Math.cos(a+offset)*step,y=boss.y+Math.sin(a+offset)*step;
       if(x<65||x>WORLD_W-65||y<65||y>WORLD_H-65||isSolid(x,y))continue;
       if(Math.abs(x-boss.x)>.2)boss.dir=x>boss.x?1:-1;
@@ -972,7 +972,7 @@ async function loadHeroWalkingSprites(){
       const [x,y]=plants[i];
       if(!plantHit(i))continue;
       clouds.push({x,y:y-55,start:elapsed});playCombatSound("pollen");
-      if(!visible&&i===boss.plant&&boss.hp>0){boss.x=x+55;boss.y=y;boss.until=elapsed+3;gameState.quest="Defeat Weiner Dog";refreshUI();playCombatSound("reveal");}
+      if(!visible&&i===boss.plant&&boss.hp>0){boss.x=x+(i===2?-55:55);boss.y=y; if(i===2)boss.dir=-1;boss.until=elapsed+3;gameState.quest="Defeat Weiner Dog";refreshUI();playCombatSound("reveal");}
     }
   }
   let combatAudio;
