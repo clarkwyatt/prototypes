@@ -430,7 +430,7 @@ panels[2].objects.push({
  draw(ctx){drawUnicorn(ctx,this.x,this.y)},
  actions:[{label:'TALK',primary:true,run:()=>{
   flags.add('unicornWarning');
-  setQuest('Find the Sword');
+  setQuest('Find the Rainbow Sword');
   copyEl.textContent='Hush, wanderer. Beyond these trees, shadows have begun to stir. Do not face them empty-handed. Deep within the forest lies a blade forgotten by time. Seek it, and you may yet walk these paths unharmed.';
  }}]
 });
@@ -458,14 +458,14 @@ panels[14].objects.push({
  }}]
 });
 panels[14].objects.push({
- id:'forestSword',name:'Sword',x:805,y:270,outline:swordOutline,reach:110,
- description:'Half-hidden in the forest lies a blade of ancient craftsmanship. Its silver edge glimmers without a trace of rust, and a faint warmth stirs in the hilt as you draw near. Perhaps this is the forgotten weapon of which the Unicorn spoke.',
+ id:'forestSword',name:'Rainbow Sword',x:805,y:270,outline:swordOutline,reach:110,
+ description:'An enchanted blade rests upon an ancient tree stump, shimmering with every color of the rainbow. Its golden hilt holds a brilliant sapphire, and ribbons of magical light swirl around its edge. A legendary weapon worthy of a brave hero.',
  isVisible:()=>!flags.has('swordEquipped'),
  draw(ctx){if(!(panelFifteenSwordArt.complete&&panelFifteenSwordArt.naturalWidth>0))drawSword(ctx,this.x,this.y)},
  actions:[{label:'EQUIP',primary:true,run:()=>{
   if(flags.has('swordEquipped'))return;
   flags.add('swordEquipped');
-  addItem('Sword (Equipped)');
+  addItem('Rainbow Sword (Equipped)');
   setQuest('Talk to the Unicorn');
   closePopup();
   beginSwordReveal();
