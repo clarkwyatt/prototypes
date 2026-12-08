@@ -586,7 +586,7 @@ function drawCampHealth(){
       const age=elapsed-g.attackStart,pose=age>=0&&age<.5?"windup":age>=.5&&age<.65?"strike":"idle";
       const frames=goblinSprites[g.direction||"south"],frame=frames[g.hp<=0?"idle":pose]||frames.idle||goblinSprites.south.idle;
       if(!frame)continue;
-      const h=115,w=frame.w*h/frame.h,alpha=Math.min(1,.15+(50-g.hp)/10*.20+(g.hp===10?.05:0));
+      const h=115,w=frame.w*h/frame.h,alpha=[.10,.28,.50,.75,1][Math.max(0,Math.min(4,Math.round((50-g.hp)/10)))];
       ctx.save();ctx.translate(g.x,g.y);
       if(g.hp<=0){ctx.save();ctx.translate(0,10);ctx.rotate(-Math.PI/2);ctx.drawImage(frame.img,-w/2,-h/2,w,h);ctx.restore();
    for(let i=0;i<3;i++){
@@ -600,7 +600,13 @@ function drawCampHealth(){
 }
       else{
         ctx.globalAlpha=alpha;ctx.drawImage(frame.img,-w/2,22-h,w,h);
-        if(alpha<1){ctx.globalAlpha=.45+.12*Math.sin(elapsed*8+g.variant);ctx.shadowColor="#b8faff";ctx.shadowBlur=9;ctx.filter="brightness(1.7) saturate(.3)";ctx.drawImage(frame.img,-w/2+Math.sin(elapsed*12)*2,22-h,w,h);ctx.filter="none";ctx.shadowBlur=0;}
+        if(alpha<1){
+          const veil=1-alpha;
+          ctx.globalAlpha=veil*(.045+.025*Math.sin(elapsed*8+g.variant));
+          ctx.shadowColor="#c8faff";ctx.shadowBlur=5;
+          ctx.drawImage(frame.img,-w/2+Math.sin(elapsed*12+g.variant)*2,22-h,w,h);
+          ctx.shadowBlur=0;
+        }
         ctx.globalAlpha=1;ctx.fillStyle="#412e29";ctx.fillRect(-23,-105,46,5);ctx.fillStyle="#dc5b4d";ctx.fillRect(-23,-105,46*g.hp/50,5);
       }ctx.restore();
     }
