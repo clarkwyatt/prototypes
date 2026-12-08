@@ -1190,19 +1190,30 @@ function drawPondAmbient(time){
  }
  ctx.restore();
 }
+function drawVillageLanternGlow(time){
+ // House lanterns and the two gatepost lanterns.
+ for(const [x,y,phase] of [[480,204,0],[273,528,1.2],[929,204,2.4],[1086,212,3.6]]){
+  const flicker=.78+.13*Math.sin(time*5+phase)+.09*Math.sin(time*9.3+phase);
+  ctx.save();ctx.translate(x,y);ctx.scale(1,1.2);ctx.globalCompositeOperation='screen';
+  const g=ctx.createRadialGradient(0,0,2,0,0,42);
+  g.addColorStop(0,'rgba(255,220,115,'+(.65*flicker)+')');
+  g.addColorStop(.3,'rgba(255,171,55,'+(.35*flicker)+')');
+  g.addColorStop(1,'rgba(255,125,20,0)');
+  ctx.fillStyle=g;ctx.fillRect(-42,-42,84,84);ctx.restore();
+ }
+}
 function drawVillageChimneySmoke(time){
- // Five smoking chimney outlets, aligned to the painted village artwork.
  const outlets=[[216,87],[475,81],[675,87],[275,401],[644,394]];
  for(let j=0;j<outlets.length;j++){
   const [x,y]=outlets[j];
-  for(let i=0;i<7;i++){
-   const p=(time*.32+i/7+j*.17)%1;
-   const px=x+p*22+Math.sin(p*5+j)*p*7,py=y-p*55;
-   const radius=4+p*12,alpha=.24*Math.sin(Math.PI*p);
+  for(let i=0;i<9;i++){
+   const p=(time*.38+i/9+j*.17)%1;
+   const px=x+p*32+Math.sin(p*7+j)*p*9,py=y-p*76;
+   const radius=6+p*17,alpha=.62*Math.min(1,p*9)*Math.pow(1-p,.85);
    ctx.save();ctx.translate(px,py);ctx.scale(1,.85);
    const g=ctx.createRadialGradient(0,0,0,0,0,radius);
-   g.addColorStop(0,'rgba(245,239,222,'+alpha+')');
-   g.addColorStop(.45,'rgba(223,218,207,'+(alpha*.75)+')');
+   g.addColorStop(0,'rgba(250,245,232,'+alpha+')');
+   g.addColorStop(.45,'rgba(232,227,217,'+(alpha*.8)+')');
    g.addColorStop(1,'rgba(210,205,195,0)');
    ctx.fillStyle=g;ctx.fillRect(-radius,-radius,radius*2,radius*2);ctx.restore();
   }
@@ -1270,7 +1281,7 @@ function draw(){
   if(panel===1)drawTreehouse();
  }
  if(panel===1)drawRuneStoneGlow(elapsed);
- if(panel===2)drawVillageChimneySmoke(elapsed);
+ if(panel===2){drawVillageLanternGlow(elapsed);drawVillageChimneySmoke(elapsed);}
  if(panel===3)drawPondAmbient(elapsed);
  drawOutdoorAmbient(elapsed);
  for(const o of visibleObjects()){
