@@ -909,7 +909,15 @@ function updateGoblins(dt){
   }
   for(const n of [21,22,24,19]){
     const arch=panels[n-1].objects.find(o=>o.name==="Ancient Archway");
-    if(arch){arch.edgeRange=n===24?430: n===19?260:170;arch.actions.push({label:"ENTER",run:enterRoseArch});}
+    if(arch){
+      // Bridge the inner arch cutout for interaction only; preserve stone collision.
+      const p=arch.outline;
+      const cuts={19:[12,18],24:[12,17],22:[13,20],21:[10,16]};
+      const [a,b]=cuts[n];
+      const full=p.filter((_,i)=>i<a||i>b);
+      arch.outline=full;arch.highlight={...arch.highlight,points:full};
+      arch.edgeRange=n===24?430: n===19?260:170;arch.actions.push({label:"ENTER",run:enterRoseArch});
+    }
   }
   const roseArrow=document.createElement("span");
   roseArrow.textContent="➤";roseArrow.setAttribute("aria-hidden","true");
