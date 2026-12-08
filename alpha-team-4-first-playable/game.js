@@ -1741,6 +1741,16 @@ function showTreehouse(){
  if(!art){art=document.createElement('img');art.className='treehouse-art';art.alt='';room.prepend(art)}
  Object.assign(art.style,{position:'absolute',inset:'0',width:'100%',height:'100%',objectFit:'fill',display:'block',pointerEvents:'none',zIndex:'1'});
  art.src=interiorHouse?'./art/team4_house_0'+interiorHouse+'_interior.webp':'./art/team4_treehouse_interior.webp?v='+Date.now();
+ // Warm lantern light, layered above room art and below hero/hotspots.
+ room.querySelectorAll('[data-lantern-glow]').forEach(el=>el.remove());
+ if(!interiorHouse){
+  for(const [x,y,w,h,phase] of [[13.7,20.8,12,18,0],[22.7,39.6,14,19,0.8]]){
+   const glow=document.createElement('div');glow.dataset.lanternGlow='true';
+   Object.assign(glow.style,{position:'absolute',left:x+'%',top:y+'%',width:w+'%',height:h+'%',transform:'translate(-50%,-50%)',zIndex:'2',pointerEvents:'none',mixBlendMode:'screen',background:'radial-gradient(ellipse, rgba(255,205,91,.48) 0%, rgba(255,157,40,.24) 27%, rgba(255,130,25,.08) 52%, transparent 72%)'});
+   room.appendChild(glow);
+   glow.animate([{opacity:.62},{opacity:.96},{opacity:.76},{opacity:1},{opacity:.62}],{duration:1900+phase*700,delay:phase*500,iterations:Infinity,easing:'ease-in-out'});
+  }
+ }
  for(const selector of ['.room-window','.room-bed','.room-table','.room-rug']){
   const old=room.querySelector(selector);if(old)old.style.display='none';
  }
