@@ -742,7 +742,7 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
     const object = visibleObjects().find(o => near(o) && hit(o, x, y));
     if (object) openPopup(object);
   });
-  canvas.addEventListener("contextmenu",e=>e.preventDefault());
+  document.addEventListener("contextmenu",e=>e.preventDefault(),true);
   modal.addEventListener("pointerdown", event => { if (event.target === modal) closePopup(); });
   document.querySelector("#modal-close").addEventListener("click", closePopup);
   document.addEventListener("keydown", event => {
@@ -837,15 +837,67 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
       } else if (h.w && h.h) ctx.strokeRect(h.x, h.y, h.w, h.h);
       ctx.restore();
     }
-    if (heroImage.complete && heroImage.naturalWidth) {
-      const w = heroSize * heroImage.naturalWidth / heroImage.naturalHeight;
-      const attack=elapsed<swingUntil?Math.sin(Math.PI*(1-(swingUntil-elapsed)/.32)):0;
-      const [ax,ay]=vectors[attackFacing];
-      ctx.save();ctx.translate(hero.x+ax*attack*15,hero.y+ay*attack*15);ctx.rotate(ax*attack*.13);ctx.drawImage(heroImage,-w/2,-heroSize/2,w,heroSize);ctx.restore();
-    }
+    const age=elapsed-lastSwing,pose=age<.3?"windup":age<.45?"strike":"recovery";
+    const attacking=elapsed<swingUntil;
+    const frame=attacking?heroAttackSprites[attackFacing]?.[pose]:heroWalkingSprites[facing]?.[walking?"0"+(1+Math.floor(walkTime*8)%4):"01"];
+    if(frame){const scale=heroSize/214;ctx.drawImage(frame,hero.x-128*scale,hero.y+heroSize/2-239*scale,256*scale,256*scale);}
+    else if(heroImage.complete&&heroImage.naturalWidth){const w=heroSize*heroImage.naturalWidth/heroImage.naturalHeight;ctx.drawImage(heroImage,hero.x-w/2,hero.y-heroSize/2,w,heroSize);}
     drawSwing();
   }
   let attackFacing="south",facing="south",swingUntil=0,lastSwing=-Infinity,elapsed=0;
+  const heroAttackSprites={north:{},south:{},west:{},east:{}},heroWalkingSprites={north:{},south:{},west:{},east:{}};
+async function loadHeroAttackSprites(){
+ const response=await fetch('./assets/team3_hero_attack_sprites_v1.zip',{cache:'no-store'});
+ if(!response.ok)throw Error('Hero attack ZIP unavailable');
+ const bytes=await response.arrayBuffer(),view=new DataView(bytes);
+ let end=bytes.byteLength-22;
+ while(end>=0&&view.getUint32(end,true)!==0x06054b50)end--;
+ if(end<0)throw Error('Invalid attack ZIP');
+ let pos=view.getUint32(end+16,true);
+ const count=view.getUint16(end+10,true),dirs={forward:'south',back:'north',left:'west',right:'east'};
+ for(let i=0;i<count;i++){
+  if(view.getUint32(pos,true)!==0x02014b50)throw Error('Invalid ZIP directory');
+  const method=view.getUint16(pos+10,true),size=view.getUint32(pos+20,true),n=view.getUint16(pos+28,true),extra=view.getUint16(pos+30,true),comment=view.getUint16(pos+32,true),offset=view.getUint32(pos+42,true);
+  const name=new TextDecoder().decode(new Uint8Array(bytes,pos+46,n));pos+=46+n+extra+comment;
+  const match=name.match(/team3_hero_attack_(forward|back|left|right)_(ready|windup|strike|recovery)\.png$/);
+  if(!match)continue;
+  const start=offset+30+view.getUint16(offset+26,true)+view.getUint16(offset+28,true);
+  let blob=new Blob([new Uint8Array(bytes,start,size)]);
+  if(method===8)blob=await new Response(blob.stream().pipeThrough(new DecompressionStream('deflate-raw'))).blob();
+  else if(method!==0)continue;
+  const url=URL.createObjectURL(new Blob([blob],{type:'image/png'}));
+  const img=new Image();img.src=url;await img.decode();URL.revokeObjectURL(url);
+  heroAttackSprites[dirs[match[1]]][match[2]]=img;
+ }
+}
+
+async function loadHeroWalkingSprites(){
+ const response=await fetch('./assets/team3_hero_sprites_v1.zip',{cache:'no-store'});
+ if(!response.ok)throw Error('Hero attack ZIP unavailable');
+ const bytes=await response.arrayBuffer(),view=new DataView(bytes);
+ let end=bytes.byteLength-22;
+ while(end>=0&&view.getUint32(end,true)!==0x06054b50)end--;
+ if(end<0)throw Error('Invalid attack ZIP');
+ let pos=view.getUint32(end+16,true);
+ const count=view.getUint16(end+10,true),dirs={forward:'south',back:'north',left:'west',right:'east'};
+ for(let i=0;i<count;i++){
+  if(view.getUint32(pos,true)!==0x02014b50)throw Error('Invalid ZIP directory');
+  const method=view.getUint16(pos+10,true),size=view.getUint32(pos+20,true),n=view.getUint16(pos+28,true),extra=view.getUint16(pos+30,true),comment=view.getUint16(pos+32,true),offset=view.getUint32(pos+42,true);
+  const name=new TextDecoder().decode(new Uint8Array(bytes,pos+46,n));pos+=46+n+extra+comment;
+  const match=name.match(/team3_hero_(forward|back|left|right)_(0[1-4])\.png$/);
+  if(!match)continue;
+  const start=offset+30+view.getUint16(offset+26,true)+view.getUint16(offset+28,true);
+  let blob=new Blob([new Uint8Array(bytes,start,size)]);
+  if(method===8)blob=await new Response(blob.stream().pipeThrough(new DecompressionStream('deflate-raw'))).blob();
+  else if(method!==0)continue;
+  const url=URL.createObjectURL(new Blob([blob],{type:'image/png'}));
+  const img=new Image();img.src=url;await img.decode();URL.revokeObjectURL(url);
+  heroWalkingSprites[dirs[match[1]]][match[2]]=img;
+ }
+}
+
+  let walkTime=0,walking=false,strikeDone=true;
+  Promise.all([loadHeroAttackSprites(),loadHeroWalkingSprites()]).catch(e=>console.warn("Hero sprites:",e));
   const plants=[[642,270],[1215,335],[1418,465],[510,635]];
   const boss={hp:100,plant:Math.floor(Math.random()*4),until:0,x:697,y:270,dir:1};
   let gateOpen=false, defeatAt=-Infinity, rewardPending=false;
@@ -902,8 +954,11 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
     }
   }
   function swingSword(){
-    if(restStart!==null||activeObject||elapsed-lastSwing<.35)return;
-    lastSwing=elapsed;swingUntil=elapsed+.32;attackFacing=facing;playCombatSound("swing");
+    if(restStart!==null||activeObject||modal.classList.contains("open")||elapsed<swingUntil)return;
+    lastSwing=elapsed;swingUntil=elapsed+.9;attackFacing=facing;strikeDone=false;
+  }
+  function applyStrike(){
+    playCombatSound("swing");
     if(gameState.panel!==11||boss.hp<=0)return;
     const visible=boss.until>elapsed;
     if(visible&&inSwing(...dogPosition(),115)){
@@ -930,12 +985,12 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
     }catch(e){}
   }
   function drawSwing(){
-    if(elapsed>=swingUntil)return;
-    const p=1-(swingUntil-elapsed)/.32,[vx,vy]=vectors[attackFacing],a=Math.atan2(vy,vx),tip=a-1.4+p*2.8;
-    ctx.save();ctx.translate(hero.x,hero.y);ctx.globalAlpha=Math.sin(Math.PI*p);
+    const age=elapsed-lastSwing;if(age<.3||age>=.45)return;
+    const p=(age-.3)/.15,[vx,vy]=vectors[attackFacing],a=Math.atan2(vy,vx),tip=a-1.4+p*2.8;
+    ctx.save();ctx.translate(hero.x,hero.y);ctx.globalAlpha=.5*Math.sin(Math.PI*p);
     for(const [width,color,r] of [[18,"rgba(100,210,255,.35)",78],[7,"#e1faff",78],[2,"#ffffff",85]]){
       ctx.strokeStyle=color;ctx.lineWidth=width;ctx.beginPath();ctx.arc(0,0,r,tip-.95,tip+.1);ctx.stroke();
-    }ctx.restore();
+    } for(let i=0;i<12;i++){const angle=tip-.95+i*.085,r=80+p*(12+i%4*5);ctx.fillStyle=i%2?"#b6edff":"#ffffff";ctx.beginPath();ctx.arc(Math.cos(angle)*r,Math.sin(angle)*r,1.5+i%3,0,Math.PI*2);ctx.fill();}ctx.restore();
   }
   function drawBoss(){
     if(gameState.panel!==11)return;
@@ -961,15 +1016,17 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
     const dt = Math.min((now - lastTime) / 1000, .04);
     lastTime = now;
     if(gameState.panel===11&&!activeObject){elapsed+=dt;if(boss.hp>0&&boss.until&&elapsed>=boss.until){boss.until=0;boss.plant=(boss.plant+1+Math.floor(Math.random()*3))%4;}else if(boss.hp>0&&boss.until>elapsed)fleeDog(dt); }else if(!activeObject)elapsed+=dt;
+    if(!strikeDone&&elapsed-lastSwing>=.3){strikeDone=true;applyStrike();}
     if(rewardPending&&elapsed-defeatAt>=.65&&gameState.panel===11){rewardPending=false;gameState.inventory.push("Key");gameState.quest="Unlock the gate";refreshUI();openPopup({name:"Victory!",actions:[{label:"OK",run:()=>null}]});showItemReward("The magical wiener dog dropped a key!",["Key"]);}
     while(clouds.length&&elapsed-clouds[0].start>1.2)clouds.shift();
     updateRest(now);
-    if (restStart===null&&!modal.classList.contains("open")) {
+    walking=false;
+    if (restStart===null&&!modal.classList.contains("open")&&elapsed>=swingUntil) {
       let dx = Number(keys.has("d") || keys.has("ArrowRight")) - Number(keys.has("a") || keys.has("ArrowLeft"));
       let dy = Number(keys.has("s") || keys.has("ArrowDown")) - Number(keys.has("w") || keys.has("ArrowUp"));
       if (dx && dy) { dx *= Math.SQRT1_2; dy *= Math.SQRT1_2; }
       if(dx||dy)facing=Math.abs(dx)>Math.abs(dy)?(dx>0?"east":"west"):(dy>0?"south":"north");
-      move(dx * hero.speed * dt, dy * hero.speed * dt);
+      const ox=hero.x,oy=hero.y;move(dx * hero.speed * dt, dy * hero.speed * dt);walking=!!(dx||dy)&&(ox!==hero.x||oy!==hero.y);if(walking)walkTime+=dt;else walkTime=0;
     }
     if(gameState.panel===7&&!chameleonSeen&&!activeObject&&polygonBlocks(hero.x,hero.y,chameleonRock,125)&&panel07ChameleonArt.naturalWidth){chameleonSeen=true;chameleonPoof=elapsed;playCombatSound("pollen");}
     draw();
