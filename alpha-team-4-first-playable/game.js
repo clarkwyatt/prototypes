@@ -227,28 +227,40 @@ for(const [id,side] of [[9,'south'],[14,'north']]){
 
 // A thicket blocks the southern path from Panel 8 until cut with the sword.
 const brambleOutline=new Path2D('M -93 24 L -88 -22 L -58 -40 L -20 -25 L 17 -43 L 57 -25 L 90 -19 L 95 24 Z');
-function drawSouthBrambles(ctx){
- ctx.save();ctx.translate(W/2,H-65);
- ctx.lineCap='round';ctx.lineJoin='round';
- const branches=[[-91,17,-44,-32],[-70,-29,-10,19],[-35,23,20,-39],[0,-38,46,23],[26,18,91,-21],[59,-31,89,20],[-90,-14,92,9]];
- for(let i=0;i<branches.length;i++){
-  const [x1,y1,x2,y2]=branches[i];
-  ctx.strokeStyle=i%2?'#422d24':'#62402a';ctx.lineWidth=9;
-  ctx.beginPath();ctx.moveTo(x1,y1);ctx.quadraticCurveTo((x1+x2)/2,(y1+y2)/2-11,x2,y2);ctx.stroke();
-  ctx.fillStyle='#d9c9a2';
-  for(let t=.18;t<.95;t+=.25){
-   const x=x1+(x2-x1)*t,y=y1+(y2-y1)*t-11*Math.sin(Math.PI*t);
-   ctx.beginPath();ctx.moveTo(x,y-9);ctx.lineTo(x-5,y+2);ctx.lineTo(x+5,y+2);ctx.closePath();ctx.fill();
+const brambleArt={};
+for(const orientation of ['horizontal','vertical']){
+ const img=new Image();brambleArt[orientation]={img};
+ img.onload=()=>{
+  const c=document.createElement('canvas');c.width=img.naturalWidth;c.height=img.naturalHeight;
+  const g=c.getContext('2d');g.drawImage(img,0,0);
+  const p=g.getImageData(0,0,c.width,c.height).data;
+  let l=c.width,t=c.height,r=-1,b=-1;
+  for(let y=0;y<c.height;y++)for(let x=0;x<c.width;x++)if(p[(y*c.width+x)*4+3]>24){l=Math.min(l,x);t=Math.min(t,y);r=Math.max(r,x);b=Math.max(b,y);}
+  if(r<l)return;
+  const w=r-l+1,h=b-t+1,dw=orientation==='horizontal'?210:Math.min(110,210*w/h),dh=orientation==='vertical'?210:Math.min(110,210*h/w);
+  Object.assign(brambleArt[orientation],{l,t,w,h,dw,dh});
+  const left=[],right=[];
+  for(let y=t;y<=b;y+=Math.max(1,Math.floor(h/70))){
+   let lo=r+1,hi=l-1;
+   for(let x=l;x<=r;x++)if(p[(y*c.width+x)*4+3]>48){lo=Math.min(lo,x);hi=Math.max(hi,x);}
+   if(hi>=lo){left.push([(lo-l)/w*dw-dw/2,(y-t)/h*dh-dh/2]);right.push([(hi-l)/w*dw-dw/2,(y-t)/h*dh-dh/2]);}
   }
- }
- ctx.restore();
+  if(left.length){const q=new Path2D();q.moveTo(...left[0]);for(const pt of left.slice(1))q.lineTo(...pt);for(const pt of right.reverse())q.lineTo(...pt);q.closePath();
+   for(const panel of panels)for(const o of panel.objects)if((orientation==='horizontal'?['southBrambles','northBrambles']:['westBrambles','eastBrambles']).includes(o.id))o.outline=q;
+  }
+ };
+ img.src='./assets/obstacles/team4_brambles_'+orientation+'.png';
+}
+function drawBrambleArt(ctx,x,y,orientation){
+ const a=brambleArt[orientation];if(!a.w)return;
+ ctx.drawImage(a.img,a.l,a.t,a.w,a.h,x-a.dw/2,y-a.dh/2,a.dw,a.dh);
 }
 panels[7].objects.push({
  id:'southBrambles',name:'Thorny Brambles',x:W/2,y:H-65,
  outline:brambleOutline,reach:75,solid:true,
  isVisible:()=>!flags.has('southBramblesCleared'),
  description:'A wall of cruel, tangled thorns seals the southern trail. Bare hands cannot break these iron-hard vines. A keen blade may be the only way through.',
- draw(ctx){drawSouthBrambles(ctx)},
+ draw(ctx){drawBrambleArt(ctx,this.x,this.y,'horizontal')},
  actions:[{label:'CUT BRAMBLES',primary:true,available:()=>flags.has('swordEquipped'),run:()=>{
   flags.add('southBramblesCleared');
   copyEl.textContent='With a sweep of your sword, the thorny vines split and recoil. The southern trail is open!';
@@ -260,11 +272,7 @@ panels[12].objects.push({
  outline:brambleOutline,reach:85,solid:true,
  isVisible:()=>!flags.has('southBramblesCleared'),
  description:'A dense tangle of thorns seals the northern path. The vines seem to be part of the same stubborn growth blocking the trail farther north. A sharp sword might cut through them.',
- draw(ctx){
-  ctx.save();ctx.translate(this.x,this.y);
-  ctx.translate(-W/2,-(H-65));drawSouthBrambles(ctx);
-  ctx.restore();
- },
+ draw(ctx){drawBrambleArt(ctx,this.x,this.y,'horizontal')},
  actions:[{label:'CUT BRAMBLES',primary:true,available:()=>flags.has('swordEquipped'),run:()=>{
   flags.add('southBramblesCleared');
   copyEl.textContent='Your sword slices through the twisted thorns. The vines shudder and retreat along the trail, clearing both ends of the passage!';
@@ -279,14 +287,20 @@ panels[13].objects.push({
  outline:westBramblesOutline,reach:85,solid:true,
  isVisible:()=>!flags.has('westBramblesCleared'),
  description:'A vicious snarl of thorny vines has swallowed the western trail. Your sword may be able to cut through them.',
- draw(ctx){
-  ctx.save();ctx.translate(this.x,this.y);ctx.rotate(-Math.PI/2);
-  ctx.translate(-W/2,-(H-65));drawSouthBrambles(ctx);
-  ctx.restore();
- },
+ draw(ctx){drawBrambleArt(ctx,this.x,this.y,'vertical')},
  actions:[{label:'CUT BRAMBLES',primary:true,available:()=>flags.has('swordEquipped'),run:()=>{
   flags.add('westBramblesCleared');
   copyEl.textContent='Your sword cuts through the tangled thorns, opening the trail!';
+ }}]
+});
+panels[12].objects.push({
+ id:'eastBrambles',name:'Thorny Brambles',x:W-65,y:westBramblesY,
+ outline:westBramblesOutline,reach:85,solid:true,
+ isVisible:()=>!flags.has('westBramblesCleared'),
+ description:'A vicious snarl of thorny vines has swallowed the eastern trail. Your sword may be able to cut through them.',
+ draw(ctx){drawBrambleArt(ctx,this.x,this.y,'vertical')},
+ actions:[{label:'CUT BRAMBLES',primary:true,available:()=>flags.has('swordEquipped'),run:()=>{
+  flags.add('westBramblesCleared');copyEl.textContent='Your sword cuts through the tangled thorns, opening the trail!';
  }}]
 });
 // Panel 1 art: the treehouse doorway is part of the painted background.
