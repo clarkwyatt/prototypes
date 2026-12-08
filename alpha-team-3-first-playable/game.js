@@ -1271,7 +1271,12 @@ const bubbleArt={normal:new Image(),shout:new Image()};
     if(performance.now()<foxCallUntil)comicBubble("Hey, over here!",310,90,310,110);
   }
   function draw() {
-    drawRoseArrow();if(inMageHut)roseArrow.style.display="none";
+    drawRoseArrow();if(inMageHut||inBunnyHome)roseArrow.style.display="none";
+    const magicalCompassActive=roseArrow.style.display==="block";
+    const compassFace=roseArrow.parentElement;
+    if(compassFace){
+      for(const graphic of compassFace.querySelectorAll("b,i"))graphic.style.visibility=magicalCompassActive?"hidden":"";
+    }
     if (!canvas.width || !canvas.height) return;
     ctx.setTransform(canvas.width / WORLD_W, 0, 0, canvas.height / WORLD_H, 0, 0);
     if (!grassPattern) makeGrassPattern();
