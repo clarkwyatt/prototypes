@@ -1127,6 +1127,29 @@ function drawOutdoorAmbient(time){
     }
     ctx.restore();
   }
+function drawPondAmbient(time){
+ ctx.save();
+ // Restrict all effects to the visible water surface.
+ ctx.beginPath();ctx.moveTo(775,257);ctx.quadraticCurveTo(790,220,860,199);ctx.quadraticCurveTo(930,175,1000,198);ctx.quadraticCurveTo(1080,215,1120,275);ctx.lineTo(1120,352);ctx.quadraticCurveTo(1060,370,1030,398);ctx.quadraticCurveTo(950,435,875,421);ctx.quadraticCurveTo(800,395,770,350);ctx.closePath();ctx.clip();
+ for(const [x,y,phase] of [[838,320,0],[1005,298,.45]]){
+  for(let i=0;i<3;i++){
+   const p=(time*.35+i/3+phase)%1;
+   ctx.strokeStyle='rgba(174,244,255,'+(.38*Math.sin(Math.PI*p))+')';ctx.lineWidth=1.4;
+   ctx.beginPath();ctx.ellipse(x,y,35+p*25,15+p*12,0,0,Math.PI*2);ctx.stroke();
+  }
+ }
+ for(const [x,y,phase] of [[900,244,0],[890,380,1.8],[936,350,3.1],[1020,325,4.2]]){
+  const p=Math.pow(Math.max(0,Math.sin(time*1.7+phase)),5);
+  ctx.strokeStyle='rgba(220,255,255,'+(p*.75)+')';ctx.lineWidth=1.2;
+  ctx.beginPath();ctx.moveTo(x-7*p,y);ctx.lineTo(x+7*p,y);ctx.moveTo(x,y-10*p);ctx.lineTo(x,y+10*p);ctx.stroke();
+ }
+ for(let i=0;i<8;i++){
+  const x=800+i*40,y=270+(i%3)*43+Math.sin(time*.7+i)*5;
+  ctx.strokeStyle='rgba(155,235,255,'+(.07+.07*Math.sin(time+i))+')';ctx.lineWidth=1;
+  ctx.beginPath();ctx.moveTo(x-9,y);ctx.quadraticCurveTo(x,y-2,x+9,y);ctx.stroke();
+ }
+ ctx.restore();
+}
 function drawVillageChimneySmoke(time){
  // Five smoking chimney outlets, aligned to the painted village artwork.
  const outlets=[[216,87],[475,81],[675,87],[275,401],[644,394]];
@@ -1208,6 +1231,7 @@ function draw(){
  }
  if(panel===1)drawRuneStoneGlow(elapsed);
  if(panel===2)drawVillageChimneySmoke(elapsed);
+ if(panel===3)drawPondAmbient(elapsed);
  drawOutdoorAmbient(elapsed);
  for(const o of visibleObjects()){
   o.draw(ctx);
