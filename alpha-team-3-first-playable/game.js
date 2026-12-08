@@ -947,7 +947,7 @@ async function loadHeroWalkingSprites(){
   if(controlsText)controlsText.textContent="Move: WASD / Arrow Keys | Attack: Right-click / Spacebar";
   function dogPosition(){return [boss.x,boss.y];}
   function fleeDog(dt){
-    const dx=boss.x-hero.x,dy=boss.y-hero.y,a=Math.atan2(dy,dx),step=hero.speed*.656*dt;
+    const dx=boss.x-hero.x,dy=boss.y-hero.y,a=Math.atan2(dy,dx),step=hero.speed*.328*dt;
     for(const offset of [0,.45,-.45,.9,-.9,1.4,-1.4,2,-2,Math.PI]){
       const x=boss.x+Math.cos(a+offset)*step,y=boss.y+Math.sin(a+offset)*step;
       if(x<65||x>WORLD_W-65||y<65||y>WORLD_H-65||isSolid(x,y))continue;
