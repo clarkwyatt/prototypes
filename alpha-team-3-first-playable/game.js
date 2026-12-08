@@ -700,7 +700,9 @@ function updateGoblins(dt){
     restOverlay.style.opacity=String(Math.max(0,Math.min(1,t/850,(3500-t)/850)));
     restCaption.style.opacity=String(Math.max(0,Math.min(1,(t-850)/350,(2650-t)/350)));
     keys.clear();
-    if(t>=3500){campRested=true;gameState.quest="Continue your adventure";refreshUI();restStart=null;restOverlay.style.display="none";keys.clear();}
+    // Remove sleeping goblins while the screen is fully black, before morning fade-in.
+    if(t>=1750&&!campRested){campRested=true;gameState.quest="Continue your adventure";refreshUI();}
+    if(t>=3500){restStart=null;restOverlay.style.display="none";keys.clear();}
   }
   const thirteenPath=[[610,0],[1025,0],[1025,220],[1000,280],[950,325],[865,360],[760,390],[690,420],[655,450],[660,480],[710,510],[810,530],[950,560],[1050,600],[1130,660],[1175,730],[1180,800],[1150,860],[1110,920],[1110,960],[775,960],[790,910],[830,850],[865,790],[870,750],[840,715],[770,690],[660,660],[550,635],[450,600],[370,550],[330,500],[320,450],[345,390],[390,350],[470,310],[550,275],[595,235],[610,190]];
   const thirteenScenery=[
