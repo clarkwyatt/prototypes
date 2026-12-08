@@ -681,17 +681,18 @@ function dragonSwordHit(){
  if(!d.hp){dragonState('defeated');flags.add('dragonDefeated');addItem('Castle Key');setQuest('Unlock the Castle Gate');
  activeObject={id:'dragonReward'};titleEl.textContent='Dragon Vanquished!';copyEl.textContent='The mighty Dragon has been vanquished! The treasures of the castle are finally within your reach.';appendItemReward('Castle Key');showDialogueCard();}
 }
+const DRAGON_SLAM_RANGE=245,DRAGON_SLAM_DURATION=.85;
+function dragonSlamRadius(d){return DRAGON_SLAM_RANGE*Math.min(1,d.t/DRAGON_SLAM_DURATION);}
 function updateDragon(dt){
  if(panel!==24||activeObject||knockedOut||flags.has('dragonDefeated'))return;
  const d=dragon;d.t+=dt;
  const phase=d.hp>210?1:d.hp>90?2:3;
- if(d.state==='waiting'){if(!Object.values(dragonSprites).some(f=>f.idle))return;heroHP=100;setQuest('Defeat the Dragon');dragonState('entrance');return;}
- if(d.state==='entrance'){if(d.t>1.5)dragonState('aim');return;}
+ if(d.state==='waiting'){if(!Object.values(dragonSprites).some(f=>f.idle))return;heroHP=100;setQuest('Defeat the Dragon');dragonState('aim');return;}
  if(d.state==='aim'){
   const dx=hero.x-d.x,dy=hero.y-d.y,dist=Math.hypot(dx,dy);
   d.dir=goblinDirection(dx,dy);
   if(d.t<.35)return;
-  d.angle=({west:Math.PI,east:0,north:-Math.PI/2,south:Math.PI/2})[d.dir];d.attack=dist<145&&d.cycle%2===1?'slam':d.cycle%3===2||dist>310?'barrage':'fire';d.cycle++;d.targets=[];dragonState('wind');return;
+  d.angle=({west:Math.PI,east:0,north:-Math.PI/2,south:Math.PI/2})[d.dir];d.attack=dist<DRAGON_SLAM_RANGE&&d.cycle%2===1?'slam':d.cycle%3===2||dist>310?'barrage':'fire';d.cycle++;d.targets=[];dragonState('wind');return;
  }
  if(d.state==='wind'&&d.t>(phase===3?.8:1.2)){dragonState('strike');return;}
  if(d.state==='strike'){
@@ -708,8 +709,8 @@ function updateDragon(dt){
    if(d.t>=arc.duration)dragonState('recover');
    return;
   }
-  if(!d.hit&&d.t>.22){d.hit=true;if(Math.hypot(hero.x-d.x,hero.y-d.y)<145)dragonDamage(20,d.x,d.y);}
-  if(d.t>1.05)dragonState('recover');return;
+  if(!d.hit&&Math.hypot(hero.x-d.x,hero.y-d.y)<=dragonSlamRadius(d)){d.hit=true;dragonDamage(20,d.x,d.y);}
+  if(d.t>=DRAGON_SLAM_DURATION)dragonState('recover');return;
  }
  if(d.state==='recover'&&d.t>(phase===3?.65:phase===2?.9:1.2))dragonState('aim');
 }
@@ -760,12 +761,12 @@ function dragonVFXAt(key,x,y,w,h,alpha=1,angle=0){
 }
 function drawDragon(){
  if(panel!==24||dragon.state==='waiting')return;
- const d=dragon,air=d.state==='entrance'?Math.max(0,1-d.t/1.5)*200:0;
+ const d=dragon,air=0;
  ctx.save();
  const mouth=dragonMouth(d),arc=dragonFireArc(d);
  if(['wind','strike'].includes(d.state)&&d.attack!=='barrage'){
   ctx.fillStyle=d.state==='wind'?'rgba(255,55,35,.22)':'rgba(255,135,20,.65)';
-  ctx.beginPath();if(d.attack==='slam')ctx.arc(d.x,d.y,d.state==='wind'?145:145*Math.min(1,d.t*3),0,Math.PI*2);else{ctx.moveTo(mouth.x,mouth.y);ctx.arc(mouth.x,mouth.y,arc.range,arc.angle-arc.half,arc.angle+arc.half);ctx.closePath();}if(d.state==='wind'||d.attack==='slam')ctx.fill();
+  ctx.beginPath();if(d.attack==='slam')ctx.arc(d.x,d.y,d.state==='wind'?DRAGON_SLAM_RANGE:dragonSlamRadius(d),0,Math.PI*2);else{ctx.moveTo(mouth.x,mouth.y);ctx.arc(mouth.x,mouth.y,arc.range,arc.angle-arc.half,arc.angle+arc.half);ctx.closePath();}if(d.state==='wind'||(d.attack==='slam'&&!dragonVFX.shockwave))ctx.fill();
   if(d.state==='wind'&&d.attack==='fire'){ctx.strokeStyle='rgba(255,145,45,.75)';ctx.lineWidth=2;ctx.stroke();const g=ctx.createRadialGradient(mouth.x,mouth.y,0,mouth.x,mouth.y,24);g.addColorStop(0,'#fff4a0');g.addColorStop(.4,'#ff922f');g.addColorStop(1,'rgba(255,60,0,0)');ctx.fillStyle=g;ctx.fillRect(mouth.x-24,mouth.y-24,48,48);}
   if(d.state==='strike'&&d.attack==='fire'&&!dragonVFX.fire_breath){
    for(let i=0;i<140;i++){
@@ -797,7 +798,7 @@ function drawDragon(){
   ctx.restore();
   for(let i=0;i<22;i++){const p=(d.t*1.8+i/22)%1,a=arc.angle+Math.sin(i*7.9)*arc.half*.85;dragonVFXAt('ember',mouth.x+Math.cos(a)*p*arc.range,mouth.y+Math.sin(a)*p*arc.range,12+12*p,12+12*p,1-p,a+Math.PI*.78);}
  }
- if(d.attack==='slam'&&d.state==='strike'){const t=Math.min(1,d.t/.65);dragonVFXAt('shockwave',d.x,d.y,290*t,290*t,1-t*.85);}
+ if(d.attack==='slam'&&d.state==='strike'){const t=Math.min(1,d.t/DRAGON_SLAM_DURATION),diameter=2*dragonSlamRadius(d);dragonVFXAt('shockwave',d.x,d.y,diameter,diameter,1-.85*Math.pow(t,5));}
  if(d.state!=='defeated'){ctx.fillStyle='#302322';ctx.fillRect(d.x-65,d.y-185-air,130,9);ctx.fillStyle='#e65b45';ctx.fillRect(d.x-65,d.y-185-air,130*d.hp/300,9);}
  if(d.state==='stunned'){drawUnicorn(ctx,170,475,true);if(d.t<1){ctx.lineWidth=12;for(let i=0;i<5;i++){ctx.strokeStyle='hsla('+i*65+',100%,65%,.7)';ctx.beginPath();ctx.moveTo(195,440+i*5);ctx.lineTo(d.x,d.y-70+i*5);ctx.stroke();}}}
  if(d.state==='defeated'){for(let i=0;i<3;i++){const a=elapsed*3+i*2.094;ctx.fillStyle='#ffe977';ctx.font='22px sans-serif';ctx.fillText('★',d.x+Math.cos(a)*38-10,d.y-165+Math.sin(a)*10);}}
@@ -1763,7 +1764,7 @@ function tryExit(side,axis){
  // The village gate is a clickable doorway, not an edge-of-screen exit.
  if(panel===2&&side==='east')return false;
  if(panel===21&&side==='east'&&!flags.has('campGateOpen'))return false;
- if(panel===24&&side==='east')return false;
+ if(panel===24&&(side==='east'||!flags.has('dragonDefeated')))return false;
  if(panel===25)return false;
  if(panel===8&&side==='south'&&!flags.has('southBramblesCleared'))return false;
  if(panel===13&&side==='north'&&!flags.has('southBramblesCleared'))return false;
