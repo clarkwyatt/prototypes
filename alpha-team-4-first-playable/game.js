@@ -1126,6 +1126,25 @@ function drawOutdoorAmbient(time){
     }
     ctx.restore();
   }
+function drawRuneStoneGlow(time){
+ // Centers measured from the two painted rune symbols on panel 1.
+ for(const [x,y,rx,ry,phase] of [[856,211,21,25,0],[919,474,23,28,1.7]]){
+  const pulse=.55+.45*Math.sin(time*1.8+phase);
+  ctx.save();ctx.translate(x,y);ctx.scale(1,ry/rx);
+  ctx.globalCompositeOperation='screen';
+  const glow=ctx.createRadialGradient(0,0,2,0,0,rx*2.1);
+  glow.addColorStop(0,'rgba(110,225,255,'+(.18+.20*pulse)+')');
+  glow.addColorStop(.45,'rgba(35,175,255,'+(.12+.19*pulse)+')');
+  glow.addColorStop(1,'rgba(25,130,255,0)');
+  ctx.fillStyle=glow;ctx.fillRect(-rx*2.1,-rx*2.1,rx*4.2,rx*4.2);
+  for(let i=0;i<5;i++){
+   const p=(time*.28+i*.2+phase)%1,a=i*2.399+time*.4;
+   ctx.globalAlpha=Math.sin(p*Math.PI)*.65;
+   ctx.fillStyle='#a6f4ff';ctx.beginPath();ctx.arc(Math.cos(a)*(rx+8),Math.sin(a)*rx*.65-p*20,1.3,0,Math.PI*2);ctx.fill();
+  }
+  ctx.restore();
+ }
+}
 function draw(){
  if(activeHouse){drawHouseInterior();return}
  if(panel===1&&panelOneArt.complete&&panelOneArt.naturalWidth){
@@ -1168,6 +1187,7 @@ function draw(){
   drawGrass();drawPath();
   if(panel===1)drawTreehouse();
  }
+ if(panel===1)drawRuneStoneGlow(elapsed);
  drawOutdoorAmbient(elapsed);
  for(const o of visibleObjects()){
   o.draw(ctx);
