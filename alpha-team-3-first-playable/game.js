@@ -242,6 +242,7 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
   const panelSixObstacles=[[[0,0],[260,0],[265,100],[229,161],[185,198],[177,269],[205,313],[170,335],[105,339],[64,315],[34,317],[52,270],[47,210],[0,190]],[[1130,0],[1500,0],[1495,100],[1435,150],[1400,181],[1398,251],[1430,285],[1400,303],[1330,302],[1290,282],[1314,243],[1308,182],[1210,170],[1160,130]],[[895,642],[909,680],[932,710],[921,718],[951,746],[939,755],[976,780],[963,790],[1002,816],[988,825],[1031,854],[1015,880],[969,903],[927,912],[919,959],[869,959],[860,916],[810,911],[764,892],[755,872],[792,840],[781,830],[821,801],[809,790],[847,760],[835,750],[870,714],[860,704]],[[1350,540],[1360,495],[1395,452],[1450,425],[1500,424],[1548,446],[1570,485],[1577,534],[1540,563],[1460,580],[1390,573]],[[8,586],[21,548],[51,520],[86,513],[115,529],[139,563],[143,591],[118,611],[51,610],[15,600]],[[560,753],[578,729],[606,718],[639,722],[662,741],[670,764],[645,780],[590,779]],[[1053,451],[1075,451],[1104,465],[1107,444],[1118,431],[1090,417],[1083,391],[1090,384],[1129,400],[1142,368],[1154,363],[1164,381],[1168,409],[1175,424],[1165,440],[1155,451],[1164,476],[1160,496],[1148,502],[1118,501],[1103,493],[1083,494],[1065,482]],[[1230,435],[1241,423],[1243,391],[1252,380],[1263,391],[1269,421],[1309,405],[1324,409],[1315,432],[1298,449],[1300,463],[1311,477],[1340,470],[1348,474],[1339,497],[1325,511],[1300,516],[1287,522],[1250,522],[1238,512],[1238,486],[1244,470],[1232,459]],[[1174,356],[1182,337],[1174,309],[1176,282],[1186,270],[1200,281],[1214,317],[1233,319],[1255,292],[1276,283],[1286,287],[1282,311],[1265,343],[1261,365],[1271,379],[1264,390],[1252,380],[1243,391],[1238,425],[1229,437],[1235,458],[1223,467],[1197,468],[1187,459],[1188,431],[1179,407],[1188,382],[1175,372]],[[265,0],[470,0],[450,78],[400,120],[370,174],[315,190],[280,168],[300,125]],[[1450,135],[1632,120],[1632,440],[1560,445],[1510,412],[1530,345],[1470,310]],[[1530,505],[1632,650],[1632,960],[1370,960],[1360,850],[1400,720]],[[1140,835],[1170,792],[1220,775],[1270,780],[1300,820],[1308,865],[1260,890],[1190,890]],[[260,350],[280,329],[315,318],[350,330],[375,365],[360,384],[290,383]],[[1130,270],[1150,236],[1190,218],[1240,225],[1270,250],[1280,280],[1250,307],[1160,310]],[[1030,330],[1050,302],[1090,292],[1120,310],[1135,340],[1110,354],[1050,351]]];
   const panelSixPath=[[650,0],[1040,0],[1030,160],[990,270],[920,365],[830,450],[730,520],[625,600],[550,690],[490,790],[475,880],[505,960],[0,960],[0,870],[60,730],[140,620],[240,510],[350,420],[470,340],[570,250],[630,150]];
   function isSolid(x,y) {
+    if(inMageHut)return mageBlocked(x,y);
     const radius = 24;
     if (x < radius || x > WORLD_W-radius || y < radius || y > WORLD_H-radius) return true;
     if (gameState.panel===1) {
@@ -361,6 +362,7 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
     return currentPanel().solids.some(s => x+radius>s.x && x-radius<s.x+s.w && y+radius>s.y && y-radius<s.y+s.h);
   }
   function transition(direction, along) {
+    if(inMageHut)return false;
     if(gameState.panel===8&&campRevealed&&!campClear())return false;
     const exit = currentPanel().exits[direction];
     if (!exit) return false;
@@ -437,7 +439,7 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
     if (!isSolid(hero.x,ny)) hero.y=ny;
   }
   function visibleObjects() {
-    return currentPanel().objects.filter(o => !o.hidden && (!o.visibleWhen || o.visibleWhen(gameState)));
+    return (inMageHut?mageObjects:currentPanel().objects).filter(o => !o.hidden && (!o.visibleWhen || o.visibleWhen(gameState)));
   }
   // Panel 01 scenery interactions; artwork coordinates independent of collision.
   const sceneryScale=([x,y])=>[(x-3)*WORLD_W/1439,y*WORLD_H/847];
@@ -906,6 +908,24 @@ function updateGoblins(dt){
     roseArrow.style.display="block";roseArrow.style.transform="translate(-50%,-50%) rotate("+angles[n]+"deg)";
     roseArrow.style.opacity=String(.8+.2*Math.sin(elapsed*4));
   }
+  let inMageHut=false,mageReturn=null;
+  const mageArt=new Image();mageArt.src=new URL("art/team3_mage_hut_interior.webp",document.currentScript.src).href;
+  const mageObjects=[];
+  const mageFurniture=[
+    ["Fireplace","A cheerful fire crackles with a warmth that feels almost enchanted.",[[165,300],[510,300],[535,520],[230,570]]],
+    ["Writing Desk","An unfinished spell lies open beside a quill. Best not to finish it without permission!",[[645,270],[1080,270],[1080,485],[645,485]]],
+    ["Bookshelf","Centuries of magical wisdom, and perhaps a few overdue library books.",[[1100,100],[1460,100],[1460,540],[1100,540]]],
+    ["Treasure Chest","A sturdy chest with a golden lock. What secrets might a mage keep inside?",[[1150,370],[1315,370],[1315,520],[1150,520]]],
+    ["Potion Table","Colorful brews bubble with mysterious promise.",[[1270,560],[1595,560],[1595,895],[1270,895]]],
+    ["Barrel","It smells faintly of herbs and old oak.",[[0,640],[170,640],[170,855],[0,855]]],
+    ["Crystal Ball","Swirling violet light dances inside the enchanted glass.",[[960,215],[1060,215],[1060,335],[960,335]]]
+  ];
+  for(const [name,description,outline] of mageFurniture)mageObjects.push({name,outline,highlight:{points:outline},edgeRange:110,actions:[{label:"EXAMINE",run:()=>description}]});
+  const mageExit=[[680,855],[950,855],[980,960],[650,960]];
+  function leaveMage(){inMageHut=false;[hero.x,hero.y]=mageReturn;facing="south";closePopup();return null;}
+  mageObjects.push({name:"Exit",outline:mageExit,highlight:{points:mageExit},edgeRange:90,actions:[{label:"EXAMINE",run:()=>"The doorway leads back to the woodland trail."},{label:"EXIT",run:leaveMage}]});
+  panels[8].objects.find(o=>o.name==="Wizard's Hut").actions.push({label:"ENTER",run:()=>{if(!mageArt.naturalWidth)return "The hut is not ready yet.";mageReturn=[hero.x,hero.y];inMageHut=true;hero.x=816;hero.y=815;facing="north";closePopup();return null;}});
+  function mageBlocked(x,y){return x<245||x>1390||y<505||y>875||mageFurniture.some(o=>polygonBlocks(x,y,o[2],25))||polygonBlocks(x,y,[[0,370],[230,370],[245,650],[0,650]],25)||polygonBlocks(x,y,[[140,725],[330,725],[330,900],[140,900]],25)||polygonBlocks(x,y,[[1190,790],[1370,790],[1370,960],[1190,960]],25);}
   function near(o) {
     if(o.edgeRange && o.outline) return polygonBlocks(hero.x,hero.y,o.outline,o.edgeRange);
     const ix = o.interactX ?? o.x, iy = o.interactY ?? o.y;
@@ -1117,12 +1137,13 @@ function updateGoblins(dt){
   }
 
   function draw() {
-    drawRoseArrow();
+    drawRoseArrow();if(inMageHut)roseArrow.style.display="none";
     if (!canvas.width || !canvas.height) return;
     ctx.setTransform(canvas.width / WORLD_W, 0, 0, canvas.height / WORLD_H, 0, 0);
     if (!grassPattern) makeGrassPattern();
     ctx.fillStyle = grassPattern; ctx.fillRect(0, 0, WORLD_W, WORLD_H);
-    if (gameState.panel === 1 && panelOneArt.complete && panelOneArt.naturalWidth) {
+    if(inMageHut){ctx.drawImage(mageArt,0,0,WORLD_W,WORLD_H);}
+    else if (gameState.panel === 1 && panelOneArt.complete && panelOneArt.naturalWidth) {
       ctx.drawImage(panelOneArt,0,0,WORLD_W,WORLD_H);
     } else if(gameState.panel===6 && panelSixArt.complete && panelSixArt.naturalWidth){
       ctx.drawImage(panelSixArt,0,0,WORLD_W,WORLD_H);
@@ -1177,7 +1198,7 @@ function updateGoblins(dt){
     drawPanelOneRiver(performance.now()/1000);
     drawPanelElevenFlowerGlows(performance.now()/1000);
     drawPanelTwelvePond(performance.now()/1000);
-    drawOutdoorAmbient(performance.now()/1000);
+    if(!inMageHut)drawOutdoorAmbient(performance.now()/1000);
     if(gameState.panel===7&&chameleonSeen&&georgeArt.naturalWidth){const h=145,w=h*georgeArt.naturalWidth/georgeArt.naturalHeight;ctx.drawImage(georgeArt,364-w/2,211-h,w,h);}
     drawCampGoblins();drawBoss();drawChameleonPoof();
     const now = performance.now();
