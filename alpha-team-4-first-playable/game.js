@@ -475,7 +475,7 @@ panels[14].objects.push({
 // Keep these small and away from the center paths until the art pass.
 const armorPieces=[
  {panel:14,name:'Breastplate',x:170,y:560},
- {panel:13,name:'Helm',x:825,y:220},
+ {panel:13,name:'Helm',x:660,y:507,outline:new Path2D('M -27 9 Q -34 -5 -20 -12 L -16 -27 L -3 -15 L 9 -28 L 14 -10 L 30 -13 L 21 5 L 29 15 L 5 19 L -20 16 Z')},
  {panel:18,name:'Gauntlets',x:820,y:215},
  {panel:17,name:'Greaves',x:815,y:215},
  {panel:16,name:'Boots',x:210,y:535}
@@ -492,7 +492,7 @@ const armorDescriptions={
 for(const piece of armorPieces){
  panels[piece.panel-1].objects.push({
   id:'armor'+piece.name,name:'Dense Foliage',x:piece.x,y:piece.y,
-  outline:foliageOutline,reach:105,
+  outline:piece.outline||foliageOutline,reach:105,
   description:'The leaves here have been disturbed. Something may be hidden beneath them.',
   isVisible:()=>flags.has('swordEquipped')&&!flags.has('equipped'+piece.name),
   // The existing foliage belongs to the background artwork, not a new drawn object.
@@ -1367,6 +1367,7 @@ const forestPanels=new Set([3,8,9,13,14,15,16,17,18,21,22,23,24]);
 // leaves the character walking through trees. These masks follow the major
 // tree/rock masses while keeping the trail openings and armor searches open.
 const forestFoliageShapes={
+ 13:[[[0,0],[474,0],[463,77],[404,94],[358,145],[331,196],[342,242],[303,289],[257,298],[156,281],[93,264],[0,272]],[[595,0],[1120,0],[1120,281],[1034,285],[980,264],[926,272],[848,259],[817,221],[770,217],[716,230],[661,204],[614,153],[583,94]],[[0,298],[78,306],[136,349],[128,408],[97,468],[124,497],[171,502],[233,514],[272,502],[327,523],[350,570],[377,604],[373,659],[311,718],[0,718]],[[1120,400],[1050,408],[996,451],[972,502],[918,514],[879,506],[824,519],[778,565],[770,612],[809,646],[926,672],[972,718],[1120,718]]],
  14:[[[0,0],[708,0],[696,64],[661,107],[614,98],[560,89],[506,128],[459,158],[416,145],[358,166],[342,222],[311,247],[198,251],[175,213],[140,247],[70,264],[0,256]],[[821,0],[1120,0],[1120,264],[1050,264],[996,247],[964,230],[902,239],[856,217],[840,175],[817,132]],[[0,409],[66,426],[117,469],[140,528],[183,533],[241,545],[276,588],[288,648],[358,673],[381,720],[0,720]],[[1120,392],[1042,400],[988,443],[964,503],[933,537],[856,545],[832,596],[778,626],[762,656],[848,682],[902,720],[1120,720]]],
  9:[[[0,0],[1120,0],[1120,255],[1066,264],[1011,247],[964,217],[933,179],[887,136],[848,153],[809,128],[747,153],[700,132],[638,102],[568,106],[506,123],[459,153],[412,157],[366,145],[327,174],[311,221],[264,238],[202,230],[175,196],[148,230],[93,247],[0,264]],[[653,242],[684,213],[747,191],[809,170],[871,145],[926,170],[941,221],[902,255],[957,281],[972,323],[926,349],[848,340],[793,310],[754,327],[716,315],[684,293]],[[0,378],[78,395],[132,425],[163,468],[179,519],[218,531],[272,544],[319,570],[346,625],[362,720],[0,720]],[[1120,289],[1073,298],[1019,332],[972,378],[933,425],[964,472],[1011,502],[988,553],[933,587],[894,621],[918,672],[856,720],[1120,720]]],
  3:[[[0,0],[1120,0],[1120,166],[1063,170],[1024,192],[970,179],[923,165],[869,164],[853,102],[791,89],[752,123],[698,132],[659,122],[628,94],[601,145],[558,153],[531,111],[485,81],[450,123],[438,163],[365,174],[334,132],[314,123],[264,132],[233,172],[171,177],[136,191],[70,221],[0,213]],[[683,221],[725,200],[768,189],[814,166],[884,166],[946,177],[1016,196],[1078,221],[1120,242],[1120,442],[1078,476],[1024,469],[977,451],[931,459],[884,462],[838,455],[807,425],[776,403],[745,374],[698,370],[675,340],[686,293]],[[0,370],[70,387],[116,425],[159,480],[147,519],[194,557],[264,578],[279,625],[302,720],[0,720]],[[876,557],[900,519],[946,508],[985,527],[1001,570],[970,604],[923,612],[876,587]],[[807,633],[861,608],[907,633],[931,663],[993,650],[1024,595],[1120,574],[1120,720],[807,720]],[[349,720],[365,663],[392,625],[427,625],[465,650],[485,689],[496,720]]],
@@ -1431,7 +1432,7 @@ function forestFoliageBlocked(x,y){
  // Armor is hidden in the undergrowth, but the player must be able to
  // approach it from the open side. Preserve the full interaction radius.
  const armor=armorPieces.find(p=>p.panel===panel);
- if(armor&&Math.hypot(x-armor.x,y-armor.y)<112)return false;
+ if(panel!==13&&armor&&Math.hypot(x-armor.x,y-armor.y)<112)return false;
  // Clear the painted eastern gate approach only after unlocking it.
  if(panel===21&&flags.has('campGateOpen')&&x>850&&y>265&&y<365)return false;
  // Keep all intended screen transitions free of foliage collision.
@@ -1451,7 +1452,7 @@ function forestFoliageBlocked(x,y){
  }
  // Panel 8 has broad open grass; use only its painted scenery masks
  // and narrow perimeter strips, rather than the generic deep border.
- if(panel===8||panel===3||panel===9||panel===14||panel===15){
+ if(panel===8||panel===3||panel===9||panel===14||panel===15||panel===13){
   if(x<24||x>W-24||y<24||y>H-24)return true;
   ctx.save();ctx.resetTransform();
   const hit=forestCollisionPaths[panel].some(shape=>ctx.isPointInPath(shape,x,y));
