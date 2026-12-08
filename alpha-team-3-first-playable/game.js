@@ -42,7 +42,7 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
   const canvas = document.querySelector("#world");
   const ctx = canvas.getContext("2d");
   const keys = new Set();
-  const hero = { x: 535, y: 315, speed: 235 };
+  const hero = { x: 535, y: 315, speed: 282 };
   const heroSize = 120;
   const WORLD_W = 1632, WORLD_H = 960;
   const heroImage = new Image();
@@ -947,7 +947,7 @@ async function loadHeroWalkingSprites(){
   if(controlsText)controlsText.textContent="Move: WASD / Arrow Keys | Attack: Right-click / Spacebar";
   function dogPosition(){return [boss.x,boss.y];}
   function fleeDog(dt){
-    const dx=boss.x-hero.x,dy=boss.y-hero.y,a=Math.atan2(dy,dx),step=hero.speed*.328*dt;
+    const dx=boss.x-hero.x,dy=boss.y-hero.y,a=Math.atan2(dy,dx),step=77.08*dt;
     for(const offset of [0,.45,-.45,.9,-.9,1.4,-1.4,2,-2,Math.PI]){
       const x=boss.x+Math.cos(a+offset)*step,y=boss.y+Math.sin(a+offset)*step;
       if(x<65||x>WORLD_W-65||y<65||y>WORLD_H-65||isSolid(x,y))continue;
