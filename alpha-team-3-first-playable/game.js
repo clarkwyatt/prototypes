@@ -890,6 +890,12 @@ function updateGoblins(dt){
     const spot=candidates.find(([x,y])=>!polygonBlocks(x,y,arch.outline,32)&&[[0,0],[-20,0],[20,0],[0,-20],[0,20]].every(([dx,dy])=>!isSolid(x+dx,y+dy)));
     if(!spot){gameState.panel=from;hero.x=ox;hero.y=oy;return "The passage is obstructed.";}
     [hero.x,hero.y]=spot;facing="south";rosePortalUsed=true;
+    if(from===24&&to===19){
+      gameState.inventory=gameState.inventory.filter(item=>item!=="Golden Rose Compass");
+      gameState.quest="Continue your adventure";
+      roseArrow.style.display="none";refreshUI();closePopup();
+      return "The Golden Rose Compass has exhausted its magic. It crumbles into golden dust and vanishes.";
+    }
     gameState.quest="Follow Compass Arrow";refreshUI();closePopup();return null;
   }
   for(const n of [21,22,24,19]){
