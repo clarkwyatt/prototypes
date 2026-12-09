@@ -2448,9 +2448,10 @@
         ctx.globalAlpha=(1-p)*.42;ctx.fillStyle="#e8faff";ctx.beginPath();ctx.ellipse(x,y,width*.0025*(1+p),height*.002,0,0,Math.PI*2);ctx.fill();
       }
       ctx.restore();
-    }else if(panel===12){
+    }
+    if(!insideHome&&(panel===5||panel===12)){
       // Lily pad clusters: positions measured from the approved lake artwork.
-      const pads=[[310,126,61,22],[279,161,30,13],[1044,140,61,22],[1105,162,24,10],[1135,114,32,13],[1190,94,25,10],[1166,57,57,19]];
+      const pads=panel===5?[[514,247,78,30],[706,155,53,26],[1041,260,91,38]]:[[310,126,61,22],[279,161,30,13],[1044,140,61,22],[1105,162,24,10],[1135,114,32,13],[1190,94,25,10],[1166,57,57,19]];
       ctx.save();ctx.lineCap="round";
       for(let j=0;j<pads.length;j++){
         const [px,py,rx,ry]=pads[j];
