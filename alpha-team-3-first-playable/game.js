@@ -242,6 +242,7 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
   const panelSixObstacles=[[[0,0],[260,0],[265,100],[229,161],[185,198],[177,269],[205,313],[170,335],[105,339],[64,315],[34,317],[52,270],[47,210],[0,190]],[[1130,0],[1500,0],[1495,100],[1435,150],[1400,181],[1398,251],[1430,285],[1400,303],[1330,302],[1290,282],[1314,243],[1308,182],[1210,170],[1160,130]],[[895,642],[909,680],[932,710],[921,718],[951,746],[939,755],[976,780],[963,790],[1002,816],[988,825],[1031,854],[1015,880],[969,903],[927,912],[919,959],[869,959],[860,916],[810,911],[764,892],[755,872],[792,840],[781,830],[821,801],[809,790],[847,760],[835,750],[870,714],[860,704]],[[1350,540],[1360,495],[1395,452],[1450,425],[1500,424],[1548,446],[1570,485],[1577,534],[1540,563],[1460,580],[1390,573]],[[8,586],[21,548],[51,520],[86,513],[115,529],[139,563],[143,591],[118,611],[51,610],[15,600]],[[560,753],[578,729],[606,718],[639,722],[662,741],[670,764],[645,780],[590,779]],[[1053,451],[1075,451],[1104,465],[1107,444],[1118,431],[1090,417],[1083,391],[1090,384],[1129,400],[1142,368],[1154,363],[1164,381],[1168,409],[1175,424],[1165,440],[1155,451],[1164,476],[1160,496],[1148,502],[1118,501],[1103,493],[1083,494],[1065,482]],[[1230,435],[1241,423],[1243,391],[1252,380],[1263,391],[1269,421],[1309,405],[1324,409],[1315,432],[1298,449],[1300,463],[1311,477],[1340,470],[1348,474],[1339,497],[1325,511],[1300,516],[1287,522],[1250,522],[1238,512],[1238,486],[1244,470],[1232,459]],[[1174,356],[1182,337],[1174,309],[1176,282],[1186,270],[1200,281],[1214,317],[1233,319],[1255,292],[1276,283],[1286,287],[1282,311],[1265,343],[1261,365],[1271,379],[1264,390],[1252,380],[1243,391],[1238,425],[1229,437],[1235,458],[1223,467],[1197,468],[1187,459],[1188,431],[1179,407],[1188,382],[1175,372]],[[265,0],[470,0],[450,78],[400,120],[370,174],[315,190],[280,168],[300,125]],[[1450,135],[1632,120],[1632,440],[1560,445],[1510,412],[1530,345],[1470,310]],[[1530,505],[1632,650],[1632,960],[1370,960],[1360,850],[1400,720]],[[1140,835],[1170,792],[1220,775],[1270,780],[1300,820],[1308,865],[1260,890],[1190,890]],[[260,350],[280,329],[315,318],[350,330],[375,365],[360,384],[290,383]],[[1130,270],[1150,236],[1190,218],[1240,225],[1270,250],[1280,280],[1250,307],[1160,310]],[[1030,330],[1050,302],[1090,292],[1120,310],[1135,340],[1110,354],[1050,351]]];
   const panelSixPath=[[650,0],[1040,0],[1030,160],[990,270],[920,365],[830,450],[730,520],[625,600],[550,690],[490,790],[475,880],[505,960],[0,960],[0,870],[60,730],[140,620],[240,510],[350,420],[470,340],[570,250],[630,150]];
   function isSolid(x,y) {
+    if(treeBlocked(x,y))return true;
     if(inBunnyHome)return homeBlocked(x,y);
     if(inMageHut)return mageBlocked(x,y);
     const radius = 24;
@@ -366,8 +367,10 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
   function transition(direction, along) {
     if(inBunnyHome||inMageHut)return false;
     if(gameState.panel===8&&campRevealed&&!campClear())return false;
+    if(gameState.panel===25&&treeMonster.phase!=="waiting"&&treeMonster.hp>0)return false;
     const exit = currentPanel().exits[direction];
     if (!exit) return false;
+    if(exit.panel===25&&!gameState.inventory.includes('Lightning Wand')){if(elapsed-treeWarning>2){treeWarning=elapsed;sevenMessage('I should find a way to defeat the Talking Tree Monster before continuing.');}return false;}
     if([[21,22],[22,21],[24,19],[19,24]].some(([a,b])=>gameState.panel===a&&exit.panel===b)){if(!activeObject&&elapsed-roseWarning>2){roseWarning=elapsed;sevenMessage("A mysterious magical force blocks the path. The forest will not let you pass.");}return false;}
     const panelOneLink=gameState.panel===1 || exit.panel===1;
     if(gameState.panel===9&&exit.panel===4&&!wizardStarted&&!wizardDone){
@@ -1527,6 +1530,135 @@ const bubbleArt={normal:new Image(),shout:new Image()};
       }
     }catch(error){console.warn("Tree sprites:",error);}
   }
+
+  const treeFX={},treeAcorns=[],treeEffects=[],treeCrystals=[[260,420],[1290,465],[285,780],[1350,775]];
+  Object.assign(treeMonster,{hp:300,playerHP:100,phase:"waiting",until:0,cycle:0,lastHit:-100,lastWand:-100});
+  let treeMoving=false,treeWarning=-100;
+  async function loadTreeFX(){
+    try{
+      const response=await fetch("./assets/team3_tree_monster_vfx_v1.zip");
+      if(!response.ok)throw Error("Tree VFX ZIP unavailable");
+      const bytes=await response.arrayBuffer(),v=new DataView(bytes);let e=bytes.byteLength-22;
+      while(e>=0&&v.getUint32(e,true)!==0x06054b50)e--;
+      if(e<0)throw Error("Invalid ZIP");
+      let p=v.getUint32(e+16,true);
+      for(let i=0;i<v.getUint16(e+10,true);i++){
+        if(v.getUint32(p,true)!==0x02014b50)throw Error("Invalid directory");
+        const method=v.getUint16(p+10,true),size=v.getUint32(p+20,true),n=v.getUint16(p+28,true),o=v.getUint32(p+42,true);
+        const name=new TextDecoder().decode(new Uint8Array(bytes,p+46,n)).split("/").pop();
+        p+=46+n+v.getUint16(p+30,true)+v.getUint16(p+32,true);
+        if(!name.endsWith(".png"))continue;
+        const start=o+30+v.getUint16(o+26,true)+v.getUint16(o+28,true);
+        let blob=new Blob([new Uint8Array(bytes,start,size)]);
+        if(method===8)blob=await new Response(blob.stream().pipeThrough(new DecompressionStream("deflate-raw"))).blob();else if(method!==0)continue;
+        treeFX[name.slice(0,-4)]=await createImageBitmap(new Blob([blob],{type:"image/png"}));
+      }
+    }catch(e){console.warn("Tree VFX:",e);}
+  }
+  loadTreeFX();
+  function treePhase(phase,animation,duration){
+    Object.assign(treeMonster,{phase,animation,animationStart:elapsed,until:elapsed+duration});
+  }
+  function treeReset(){
+    Object.assign(treeMonster,{x:820,y:650,hp:300,playerHP:100,cycle:0,lastHit:-100,lastWand:-100});
+    treeAcorns.length=treeEffects.length=0;hero.x=900;hero.y=300;
+    treePhase("approach","idle",1);gameState.quest="Defeat Talking Tree Monster";refreshUI();
+  }
+  function treeDamage(amount){
+    const g=treeMonster;if(g.playerHP<=0||elapsed-g.lastHit<.65)return;
+    g.lastHit=elapsed;g.playerHP=Math.max(0,g.playerHP-amount);
+    if(!g.playerHP){treePhase("knockout","idle",Infinity);keys.clear();openPopup({name:"You Got Knocked Out!",actions:[{label:"TRY AGAIN",run:()=>{treeReset();return null;}}]});}
+  }
+  function treeEffect(name,x,y,size,duration=.65){treeEffects.push({name,x,y,size,start:elapsed,duration});}
+  function treeFace(dx,dy){treeMonster.direction=Math.abs(dx)>Math.abs(dy)?(dx>0?"east":"west"):(dy>0?"south":"north");}
+  function treeMove(dx,dy){
+    const g=treeMonster;treeMoving=true;
+    let moved=false;
+    if(!isSolid(g.x+dx,g.y)){g.x+=dx;moved=true;}
+    if(!isSolid(g.x,g.y+dy)){g.y+=dy;moved=true;}
+    treeMoving=false;return moved;
+  }
+  function treeBlocked(x,y){
+    if(gameState.panel!==25||treeMoving)return false;
+    const g=treeMonster;
+    return (g.hp>0&&Math.hypot(x-g.x,y-g.y)<76&&Math.hypot(x-g.x,y-g.y)<Math.hypot(hero.x-g.x,hero.y-g.y))||treeAcorns.some(a=>a.grounded&&Math.hypot(x-a.x,y-a.y)<40&&Math.hypot(x-a.x,y-a.y)<Math.hypot(hero.x-a.x,hero.y-a.y));
+  }
+  function treeUpdate(dt){
+    if(gameState.panel!==25||activeObject||modal.classList.contains("open"))return;
+    const g=treeMonster;
+    if(g.phase==="waiting"){if(!gameState.inventory.includes("Lightning Wand"))return;treePhase("approach","idle",1);gameState.quest="Defeat Talking Tree Monster";refreshUI();}
+    if(g.phase==="knockout"||g.phase==="defeated")return;
+    for(let i=treeEffects.length-1;i>=0;i--)if(elapsed-treeEffects[i].start>treeEffects[i].duration)treeEffects.splice(i,1);
+    for(const a of treeAcorns)if(!a.grounded&&elapsed>=a.land){a.grounded=true;treeEffect("team3_tree_acorn_impact",a.x,a.y,145);if(Math.hypot(hero.x-a.x,hero.y-a.y)<65)treeDamage(10);}
+    if(g.phase==="burning"){if(elapsed>=g.until){treeEffect("team3_tree_burnout",g.x,g.y-85,260);treePhase("approach","idle",1);}return;}
+    if(g.phase==="charging"){
+      const ox=g.x,oy=g.y;treeMove(g.vx*620*dt,g.vy*620*dt);
+      if(Math.hypot(hero.x-g.x,hero.y-g.y)<110)treeDamage(25);
+      if(elapsed>=g.until||Math.hypot(g.x-ox,g.y-oy)<1){treeEffect("team3_tree_charge_impact",g.x,g.y,180);treePhase("stunned","idle",2.8);}return;
+    }
+    if(g.phase==="barrage"&&g.remaining>0&&elapsed>=g.nextAcorn){
+      g.remaining--;g.nextAcorn=elapsed+.55;
+      const x=hero.x,y=hero.y;treeAcorns.push({x,y,land:elapsed+.9,grounded:false});
+    }
+    if(g.phase==="approach"&&elapsed<g.until){
+      const dx=hero.x-g.x,dy=hero.y-g.y,d=Math.hypot(dx,dy);if(d>175){treeFace(dx,dy);g.animation="walk";treeMove(dx/d*100*dt,dy/d*100*dt);}else g.animation="idle";return;
+    }
+    if(elapsed<g.until)return;
+    if(g.phase==="slamWind"){treeEffect("team3_tree_thorn_ring",g.x,g.y,510,.8);treeEffect("team3_tree_root_impact",g.x,g.y,260);if(Math.hypot(hero.x-g.x,hero.y-g.y)<255)treeDamage(20);treePhase("recover","slam_attack",.85);return;}
+    if(g.phase==="chargeWind"){treePhase("charging","charging",1.65);return;}
+    if(g.phase==="approach"){
+      const dx=hero.x-g.x,dy=hero.y-g.y,d=Math.hypot(dx,dy)||1;treeFace(dx,dy);
+      const attack=g.cycle++%3;
+      if(attack===0)treePhase("slamWind","slam_windup",1.15);
+      else if(attack===1){treePhase("barrage","acorn_barrage",3);g.remaining=4;g.nextAcorn=elapsed+.2;}
+      else{g.vx=dx/d;g.vy=dy/d;treePhase("chargeWind","charge_windup",1.2);}
+      return;
+    }
+    treePhase("approach","walk",1.5);
+  }
+  function treeStrike(){
+    const g=treeMonster;
+    for(let i=treeAcorns.length-1;i>=0;i--){const a=treeAcorns[i];if(a.grounded&&inSwing(a.x,a.y,150)){treeEffect("team3_tree_acorn_break",a.x,a.y,135);treeAcorns.splice(i,1);}}
+    if(g.hp<=0||g.phase==="waiting"||g.phase==="knockout")return;
+    const [vx,vy]=vectors[attackFacing],dx=g.x-hero.x,dy=g.y-hero.y;
+    if(dx*vx+dy*vy<0||Math.hypot(dx,dy)>190||Math.abs(dx*vy-dy*vx)>100)return;
+    g.hp=Math.max(0,g.hp-(g.phase==="burning"?25:2));
+    if(!g.hp){treePhase("defeated","defeated",Infinity);treeAcorns.length=treeEffects.length=0;gameState.quest="Adventure Complete";refreshUI();openPopup({name:"Victory!",actions:[{label:"OK",run:()=>null}]});modalCopy.textContent="You defeated the Talking Tree Monster! The enchanted forest is safe again.";}
+  }
+  function treeWand(){
+    const g=treeMonster;if(activeObject||g.hp<=0||g.phase!=="stunned"||elapsed-g.lastWand<1)return;
+    const c=treeCrystals.find(([x,y])=>Math.hypot(hero.x-x,hero.y-y)<360&&Math.hypot(g.x-x,g.y-y)<350);
+    if(!c)return;
+    g.lastWand=elapsed;g.lightning=c;g.hp=Math.max(1,g.hp-10);treeEffect("team3_wand_crystal_impact",...c,220);treeEffect("team3_tree_ignition",g.x,g.y-100,300);
+    treePhase("burning","burning",6);
+  }
+  function treeImage(name,x,y,w,h=w,alpha=1){
+    const img=treeFX[name];if(!img)return;
+    ctx.save();ctx.globalAlpha=Math.max(0,Math.min(1,alpha));ctx.drawImage(img,x-w/2,y-h/2,w,h);ctx.restore();
+  }
+  function treeDanger(x,y,r,t){
+    ctx.save();ctx.globalAlpha=.22+.28*(Math.floor(t*6)%2);ctx.fillStyle="#ff3322";ctx.strokeStyle="#ffad50";ctx.lineWidth=5;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.restore();
+  }
+  function drawTreeBattle(){
+    if(gameState.panel!==25)return;const g=treeMonster;
+    if(g.phase==="slamWind")treeDanger(g.x,g.y,255,g.until-elapsed);
+    if(g.phase==="chargeWind"){ctx.save();ctx.translate(g.x,g.y);ctx.rotate(Math.atan2(g.vy,g.vx));ctx.globalAlpha=.2+.25*(Math.floor(elapsed*6)%2);ctx.fillStyle="#ff4422";ctx.fillRect(0,-90,1020,180);ctx.restore();}
+    for(const a of treeAcorns){if(a.grounded)treeImage("team3_tree_acorn_grounded",a.x,a.y-30,90);else{treeDanger(a.x,a.y,65,a.land-elapsed);treeImage("team3_tree_acorn_falling",a.x,a.y-35-Math.max(0,a.land-elapsed)*460,100);}}
+    for(const e of treeEffects)treeImage(e.name,e.x,e.y,e.size,e.size,1-(elapsed-e.start)/e.duration);
+    if(g.phase==="charging")treeImage("team3_tree_charge_dust",g.x-g.vx*90,g.y-g.vy*90,180);
+    if(g.phase==="burning"){
+      for(let i=0;i<3;i++)treeImage("team3_tree_flame_0"+(1+Math.floor(elapsed*9+i)%4),g.x+(i-1)*65,g.y-110,155,190,.85);
+      treeImage("team3_tree_smoke",g.x,g.y-260,170,180,.55);
+      if(elapsed-g.lastWand<.7&&g.lightning){const [x,y]=g.lightning;treeImage("team3_wand_lightning_bolt",x,y/2,140,y);ctx.save();ctx.translate(x,y);ctx.rotate(Math.atan2(g.y-100-y,g.x-x));const d=Math.hypot(g.x-x,g.y-100-y);treeImage("team3_wand_chain_lightning",d/2,0,d,95);ctx.restore();}
+    }
+  }
+  function drawTreeHealth(){
+    const g=treeMonster;if(gameState.panel!==25||g.phase==="waiting"||g.phase==="defeated")return;
+    ctx.save();const bar=(x,y,w,h,p,color,label)=>{ctx.fillStyle="#241d25";ctx.fillRect(x-3,y-3,w+6,h+6);ctx.fillStyle=color;ctx.fillRect(x,y,w*p,h);ctx.fillStyle="white";ctx.font="bold 20px sans-serif";ctx.textAlign="center";ctx.fillText(label,x+w/2,y-8);};
+    bar(596,45,440,17,g.playerHP/100,g.playerHP<=25?(Math.floor(elapsed*5)%2?"#ff3535":"#8e2222"):g.playerHP<=50?"#eac332":"#49ce62","PLAYER");
+    bar(596,96,440,17,g.hp/300,"#bc434c","TALKING TREE MONSTER");ctx.restore();
+  }
+
   function drawTreeMonster(){
     if(gameState.panel!==25||inMageHut||inBunnyHome)return;
     const g=treeMonster,frames=treeSprites[g.direction][g.animation]||treeSprites.south.idle;
@@ -1624,7 +1756,7 @@ const bubbleArt={normal:new Image(),shout:new Image()};
     drawPanelEighteenPond(performance.now()/1000);
     if(!inMageHut&&!inBunnyHome)drawOutdoorAmbient(performance.now()/1000);
     if(gameState.panel===7&&chameleonSeen&&georgeArt.naturalWidth){const h=145,w=h*georgeArt.naturalWidth/georgeArt.naturalHeight;ctx.drawImage(georgeArt,364-w/2,211-h,w,h);}
-    drawTreeMonster();drawWandTrial();drawCampGoblins();drawBoss();drawChameleonPoof();
+    drawTreeMonster();drawTreeBattle();drawWandTrial();drawCampGoblins();drawBoss();drawChameleonPoof();
     drawWizard();
     if(inMageHut)drawWizardCraft();
     const now = performance.now();
@@ -1652,7 +1784,7 @@ const bubbleArt={normal:new Image(),shout:new Image()};
     const frame=attacking?heroAttackSprites[attackFacing]?.[pose]:heroWalkingSprites[facing]?.[walking?"0"+(1+Math.floor(walkTime*8)%4):"01"];
     if(frame){const scale=heroSize/214;ctx.drawImage(frame,hero.x-128*scale,hero.y+heroSize/2-239*scale,256*scale,256*scale);}
     else if(heroImage.complete&&heroImage.naturalWidth){const w=heroSize*heroImage.naturalWidth/heroImage.naturalHeight;ctx.drawImage(heroImage,hero.x-w/2,hero.y-heroSize/2,w,heroSize);}
-    drawSwing();drawFoxCall();drawCampHealth();
+    drawSwing();drawFoxCall();drawCampHealth();drawTreeHealth();
   }
   let attackFacing="south",facing="south",swingUntil=0,lastSwing=-Infinity,elapsed=0;
   const heroAttackSprites={north:{},south:{},west:{},east:{}},heroWalkingSprites={north:{},south:{},west:{},east:{}};
@@ -1770,6 +1902,7 @@ async function loadHeroWalkingSprites(){
   }
   function applyStrike(){
     playCombatSound("swing");
+    if(gameState.panel===25){treeStrike();return;}
     if(gameState.panel===8){campStrike();return;}
     if(gameState.panel!==11||boss.hp<=0)return;
     const visible=boss.until>elapsed;
@@ -1826,21 +1959,22 @@ async function loadHeroWalkingSprites(){
   }
   const wandTargets=[{cx:227,cy:488,x:340,y:565,down:false},{cx:1535,cy:205,x:1450,y:345,down:false}];
   let wandIntro=false,wandWaiting=false,wandShot=null;
-  function wandHere(){return gameState.panel===4&&!inMageHut&&!inBunnyHome&&gameState.inventory.includes("Lightning Wand");}
+  function wandHere(){return [4,25].includes(gameState.panel)&&!inMageHut&&!inBunnyHome&&gameState.inventory.includes("Lightning Wand");}
   function wandFire(){
+    if(gameState.panel===25){if(wandHere())treeWand();return;}
     if(!wandHere()||wandShot)return;
     const target=wandWaiting?wandTargets[0]:wandTargets.filter(g=>!g.down&&Math.hypot(hero.x-g.cx,hero.y-g.cy)<360).sort((a,b)=>Math.hypot(hero.x-a.cx,hero.y-a.cy)-Math.hypot(hero.x-b.cx,hero.y-b.cy))[0];
     if(!target)return;
     wandWaiting=false;closePopup();wandShot={target,start:performance.now()};keys.clear();
   }
   function wandUpdate(now){
-    if(!wandHere())return;
+    if(gameState.panel!==4||!wandHere())return;
     if(!wandIntro){wandIntro=true;wandWaiting=true;}
     if(wandWaiting&&!activeObject){openPopup({name:"",actions:[{label:"F TO FIRE!",run:()=>{wandFire();return null;}}]});modalCopy.textContent="There's an enemy near that crystal cluster! Let's summon lightning with our new wand!";}
     if(wandShot){const t=now-wandShot.start;if(t>=480)wandShot.target.down=true;if(t>=1150){wandShot=null;keys.clear();}}
   }
   function drawWandTrial(){
-    if(!wandHere())return;
+    if(gameState.panel!==4||!wandHere())return;
     const now=performance.now(),frame=goblinSprites.south.idle;
     for(const g of wandTargets){
       ctx.save();ctx.translate(g.x,g.y);
@@ -1863,6 +1997,7 @@ async function loadHeroWalkingSprites(){
     while(clouds.length&&elapsed-clouds[0].start>1.2)clouds.shift();
     if(gameState.panel===8&&campIntro&&!campRevealed&&!activeObject&&gameState.inventory.includes("Detect Invisibility Potion"))enterCamp();
     wandUpdate(now);
+    treeUpdate(dt);
     updateGoblins(dt);
     updateRest(now);
     walking=false;
@@ -1910,6 +2045,7 @@ async function loadHeroWalkingSprites(){
     if (!Number.isInteger(target) || target < 1 || target > 25) return;
     inBunnyHome=false;inMageHut=false;hasSword=true;
     gameState.panel = target;
+    if(target===25&&!gameState.inventory.includes("Lightning Wand")){gameState.inventory.push("Lightning Wand");refreshUI();}
     const safe = target===1 ? [535,315] : target===6 ? [820,100] : target===11 ? [245,100] : target===7 ? [440,900] : target===8 ? [80,550] : target===13 ? [800,90] : target===18 ? [880,90] : target===16 ? [1450,620] : target===21 ? [510,90] : target===22 ? [90,620] : target===23 ? [90,480] : target===10 ? [910,90] : target===15 ? [735,90] : target===20 ? [1035,90] : target===25 ? [900,90] : target===4 ? [210,870] : target===5 ? [90,410] : target===9 ? [505,870] : target===14 ? [620,870] : target===19 ? [720,870] : target===24 ? [90,445] : currentPanel().roads[0]?.[0] || [WORLD_W / 2, WORLD_H / 2];
     hero.x = safe[0] === 0 ? 32 : safe[0] === WORLD_W ? WORLD_W-32 : safe[0];
     hero.y = safe[1] === 0 ? 32 : safe[1] === WORLD_H ? WORLD_H-32 : safe[1];
