@@ -95,8 +95,8 @@ window.actionQuestMusic=(()=>{
  const volume=.22;
  const button=document.createElement("button");
  button.type="button";button.textContent="🔊";button.title="Mute music";button.setAttribute("aria-label","Mute music");
- button.style.cssText="position:absolute;right:105px;bottom:14px;z-index:11;border:1px solid #e7d7ad;border-radius:9px;background:#233e32cc;color:white;padding:6px 9px;font-size:16px;cursor:pointer;display:none";
- document.getElementById("game").appendChild(button);
+ button.style.cssText="position:absolute;right:14px;bottom:48px;z-index:10002;border:1px solid #e7d7ad;border-radius:9px;background:#233e32cc;color:white;padding:6px 9px;font-size:16px;cursor:pointer;display:none";
+ button.id="music-toggle";document.getElementById("game").appendChild(button);
  function play(a){if(a.paused&&!a.ended)a.play().catch(()=>{});}
  function apply(ms=3000,force=false){
    const key=[target,muted,duck,document.hidden].join("|");
