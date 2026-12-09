@@ -33,6 +33,39 @@
   <div id="title-screen" role="button" tabindex="0" aria-label="Start Candy Bar Land"><canvas id="title-effects" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none"></canvas><div id="start-message">CLICK TO START</div></div>
 <div id="story-screen" hidden role="button" aria-label="Click to continue"><div id="story-card"><img id="story-image" alt=""><div id="story-narration"></div><div id="story-continue">Click to Continue</div></div></div>
 <script>
+window.candyBarMusic=(()=>{
+ const tracks=Object.fromEntries(["main","danger","ending"].map(name=>{
+   const audio=new Audio("assets/audio/team2_music_"+name+".mp3");
+   audio.preload=name==="main"?"auto":"metadata";audio.loop=name!=="ending";audio.volume=0;
+   return [name,audio];
+ }));
+ let target=null,muted=false,duck=false,frame=0,signature="",started=false,finishing=false;
+ const volume=.22;
+ const button=document.createElement("button");
+ button.type="button";button.textContent="🔊";button.title="Mute music";button.setAttribute("aria-label","Mute music");
+ button.style.cssText="position:fixed;right:14px;top:100px;z-index:10001;border:1px solid #e7d7ad;border-radius:9px;background:#233e32cc;color:white;padding:6px 9px;font-size:16px;cursor:pointer;display:none";
+ document.body.appendChild(button);
+ function play(a){if(a.paused&&!a.ended)a.play().catch(()=>{});}
+ function apply(ms=3000,force=false){
+   const key=[target,muted,duck,document.hidden].join("|");
+   if(!force&&key===signature)return;signature=key;cancelAnimationFrame(frame);
+   if(document.hidden){Object.values(tracks).forEach(a=>a.pause());return;}
+   const entries=Object.entries(tracks),from=entries.map(([,a])=>a.volume),to=entries.map(([n])=>n===target&&!muted?volume*(duck?.65:1):0);
+   if(target&&!muted)play(tracks[target]);
+   const start=performance.now();
+   function tick(now){
+     const t=Math.min(1,(now-start)/ms),s=t*t*(3-2*t);
+     entries.forEach(([,a],i)=>{a.volume=Math.max(0,Math.min(1,from[i]+(to[i]-from[i])*s));});
+     if(t<1)frame=requestAnimationFrame(tick);else entries.forEach(([,a],i)=>{if(to[i]===0)a.pause();});
+   }
+   frame=requestAnimationFrame(tick);
+ }
+ function set(name,quiet=false){if(finishing)return;const changed=target!==name;target=name;duck=quiet;apply(changed?3000:350);}
+ button.addEventListener("click",e=>{e.stopPropagation();muted=!muted;button.textContent=muted?"🔇":"🔊";button.title=muted?"Unmute music":"Mute music";button.setAttribute("aria-label",button.title);apply(500);});
+ document.addEventListener("visibilitychange",()=>{if(started)apply(600,true);});
+ document.addEventListener("pointerdown",()=>{if(started&&target&&!muted&&!document.hidden)play(tracks[target]);},true);
+ return {start(){started=true;button.style.display="block";set("main");},set,finish(){if(finishing)return;finishing=true;button.style.display="none";setTimeout(()=>{target=null;apply(3000);},1800);}};
+})();
 const splash=document.getElementById("title-screen"),fx=document.getElementById("title-effects"),c=fx.getContext("2d");
 let starting=false,raf;
 function animateTitle(ms){
@@ -46,7 +79,7 @@ function animateTitle(ms){
 }
 raf=requestAnimationFrame(animateTitle);
 function startGame(e){
- if(starting){e.preventDefault();e.stopImmediatePropagation();return;}starting=true;e.preventDefault();e.stopImmediatePropagation();cancelAnimationFrame(raf);splash.classList.add("starting");
+ if(starting){e.preventDefault();e.stopImmediatePropagation();return;}starting=true;e.preventDefault();e.stopImmediatePropagation();cancelAnimationFrame(raf);splash.classList.add("starting");window.candyBarMusic.start();
  try{const ac=new (window.AudioContext||window.webkitAudioContext)();ac.resume();[523,659,784,1047].forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.09;o.type="sine";o.frequency.value=f;g.gain.setValueAtTime(.001,t);g.gain.exponentialRampToValueAtTime(.07,t+.025);g.gain.exponentialRampToValueAtTime(.001,t+.35);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+.36);});setTimeout(()=>ac.close(),1000);}catch{}
  setTimeout(showStory,500);
 }
