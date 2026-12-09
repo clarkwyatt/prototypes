@@ -370,7 +370,7 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
     if(gameState.panel===25&&treeMonster.phase!=="waiting"&&treeMonster.hp>0)return false;
     const exit = currentPanel().exits[direction];
     if (!exit) return false;
-    if(gameState.panel===25&&exit.panel===20){if(!carrotCollected||!treeSpeechDone){if(elapsed-treeWarning>2&&!activeObject){treeWarning=elapsed;sevenMessage(!carrotCollected?"I should collect the Golden Carrot before leaving.":"The Talking Tree has something to tell me.");}return false;}}
+    if(gameState.panel===25&&exit.panel===20){if(!carrotCollected||!treeSpeechDone){if(elapsed-treeWarning>2&&!activeObject){treeWarning=elapsed;sevenMessage(!carrotCollected?"I should collect the Golden Carrot before leaving.":"The Talking Tree has something to tell me.");}return false;}startTreeEnding();return false;}
     if(exit.panel===25&&!gameState.inventory.includes('Lightning Wand')){if(elapsed-treeWarning>2){treeWarning=elapsed;sevenMessage('I should find a way to defeat the Talking Tree Monster before continuing.');}return false;}
     if([[21,22],[22,21],[24,19],[19,24]].some(([a,b])=>gameState.panel===a&&exit.panel===b)){if(!activeObject&&elapsed-roseWarning>2){roseWarning=elapsed;sevenMessage("A mysterious magical force blocks the path. The forest will not let you pass.");}return false;}
     const panelOneLink=gameState.panel===1 || exit.panel===1;
@@ -432,7 +432,6 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
     if (isSolid(hero.x,hero.y)) {gameState.panel=old;hero.x=ox;hero.y=oy;return false;}
     if(gameState.panel===6&&foxHintAssignments.size<3&&gameState.quest==="Explore the Forest"){gameState.quest="Talk To Fox Family";refreshUI();}
     if(gameState.panel===11&&foxHintAssignments.size>0&&(gameState.quest==="Talk To Fox Family"||gameState.quest==="Explore the Forest")){gameState.quest="Attack Flowers";refreshUI();}
-    if(old===25&&gameState.panel===20&&carrotCollected&&treeSpeechDone)startTreeEnding();
     if(gameState.panel===7)enterSeven();
     if(gameState.panel===8)enterCamp();
     if(gameState.panel===9&&!wizardStarted&&!wizardDone){gameState.quest="Search Mage's Hut";refreshUI();}
