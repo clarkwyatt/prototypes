@@ -1121,7 +1121,12 @@ ctx.restore();
     questText.textContent = gameState.quest;
     questText.style.whiteSpace="pre-line";
     if(controlsText)controlsText.textContent=hasSword?"Move: WASD / Arrow Keys | Attack: Right-click / Spacebar":"Move: WASD / Arrow Keys";
-    itemsText.textContent = gameState.inventory.length ? gameState.inventory.join(", ") : "Empty";
+    const counts=new Map();
+    for(const item of gameState.inventory){
+      const label=roseNames.includes(item)?"Golden Flower":item==="Elder Wood Shard"?"Elder Wood":item;
+      counts.set(label,(counts.get(label)||0)+1);
+    }
+    itemsText.textContent=Array.from(counts,([label,count])=>count>1?label+" x"+count:label).join(", ")||"Empty";
 
   }
   canvas.addEventListener("pointerdown", event => {
