@@ -1631,7 +1631,7 @@ const bubbleArt={normal:new Image(),shout:new Image()};
     const g=treeMonster;if(activeObject||g.hp<=0||g.phase!=="stunned"||elapsed-g.lastWand<1)return;
     const c=treeCrystals.find(([x,y])=>Math.hypot(hero.x-x,hero.y-y)<200&&Math.hypot(g.x-x,g.y-y)<200);
     if(!c)return;
-    g.lastWand=elapsed;g.lightning=c;g.hp=Math.max(1,g.hp-10);treeEffect("team3_wand_crystal_impact",...c,220);treeEffect("team3_tree_ignition",g.x,g.y-100,300);
+    wandPose(...c,.7);g.lastWand=elapsed;g.lightning=c;g.hp=Math.max(1,g.hp-10);treeEffect("team3_wand_crystal_impact",...c,220);treeEffect("team3_tree_ignition",g.x,g.y-100,300);
     treePhase("burning","burning",8);
   }
   function treeImage(name,x,y,w,h=w,alpha=1){
@@ -1671,7 +1671,7 @@ const bubbleArt={normal:new Image(),shout:new Image()};
     const img=frames[loop?index%4:Math.min(3,index)]||frames[0];
     if(!img)return;
     const size=340;
-    ctx.drawImage(img,g.x-size/2,g.y-size*.91,size,size);
+    if(g.phase==="defeated"){ctx.save();ctx.translate(g.x,g.y-65);ctx.rotate(-Math.PI/2*Math.min(1,Math.max(0,(elapsed-g.animationStart)/.55)));ctx.drawImage(img,-size/2,-size*.72,size,size);ctx.restore();}else ctx.drawImage(img,g.x-size/2,g.y-size*.91,size,size);
   }
   loadTreeSprites();
 
@@ -1784,12 +1784,13 @@ const bubbleArt={normal:new Image(),shout:new Image()};
     }
     const age=elapsed-lastSwing,pose=age<.3?"windup":age<.45?"strike":"recovery";
     const attacking=elapsed<swingUntil;
-    const frame=attacking?heroAttackSprites[attackFacing]?.[pose]:heroWalkingSprites[facing]?.[walking?"0"+(1+Math.floor(walkTime*8)%4):"01"];
+    const frame=(wandCastUntil>elapsed&&heroAttackSprites[wandFacing]?.wand)|| (attacking?heroAttackSprites[attackFacing]?.[pose]:heroWalkingSprites[facing]?.[walking?"0"+(1+Math.floor(walkTime*8)%4):"01"]);
     if(frame){const scale=heroSize/214;ctx.drawImage(frame,hero.x-128*scale,hero.y+heroSize/2-239*scale,256*scale,256*scale);}
     else if(heroImage.complete&&heroImage.naturalWidth){const w=heroSize*heroImage.naturalWidth/heroImage.naturalHeight;ctx.drawImage(heroImage,hero.x-w/2,hero.y-heroSize/2,w,heroSize);}
     drawSwing();drawFoxCall();drawCampHealth();drawTreeHealth();
   }
-  let attackFacing="south",facing="south",swingUntil=0,lastSwing=-Infinity,elapsed=0;
+  let attackFacing="south",facing="south",swingUntil=0,lastSwing=-Infinity,elapsed=0,wandCastUntil=0,wandFacing="south";
+  function wandPose(x,y,duration){const dx=x-hero.x,dy=y-hero.y;wandFacing=Math.abs(dx)>Math.abs(dy)?(dx>0?"east":"west"):(dy>0?"south":"north");facing=wandFacing;wandCastUntil=elapsed+duration;keys.clear();}
   const heroAttackSprites={north:{},south:{},west:{},east:{}},heroWalkingSprites={north:{},south:{},west:{},east:{}};
 async function loadHeroAttackSprites(){
  const response=await fetch('./assets/team3_hero_attack_sprites_v1.zip',{cache:'no-store'});
@@ -1804,7 +1805,7 @@ async function loadHeroAttackSprites(){
   if(view.getUint32(pos,true)!==0x02014b50)throw Error('Invalid ZIP directory');
   const method=view.getUint16(pos+10,true),size=view.getUint32(pos+20,true),n=view.getUint16(pos+28,true),extra=view.getUint16(pos+30,true),comment=view.getUint16(pos+32,true),offset=view.getUint32(pos+42,true);
   const name=new TextDecoder().decode(new Uint8Array(bytes,pos+46,n));pos+=46+n+extra+comment;
-  const match=name.match(/team3_hero_attack_(forward|back|left|right)_(ready|windup|strike|recovery)\.png$/);
+  const match=name.match(/team3_hero_attack_(forward|back|left|right)_(ready|windup|strike|recovery|wand)\.png$/);
   if(!match)continue;
   const start=offset+30+view.getUint16(offset+26,true)+view.getUint16(offset+28,true);
   let blob=new Blob([new Uint8Array(bytes,start,size)]);
@@ -1899,7 +1900,7 @@ async function loadHeroWalkingSprites(){
     }
   }
   function swingSword(){
-    if(!hasSword||wandWaiting||wandShot)return;
+    if(!hasSword||wandWaiting||wandShot||elapsed<wandCastUntil)return;
     if(restStart!==null||activeObject||modal.classList.contains("open")||elapsed<swingUntil)return;
     lastSwing=elapsed;swingUntil=elapsed+.9;attackFacing=facing;strikeDone=false;
   }
@@ -1971,7 +1972,7 @@ async function loadHeroWalkingSprites(){
     if(!wandHere()||wandShot)return;
     const target=wandTargets.filter(g=>!g.down&&Math.hypot(hero.x-g.cx,hero.y-g.cy)<360).sort((a,b)=>Math.hypot(hero.x-a.cx,hero.y-a.cy)-Math.hypot(hero.x-b.cx,hero.y-b.cy))[0];
     if(!target){closePopup();return;}
-    wandWaiting=false;closePopup();wandShot={target,start:performance.now()};keys.clear();
+    wandWaiting=false;closePopup();wandShot={target,start:performance.now()};wandPose(target.cx,target.cy,1.15);
   }
   function wandUpdate(now){
     if(gameState.panel!==4||!wandHere())return;
@@ -2007,7 +2008,7 @@ async function loadHeroWalkingSprites(){
     updateGoblins(dt);
     updateRest(now);
     walking=false;
-    if (!wandWaiting&&!wandShot&&restStart===null&&!modal.classList.contains("open")&&elapsed>=swingUntil) {
+    if (!wandWaiting&&!wandShot&&elapsed>=wandCastUntil&&restStart===null&&!modal.classList.contains("open")&&elapsed>=swingUntil) {
       let dx = Number(keys.has("d") || keys.has("ArrowRight")) - Number(keys.has("a") || keys.has("ArrowLeft"));
       let dy = Number(keys.has("s") || keys.has("ArrowDown")) - Number(keys.has("w") || keys.has("ArrowUp"));
       if (dx && dy) { dx *= Math.SQRT1_2; dy *= Math.SQRT1_2; }
