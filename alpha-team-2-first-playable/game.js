@@ -1068,6 +1068,23 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
  function drawParty(){if(climbing||scene)return;for(const key of ["bunnyParty","dogParty"]){const p=partyPositions[key];if((!state.world[key]&&!(panel===25&&state.world.monsterDefeated))||!p)continue;if(key==="bunnyParty"&&bunnyReady){const f=bunnyFrames[p.dir]||bunnyFrames.down;drawCampSprite(f[p.moving?Math.floor(performance.now()/140)%f.length:0],p.x,p.y,110);}if(key==="dogParty"&&dogReady)drawCampSprite(dogFrames[p.dir]||dogFrames.down,p.x,p.y+(p.moving?Math.sin(performance.now()/90)*2:0),90);}}
 
  let boss=null,endingTime=-1,defeatedMonster=null,departure=false;
+ const closingLines=["With courage and a little candy-powered cleverness, the brave little cat defeated the Candy Monster!","Candy Bar Land was a safer place, and our little hero had made two wonderful new friends along the way.","But what could the mysterious key unlock? Together, the three friends set off to find out."];
+ const closingArt=closingLines.map((_,i)=>{const im=new Image();im.src="art/team2_ending_cutscene_0"+(i+1)+".webp";return im;});
+ let closingStarted=false,closingDone=false;
+ function showClosingStory(){
+   if(closingStarted)return;closingStarted=true;keys.clear();
+   for(const id of ["team2hud","t2controls","debug-nav"]){const node=el(id);if(node)node.style.visibility="hidden";}
+   ftue.style.visibility="hidden";
+   const screen=document.createElement("div");screen.id="story-screen";screen.setAttribute("role","button");screen.setAttribute("aria-label","Click to continue");screen.style.position="fixed";
+   screen.innerHTML='<div id="story-card"><img id="story-image" alt=""><div id="story-narration"></div><div id="story-continue">Click to Continue</div></div>';
+   document.body.appendChild(screen);
+   const card=screen.querySelector("#story-card"),image=screen.querySelector("#story-image"),narration=screen.querySelector("#story-narration");
+   let index=0,busy=true;
+   function render(){image.src=closingArt[index].src;narration.textContent=closingLines[index];}
+   render();requestAnimationFrame(()=>{screen.classList.add("visible");setTimeout(()=>busy=false,550);});
+   screen.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();if(busy)return;busy=true;card.style.opacity="0";if(index<closingLines.length-1){setTimeout(()=>{index++;render();card.style.opacity="1";setTimeout(()=>busy=false,260);},260);return;}screen.style.background="#000";setTimeout(()=>{screen.classList.remove("visible");setTimeout(()=>{screen.remove();closingDone=true;endingTime=1.5;},550);},500);});
+ }
+
  function walkDeparture(dt){const targetY=hero.x<770||hero.x>865?Math.max(420,hero.y): -260;const dx=816-hero.x,dy=targetY-hero.y;const d=Math.hypot(dx,dy);if(d>2){const step=Math.min(d,190*dt);hero.x+=dx/d*step;hero.y+=dy/d*step;facing=bossDir(dx,dy);walking=true;walkTime+=dt;}else walking=false;let leader=hero;for(const key of ["bunnyParty","dogParty"]){const p=partyPositions[key];if(!p)continue;const dx=leader.x-p.x,dy=leader.y-p.y,d=Math.hypot(dx,dy);p.moving=d>75;if(p.moving){const step=Math.min(d-75,235*dt);p.x+=dx/d*step;p.y+=dy/d*step;p.dir=bossDir(dx,dy);}leader=p;}if(hero.y<=-258&&leader.y<-60){endingTime=0;departure=false;walking=false;}}
 
  function clueQuest(){state.quest=!state.world.mysteryKey?"Examine Candy Monster":!state.world.bunnyClue||!state.world.dogClue?"Talk to Snickers Bunny and Twix Dog":"Leave the Monster’s Den";refreshUI();}
@@ -1191,7 +1208,7 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
    if(!blocked(hero.x,y))hero.y=y;
  }
  function update(now){
-   const dt=Math.min((now-lastTime)/1000,.04);lastTime=now;if(departure){walkDeparture(dt);draw();requestAnimationFrame(update);return;}if(endingTime>=0){endingTime+=dt;draw();requestAnimationFrame(update);return;}
+   const dt=Math.min((now-lastTime)/1000,.04);lastTime=now;if(departure){walkDeparture(dt);draw();requestAnimationFrame(update);return;}if(endingTime>=0){if(!closingStarted){endingTime=Math.min(1.5,endingTime+dt);syncFtue();if(endingTime>=1.5)showClosingStory();}else if(closingDone)endingTime+=dt;draw();requestAnimationFrame(update);return;}
    let dx=Number(keys.has("ArrowRight")||keys.has("d"))-Number(keys.has("ArrowLeft")||keys.has("a"));
    let dy=Number(keys.has("ArrowDown")||keys.has("s"))-Number(keys.has("ArrowUp")||keys.has("w"));
 
@@ -1206,7 +1223,7 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
 
 
  window.addEventListener("resize",resize);
- window.addEventListener("keydown",e=>{if(catScreen.isConnected||scene)return;if(!overlay.hidden){if(e.key==="Escape")closePopup();return;}if((e.code==="Space"||e.key===" ")&&canFireCandy()){e.preventDefault();if(!e.repeat)fireCandy();return;}keys.add(e.key.length===1?e.key.toLowerCase():e.key);if(e.key.startsWith("Arrow")||e.key===" ")e.preventDefault();});
+ window.addEventListener("keydown",e=>{if(endingTime>=0||departure||catScreen.isConnected||scene)return;if(!overlay.hidden){if(e.key==="Escape")closePopup();return;}if((e.code==="Space"||e.key===" ")&&canFireCandy()){e.preventDefault();if(!e.repeat)fireCandy();return;}keys.add(e.key.length===1?e.key.toLowerCase():e.key);if(e.key.startsWith("Arrow")||e.key===" ")e.preventDefault();});
  window.addEventListener("keyup",e=>keys.delete(e.key.length===1?e.key.toLowerCase():e.key));
  window.addEventListener("blur",()=>{keys.clear();});
  // Development-only console navigation, including the kidnapping panel.
