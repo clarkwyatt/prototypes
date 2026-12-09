@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Alpha OC — Team 1 First Playable</title>
+<title>Cat Planet</title>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap');
 *{box-sizing:border-box}
@@ -54,6 +54,13 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 .interaction-btn.secondary{background:linear-gradient(#f0dfb7,#e6d4a7);color:#485b4c;box-shadow:0 4px 0 #bca979}
 .interaction-btn:hover{filter:brightness(1.08)}
 .interaction-close{position:absolute;right:10px;top:8px;width:28px;height:28px;border:0;border-radius:50%;background:#e6d4a7;color:#485b4c;font-size:18px;font-weight:900;line-height:1;cursor:pointer}
+#title-screen{position:absolute;inset:0;z-index:10000;background:#000 url('art/team1_title_screen.webp') center/100% 100% no-repeat;cursor:pointer;overflow:hidden;transition:opacity .65s ease}
+#title-screen::after{content:"";position:absolute;inset:0;background:#000;opacity:0;transition:opacity .5s ease;pointer-events:none}
+#title-screen.starting::after{opacity:1}
+#title-screen.reveal{opacity:0;pointer-events:none}
+#start-message{position:absolute;bottom:8%;left:0;width:100%;text-align:center;color:white;font:200 clamp(12px,1.65vw,27px)/1.4 'Segoe UI Light','Helvetica Neue',Arial,sans-serif;letter-spacing:.22em;text-shadow:0 2px 8px #000;animation:titlePulse 3s ease-in-out infinite}
+@keyframes titlePulse{0%,100%{opacity:1}50%{opacity:.35}}
+@media(prefers-reduced-motion:reduce){#start-message{animation:none}}
 </style>
 </head>
 <body>
@@ -65,11 +72,26 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 <div class="compass" role="img" aria-label="Compass, north is up"><b class="n">N</b><b class="e">E</b><b class="s">S</b><b class="w">W</b><i></i></div>
 </div>
 <div class="controls-help" aria-label="Game controls"><strong>Controls</strong><span>Move: WASD / Arrow Keys</span></div>
+<div id="title-screen" role="button" tabindex="0" aria-label="Start Cat Planet"><canvas id="title-effects" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none"></canvas><div id="start-message">PRESS ANY KEY TO START</div></div>
 </main>
 <script>
-const gameScript=document.createElement("script");
-gameScript.src=`game.js?v=${Date.now().toString(36)}`;
-document.body.appendChild(gameScript);
+const splash=document.getElementById("title-screen"),fx=document.getElementById("title-effects"),c=fx.getContext("2d");
+let starting=false,raf;
+function animateTitle(ms){
+ const w=fx.clientWidth,h=fx.clientHeight,t=ms/1000;if(fx.width!==w||fx.height!==h){fx.width=w;fx.height=h;}c.clearRect(0,0,w,h);
+ c.globalCompositeOperation="screen";
+ for(const [nx,ny,r,phase,color] of [[.92,.64,.09,0,"55,160,255"],[.089,.47,.045,2,"255,180,50"],[.033,.56,.045,4,"210,65,255"],[.82,.70,.04,1,"210,65,255"]]){
+ const x=nx*w,y=ny*h,rad=r*h,g=c.createRadialGradient(x,y,0,x,y,rad);g.addColorStop(0,"rgba("+color+"," +(.18+.08*Math.sin(t*2+phase))+")");g.addColorStop(1,"rgba("+color+",0)");c.fillStyle=g;c.fillRect(x-rad,y-rad,rad*2,rad*2);}
+ for(let i=0;i<24;i++){const p=(t*.23+i*.618)%1,x=(.91+Math.sin(i*2.4+p*4)*.045)*w,y=(.74-p*.23)*h;c.globalAlpha=Math.sin(p*Math.PI)*.65;c.fillStyle="#b9f5ff";c.fillRect(x,y,Math.max(1,h*.0025),Math.max(1,h*.0025));}c.globalAlpha=1;c.globalCompositeOperation="source-over";
+ if(!starting)raf=requestAnimationFrame(animateTitle);
+}
+raf=requestAnimationFrame(animateTitle);
+function startGame(e){
+ if(starting)return;starting=true;e.preventDefault();e.stopImmediatePropagation();window.removeEventListener("keydown",startGame,true);cancelAnimationFrame(raf);splash.classList.add("starting");
+ try{const ac=new (window.AudioContext||window.webkitAudioContext)();ac.resume();[523,659,784,1047].forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.09;o.type="sine";o.frequency.value=f;g.gain.setValueAtTime(.001,t);g.gain.exponentialRampToValueAtTime(.07,t+.025);g.gain.exponentialRampToValueAtTime(.001,t+.35);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+.36);});setTimeout(()=>ac.close(),1000);}catch{}
+ setTimeout(()=>{const gameScript=document.createElement("script");gameScript.src="game.js?v="+Date.now().toString(36);gameScript.onload=()=>{splash.classList.add("reveal");setTimeout(()=>splash.remove(),700);};gameScript.onerror=()=>{splash.classList.remove("starting");starting=false;window.addEventListener("keydown",startGame,true);raf=requestAnimationFrame(animateTitle);};document.body.appendChild(gameScript);},500);
+}
+window.addEventListener("keydown",startGame,true);splash.addEventListener("click",startGame);
 </script>
 </body>
 </html>
