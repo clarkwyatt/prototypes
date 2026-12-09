@@ -314,7 +314,7 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
       if([10,15,20,25].includes(n)){
         const gates={10:[[780,1050],[460,940]],15:[[580,890],[440,890]],20:[[920,1150],[720,1030]],25:[[810,1000],null]}[n];
         if(x<55||x>1577||(y<55&&(x<gates[0][0]||x>gates[0][1]))||(y>905&&(!gates[1]||x<gates[1][0]||x>gates[1][1])))return true;
-        if(n===25)return lateScenery[n].some(o=>polygonBlocks(x,y,o[2],12))||!polygonBlocks(x,y,latePaths[n],28);
+        if(n===25)return !polygonBlocks(x,y,latePaths[n],28);
         if(polygonBlocks(x,y,latePaths[n],12))return false;
         if(n===10||n===15){
           if(lateScenery[n].some(o=>polygonBlocks(x,y,o[2],12)))return true;
@@ -1581,7 +1581,7 @@ const bubbleArt={normal:new Image(),shout:new Image()};
   function treeBlocked(x,y){
     if(gameState.panel!==25||treeMoving)return false;
     const g=treeMonster;
-    return (g.hp>0&&Math.hypot(x-g.x,y-g.y)<76&&Math.hypot(x-g.x,y-g.y)<Math.hypot(hero.x-g.x,hero.y-g.y))||treeAcorns.some(a=>a.grounded&&Math.hypot(x-a.x,y-a.y)<40&&Math.hypot(x-a.x,y-a.y)<Math.hypot(hero.x-a.x,hero.y-a.y));
+    return false;
   }
   function treeUpdate(dt){
     if(gameState.panel!==25||activeObject||modal.classList.contains("open"))return;
@@ -1590,6 +1590,7 @@ const bubbleArt={normal:new Image(),shout:new Image()};
     if(g.phase==="knockout"||g.phase==="defeated")return;
     for(let i=treeEffects.length-1;i>=0;i--)if(elapsed-treeEffects[i].start>treeEffects[i].duration)treeEffects.splice(i,1);
     for(const a of treeAcorns)if(!a.grounded&&elapsed>=a.land){a.grounded=true;treeEffect("team3_tree_acorn_impact",a.x,a.y,145);if(Math.hypot(hero.x-a.x,hero.y-a.y)<65)treeDamage(10);}
+    for(let i=treeAcorns.length-1;i>=0;i--)if(treeAcorns[i].grounded)treeAcorns.splice(i,1);
     if(g.phase==="burning"){if(elapsed>=g.until){treeEffect("team3_tree_burnout",g.x,g.y-85,260);treePhase("approach","idle",1);}return;}
     if(g.phase==="charging"){
       const ox=g.x,oy=g.y;treeMove(g.vx*620*dt,g.vy*620*dt);
@@ -1603,8 +1604,9 @@ const bubbleArt={normal:new Image(),shout:new Image()};
     if(g.phase==="approach"&&elapsed<g.until){
       const dx=hero.x-g.x,dy=hero.y-g.y,d=Math.hypot(dx,dy);if(d>175){treeFace(dx,dy);g.animation="walk";treeMove(dx/d*100*dt,dy/d*100*dt);}else g.animation="idle";return;
     }
+    if(g.phase==="recover"&&g.animation==="slam_attack"&&!g.thornHit&&Math.hypot(hero.x-g.x,hero.y-g.y)<=255*Math.min(1,(elapsed-g.animationStart)/.65)){g.thornHit=true;treeDamage(20);}
     if(elapsed<g.until)return;
-    if(g.phase==="slamWind"){treeEffect("team3_tree_thorn_ring",g.x,g.y,510,.8);treeEffect("team3_tree_root_impact",g.x,g.y,260);if(Math.hypot(hero.x-g.x,hero.y-g.y)<255)treeDamage(20);treePhase("recover","slam_attack",.85);return;}
+    if(g.phase==="slamWind"){treeEffect("team3_tree_thorn_ring",g.x,g.y,510,.85);treeEffect("team3_tree_root_impact",g.x,g.y,260);g.thornHit=false;treePhase("recover","slam_attack",.85);return;}
     if(g.phase==="chargeWind"){treePhase("charging","charging",1.65);return;}
     if(g.phase==="approach"){
       const dx=hero.x-g.x,dy=hero.y-g.y,d=Math.hypot(dx,dy)||1;treeFace(dx,dy);
@@ -1621,16 +1623,16 @@ const bubbleArt={normal:new Image(),shout:new Image()};
     for(let i=treeAcorns.length-1;i>=0;i--){const a=treeAcorns[i];if(a.grounded&&inSwing(a.x,a.y,150)){treeEffect("team3_tree_acorn_break",a.x,a.y,135);treeAcorns.splice(i,1);}}
     if(g.hp<=0||g.phase==="waiting"||g.phase==="knockout")return;
     const [vx,vy]=vectors[attackFacing],dx=g.x-hero.x,dy=g.y-hero.y;
-    if(dx*vx+dy*vy<0||Math.hypot(dx,dy)>190||Math.abs(dx*vy-dy*vx)>100)return;
-    g.hp=Math.max(0,g.hp-(g.phase==="burning"?25:2));
+    if(g.phase==="burning"){if(Math.hypot(dx,dy)>270)return;}else if(dx*vx+dy*vy< -65||Math.hypot(dx,dy)>235||Math.abs(dx*vy-dy*vx)>145)return;
+    g.hp=Math.max(0,g.hp-(g.phase==="burning"?40:2));
     if(!g.hp){treePhase("defeated","defeated",Infinity);treeAcorns.length=treeEffects.length=0;gameState.quest="Adventure Complete";refreshUI();openPopup({name:"Victory!",actions:[{label:"OK",run:()=>null}]});modalCopy.textContent="You defeated the Talking Tree Monster! The enchanted forest is safe again.";}
   }
   function treeWand(){
     const g=treeMonster;if(activeObject||g.hp<=0||g.phase!=="stunned"||elapsed-g.lastWand<1)return;
-    const c=treeCrystals.find(([x,y])=>Math.hypot(hero.x-x,hero.y-y)<360&&Math.hypot(g.x-x,g.y-y)<350);
+    const c=treeCrystals.find(([x,y])=>Math.hypot(hero.x-x,hero.y-y)<360&&Math.hypot(g.x-x,g.y-y)<360);
     if(!c)return;
     g.lastWand=elapsed;g.lightning=c;g.hp=Math.max(1,g.hp-10);treeEffect("team3_wand_crystal_impact",...c,220);treeEffect("team3_tree_ignition",g.x,g.y-100,300);
-    treePhase("burning","burning",6);
+    treePhase("burning","burning",8);
   }
   function treeImage(name,x,y,w,h=w,alpha=1){
     const img=treeFX[name];if(!img)return;
@@ -1641,10 +1643,11 @@ const bubbleArt={normal:new Image(),shout:new Image()};
   }
   function drawTreeBattle(){
     if(gameState.panel!==25)return;const g=treeMonster;
+    if(g.hp>0&&gameState.inventory.includes("Lightning Wand")){ctx.save();const ring=(x,y,ready)=>{ctx.beginPath();ctx.arc(x,y,360,0,Math.PI*2);ctx.fillStyle=ready?"rgba(65,190,255,.12)":"rgba(65,150,255,.055)";ctx.strokeStyle=ready?"rgba(105,220,255,.8)":"rgba(80,170,255,.35)";ctx.lineWidth=ready?4:2;ctx.fill();ctx.stroke();};for(const [x,y] of treeCrystals)ring(x,y,Math.hypot(hero.x-x,hero.y-y)<360&&Math.hypot(g.x-x,g.y-y)<360);ring(hero.x,hero.y,true);ctx.restore();}
     if(g.phase==="slamWind")treeDanger(g.x,g.y,255,g.until-elapsed);
     if(g.phase==="chargeWind"){ctx.save();ctx.translate(g.x,g.y);ctx.rotate(Math.atan2(g.vy,g.vx));ctx.globalAlpha=.2+.25*(Math.floor(elapsed*6)%2);ctx.fillStyle="#ff4422";ctx.fillRect(0,-90,1020,180);ctx.restore();}
     for(const a of treeAcorns){if(a.grounded)treeImage("team3_tree_acorn_grounded",a.x,a.y-30,90);else{treeDanger(a.x,a.y,65,a.land-elapsed);treeImage("team3_tree_acorn_falling",a.x,a.y-35-Math.max(0,a.land-elapsed)*460,100);}}
-    for(const e of treeEffects)treeImage(e.name,e.x,e.y,e.size,e.size,1-(elapsed-e.start)/e.duration);
+    for(const e of treeEffects){const p=Math.max(0,Math.min(1,(elapsed-e.start)/e.duration));if(e.name==="team3_tree_thorn_ring"){const radius=255*Math.min(1,p/.76);treeImage(e.name,e.x,e.y,radius*2,radius*2,p<.76?1:1-(p-.76)/.24);ctx.save();ctx.strokeStyle="rgba(174,76,37,.75)";ctx.lineWidth=5;ctx.beginPath();ctx.arc(e.x,e.y,radius,0,Math.PI*2);ctx.stroke();ctx.restore();}else treeImage(e.name,e.x,e.y,e.size,e.size,1-p);}
     if(g.phase==="charging")treeImage("team3_tree_charge_dust",g.x-g.vx*90,g.y-g.vy*90,180);
     if(g.phase==="burning"){
       for(let i=0;i<3;i++)treeImage("team3_tree_flame_0"+(1+Math.floor(elapsed*9+i)%4),g.x+(i-1)*65,g.y-110,155,190,.85);
@@ -1654,9 +1657,9 @@ const bubbleArt={normal:new Image(),shout:new Image()};
   }
   function drawTreeHealth(){
     const g=treeMonster;if(gameState.panel!==25||g.phase==="waiting"||g.phase==="defeated")return;
-    ctx.save();const bar=(x,y,w,h,p,color,label)=>{ctx.fillStyle="#241d25";ctx.fillRect(x-3,y-3,w+6,h+6);ctx.fillStyle=color;ctx.fillRect(x,y,w*p,h);ctx.fillStyle="white";ctx.font="bold 20px sans-serif";ctx.textAlign="center";ctx.fillText(label,x+w/2,y-8);};
-    bar(596,45,440,17,g.playerHP/100,g.playerHP<=25?(Math.floor(elapsed*5)%2?"#ff3535":"#8e2222"):g.playerHP<=50?"#eac332":"#49ce62","PLAYER");
-    bar(596,96,440,17,g.hp/300,"#bc434c","TALKING TREE MONSTER");ctx.restore();
+    ctx.save();const bar=(x,y,w,h,p,color,label)=>{ctx.fillStyle="#36262b";ctx.fillRect(x-3,y-3,w+6,h+6);ctx.strokeStyle="#e8d4a2";ctx.lineWidth=3;ctx.strokeRect(x-3,y-3,w+6,h+6);ctx.fillStyle=color;ctx.fillRect(x,y,w*p,h);ctx.fillStyle="white";ctx.font="bold 23px sans-serif";ctx.textAlign="center";ctx.strokeStyle="#442c2a";ctx.lineWidth=4;ctx.strokeText(label,x+w/2,y-12);ctx.fillText(label,x+w/2,y-12);};
+    bar(638,114,356,18,g.playerHP/100,g.playerHP<=25?(Math.floor(elapsed*5)%2?"#ff3535":"#8e2222"):g.playerHP<=50?"#eac332":"#49ce62","PLAYER HEALTH");
+    bar(516,890,600,18,g.hp/300,"#bc434c","TALKING TREE MONSTER");ctx.restore();
   }
 
   function drawTreeMonster(){
