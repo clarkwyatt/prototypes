@@ -892,7 +892,8 @@ function updateGoblins(dt){
   const roseSpots=[
     [16,0,981,201,20,20],[16,1,825,582,24,20],
     [17,2,440,671,46,30],[17,3,876,642,52,29],
-    [21,4,870,209,49,30]
+    [21,4,870,209,49,30],
+    [18,0,501,87,52,34],[18,4,930,550,53,35],[18,2,802,737,58,37]
   ];
   for(const [panel,i,x,y,rx,ry] of roseSpots){
     const outline=roseScale(Array.from({length:12},(_,j)=>[x+Math.cos(j*Math.PI/6)*rx,y+Math.sin(j*Math.PI/6)*ry]));
@@ -914,7 +915,7 @@ function updateGoblins(dt){
       gameState.inventory=gameState.inventory.filter(item=>item!=="Golden Rose Compass");
       gameState.quest="Continue your adventure";
       roseArrow.style.display="none";refreshUI();closePopup();
-      return "The Golden Rose Compass has exhausted its magic. It crumbles into golden dust and vanishes.";
+      return ["The Golden Rose Compass has exhausted its magical energy. It disintegrates into a shimmering cloud of golden dust."];
     }
     gameState.quest="Follow Compass Arrow";refreshUI();closePopup();return null;
   }
