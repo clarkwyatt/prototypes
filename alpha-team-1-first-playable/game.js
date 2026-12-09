@@ -1206,12 +1206,21 @@
       default: return false;
     }
   }
+  function dropCarriedMeat(){
+    if(endingStarted||caught||dialogOpen||brewing||fishingGame)return false;
+    if(panel===4&&bossStarted&&bossFed<5&&bossSources.size>=5&&bossMeat===5){
+      bossBait.push({x:hero.x,y:hero.y});bossMeat=0;updateHud();return true;
+    }
+    if(panel===18&&carrying){
+      if(!blocked(hero.x,hero.y)){carrying=false;meat.push({x:hero.x,y:hero.y,used:false,placed:true});}
+      return true;
+    }
+    return false;
+  }
   canvas.addEventListener("click",e=>{
     if(fishingGame){if(fishingGame.state==="aim"){castFishing();}return;}
     if(caught||dialogOpen||brewing)return;
-    if(panel===4&&bossStarted&&bossFed<5&&bossSources.size>=5&&bossMeat===5){
-      bossBait.push({x:hero.x,y:hero.y});bossMeat=0;updateHud();return;
-    }
+    if(panel===4&&dropCarriedMeat())return;
     if(panel===18){
       const bounds=canvas.getBoundingClientRect();
       const x=(e.clientX-bounds.left)/bounds.width,y=(e.clientY-bounds.top)/bounds.height;
@@ -1262,11 +1271,7 @@
         // Trackpad-friendly: any click in the maze drops the carried meat
         // at the cat's feet, rather than requiring a tiny click near the cat.
         // Do not place bait inside hedge collision.
-        if(!blocked(hero.x,hero.y)){
-          const drop={x:hero.x,y:hero.y};carrying=false;
-          meat.push({...drop,used:false,placed:true});
-          // Dogs notice placed meat only when their cone actually turns toward it.
-        }
+        dropCarriedMeat();
       }
       return;
     }
@@ -3214,6 +3219,7 @@
       ||([20,25].includes(panel)&&!parentsReunited);
     window.catPlanetMusic?.set(dangerActive?'danger':'main',dialogOpen);
     if(fishingGame){updateFishing(dt);draw();requestAnimationFrame(update);return;}
+    const controlText=controlsHud?.querySelector("span");const hint=(panel===18||panel===4)?"Move: WASD / Arrow Keys · Drop Meat: Click / Space":"Move: WASD / Arrow Keys";if(controlText&&controlText.textContent!==hint)controlText.textContent=hint;
     let dx=0,dy=0;
     if(keys.has("ArrowLeft")||keys.has("a")) dx--;
     if(keys.has("ArrowRight")||keys.has("d")) dx++;
@@ -3244,7 +3250,7 @@
     requestAnimationFrame(update);
   }
   addEventListener("resize",resize);
-  addEventListener("keydown",e=>{if(endingStarted)return;const k=e.key.length===1?e.key.toLowerCase():e.key;if(fishingGame){if(k==="Escape"){stopFishing();return;}if(k===" "&&!e.repeat){castFishing();e.preventDefault();return;}}if(k==="Escape"&&dialogOpen)closeInteraction();keys.add(k);if(k.startsWith("Arrow"))e.preventDefault();});
+  addEventListener("keydown",e=>{if(endingStarted)return;const k=e.key.length===1?e.key.toLowerCase():e.key;if(fishingGame){if(k==="Escape"){stopFishing();return;}if(k===" "&&!e.repeat){castFishing();e.preventDefault();return;}}if(k===" "&&!e.repeat&&dropCarriedMeat()){e.preventDefault();return;}if(k==="Escape"&&dialogOpen)closeInteraction();keys.add(k);if(k.startsWith("Arrow"))e.preventDefault();});
   addEventListener("keyup",e=>keys.delete(e.key.length===1?e.key.toLowerCase():e.key));
   addEventListener("blur",()=>keys.clear());
   updateHud();
