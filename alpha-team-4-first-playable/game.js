@@ -1102,6 +1102,21 @@ function showDialogueCard(message){
  layer.hidden=false;
  done.focus();
 }
+let ftueStage=0;
+const ftue=document.createElement('div'),ftueControls=document.querySelector('.controls');
+ftue.setAttribute('role','status');
+ftue.style.cssText='position:absolute;left:0;bottom:calc(100% + 8px);width:max-content;max-width:min(340px,80vw);box-sizing:border-box;padding:9px 13px;border:2px solid #e7d7ad;border-radius:12px;background:#233e32ed;color:#fff9e8;font:800 clamp(11px,1.1vw,16px)/1.35 Nunito,system-ui,sans-serif;text-align:left;box-shadow:0 4px 12px #0004;pointer-events:none;opacity:0;transition:opacity .25s ease;visibility:hidden';
+ftueControls?.appendChild(ftue);
+function showFtue(stage){
+ ftueStage=stage;
+ if(stage===3){ftue.style.opacity='0';setTimeout(()=>ftue.remove(),260);return;}
+ ftue.textContent=stage===1?'Use WASD or Arrow Keys to move':'Click highlighted objects or characters to interact';
+ ftue.style.visibility='visible';ftue.style.opacity='1';
+}
+function updateFtueVisibility(){
+ if(ftueStage!==1&&ftueStage!==2)return;
+ ftue.style.visibility=activeObject||!layer.hidden||knockedOut||document.querySelector('#story-screen')||document.querySelector('#title-screen')||document.querySelector('#debug-menu:not([hidden])')?'hidden':'visible';
+}
 function openPopup(object){
  if(treehouseIntro||activeObject||!visibleObjects().includes(object)||!canInteract(object)||!nearby(object))return;
  activeObject=object;
@@ -1132,6 +1147,7 @@ function openPopup(object){
   actionsEl.appendChild(button);
  }
  layer.hidden=false;
+ if(ftueStage===2)showFtue(3);
  closeButton.focus();
 }
 function visibleObjects(){
@@ -1922,6 +1938,7 @@ function tick(now){
  updateTreehouseFeatures(document.querySelector('.treehouse-room'));
  const el=document.querySelector('#room-hero');el.style.left=roomHero.x+'%';el.style.top=roomHero.y+'%';
  heroWalking=Math.hypot(roomHero.x-oldRoomX,roomHero.y-oldRoomY)>.001;if(heroWalking)heroWalkTime+=dt;
+ if(ftueStage===1&&(rx||ry)&&heroWalking&&!activeObject)showFtue(2);
  paintRoomHero();
  }else if(!activeObject){
  let dx=Number(keys.has('ArrowRight')||keys.has('d'))-Number(keys.has('ArrowLeft')||keys.has('a'));
@@ -1933,9 +1950,10 @@ function tick(now){
  const oldX=hero.x,oldY=hero.y;
  moveHero(dx*hero.speed*dt,dy*hero.speed*dt);
  heroWalking=Math.hypot(hero.x-oldX,hero.y-oldY)>.01;if(heroWalking)heroWalkTime+=dt;
+ if(ftueStage===1&&(dx||dy)&&heroWalking&&!knockedOut)showFtue(2);
  updateGoblins(dt);updateDragon(dt);
  }
- draw();requestAnimationFrame(tick);
+ updateFtueVisibility();draw();requestAnimationFrame(tick);
 }
 window.addEventListener('keydown',e=>{const key=e.key.length===1?e.key.toLowerCase():e.key;if(e.code==='Space'&&!activeObject&&!treehouseIntro&&!e.target.closest('button,input,select,textarea,[contenteditable]')){e.preventDefault();if(!e.repeat)swingSword();return;}if(key.startsWith('Arrow'))e.preventDefault();if(key==='Escape'&&activeObject){e.preventDefault();closePopup()}else keys.add(key)});
 window.addEventListener('keyup',e=>keys.delete(e.key.length===1?e.key.toLowerCase():e.key));
@@ -2109,6 +2127,7 @@ function showInteriorDescription(feature){
  }
  activeObject={name:feature.name};titleEl.textContent=feature.name;
  showDialogueCard(description);
+ if(ftueStage===2)showFtue(3);
  if(found){
   appendItemReward('an Emerald');
  }
@@ -2232,7 +2251,7 @@ function showTreehouse(){
   treehouseIntro=false;scene.hidden=true;placeHeroSafely(340,390);keys.clear();canvas.focus({preventScroll:true});
  };
 }
-heroSpritesReady.then(()=>{if(!heroSprites.south[0])throw Error('No forward sprite decoded');showTreehouse();last=performance.now();requestAnimationFrame(tick);}).catch(error=>{setQuest('Sprite error: '+error.message);console.error(error);});
+heroSpritesReady.then(()=>{if(!heroSprites.south[0])throw Error('No forward sprite decoded');showTreehouse();showFtue(1);last=performance.now();requestAnimationFrame(tick);}).catch(error=>{setQuest('Sprite error: '+error.message);console.error(error);});
 // Internal foundation API for later student-designed content.
 window.team4={panels,hero,inventory,flags,setQuest,addItem,removeItem,openPopup,closePopup,get panel(){return panel}};
 })();
