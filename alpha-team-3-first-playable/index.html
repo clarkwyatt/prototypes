@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Alpha OC Team 3 — First Playable</title>
+<title>The Action Quest</title>
 <style>
 :root{--cream:#fff9eb;--gold:#e7d7ad;--green:#28704f;--ink:#31483c}
 *{box-sizing:border-box}
@@ -33,21 +33,50 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 #modal-close{position:absolute;right:10px;top:8px;width:28px;height:28px;border:0;border-radius:50%;background:#e6d4a7;color:#485b4c;font-size:18px;font-weight:900;cursor:pointer}
 @media(pointer:coarse){.touch{display:grid}}
 @media(max-width:600px){.hud{inset:8px 8px auto;gap:5px}.quest{min-width:0;max-width:40vw;padding:7px 8px;font-size:10px}.inventory{min-width:90px;padding:7px;font-size:10px}.compass{width:55px;height:55px;font-size:9px}.compass i{width:15px;height:15px}.controls{left:8px;bottom:8px;padding:7px 8px;font-size:9px;max-width:48vw}.controls strong{display:block}}
+#title-screen{position:absolute;inset:0;z-index:10000;background:#000 url('art/team3_title_screen.webp') center/100% 100% no-repeat;cursor:pointer;overflow:hidden;transition:opacity .65s ease}
+#title-screen::after{content:"";position:absolute;inset:0;background:#000;opacity:0;transition:opacity .5s ease;pointer-events:none}
+#title-screen.starting::after{opacity:1}
+#title-screen.reveal{opacity:0;pointer-events:none}
+#start-message{position:absolute;bottom:8%;left:0;width:100%;text-align:center;color:white;font:200 clamp(12px,1.65vw,27px)/1.4 'Segoe UI Light','Helvetica Neue',Arial,sans-serif;letter-spacing:.22em;text-shadow:0 2px 8px #000;animation:titlePulse 3s ease-in-out infinite}
+@keyframes titlePulse{0%,100%{opacity:1}50%{opacity:.35}}
+@media(prefers-reduced-motion:reduce){#start-message{animation:none}}
+
+#title-screen.starting #start-message{animation:none;opacity:1}
+#game.title-active>.hud,#game.title-active>.debug,#game.title-active>.controls,#game.title-active>.touch{visibility:hidden}
 </style>
 </head>
 <body>
-<main id="game">
+<main id="game" class="title-active">
 <canvas id="world" aria-label="Top-down grassy game field with a placeholder character"></canvas>
 <div class="hud"><div class="quest"><strong>Quest</strong><span id="quest-text"></span></div><div class="inventory"><span>Inventory</span><b id="items">Empty</b></div><div class="compass" role="img" aria-label="Compass, north is up"><b class="n">N</b><b class="e">E</b><b class="s">S</b><b class="w">W</b><i></i></div></div>
 <div class="debug"><button id="debug-toggle" class="debug-toggle" type="button" aria-expanded="false">DEBUG</button><div id="debug-panel" class="debug-panel" hidden><label for="debug-select">Panel</label><select id="debug-select"></select><button id="debug-go" class="debug-go" type="button">GO</button><span id="debug-commit" class="debug-commit">Commit: Checking…</span></div></div>
 <div class="controls"><strong>Controls</strong><span>Move: WASD / Arrow Keys</span></div>
 <div class="touch" aria-label="Movement controls"><button data-dir="up" aria-label="Up">▲</button><button data-dir="left" aria-label="Left">◀</button><button data-dir="down" aria-label="Down">▼</button><button data-dir="right" aria-label="Right">▶</button></div>
 <section class="modal" id="modal" role="dialog" aria-modal="true" aria-label="Interaction"><div class="card"><button id="modal-close" type="button" aria-label="Close">×</button><h2 id="modal-title"></h2><div id="modal-copy"></div><div class="buttons" id="modal-buttons"></div></div></section>
+<div id="title-screen" role="button" tabindex="0" aria-label="Start The Action Quest"><canvas id="title-effects" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none"></canvas><div id="start-message">PRESS ANY KEY TO START</div></div>
 </main>
 <script>
-const script=document.createElement("script");
-script.src=`game.js?v=${Date.now().toString(36)}`;
-document.body.appendChild(script);
+const splash=document.getElementById("title-screen"),fx=document.getElementById("title-effects"),c=fx.getContext("2d");
+let starting=false,raf;
+function animateTitle(ms){
+ const w=fx.clientWidth,h=fx.clientHeight,t=ms/1000;if(fx.width!==w||fx.height!==h){fx.width=w;fx.height=h;}c.clearRect(0,0,w,h);
+ c.globalCompositeOperation="screen";
+ const glow=(px,py,r,phase,color,strength)=>{const x=px/1632*w,y=py/960*h,rad=r/960*h,g=c.createRadialGradient(x,y,0,x,y,rad);g.addColorStop(0,"rgba("+color+","+(strength*(.72+.28*Math.sin(t*2+phase)))+")");g.addColorStop(1,"rgba("+color+",0)");c.fillStyle=g;c.fillRect(x-rad,y-rad,rad*2,rad*2);};
+ for(const v of [[330,303,115,0,"55,170,255",.24],[214,228,36,1,"70,190,255",.25],[130,531,72,2,"55,190,255",.22],[1500,810,105,3,"60,180,255",.23],[679,502,42,4,"80,190,255",.18],[840,497,85,1,"255,195,35",.26],[1250,285,43,2,"190,65,255",.22],[1447,224,46,4,"190,65,255",.22],[1344,426,40,0,"190,65,255",.18]])glow(...v);
+ const sparkle=(x,y,r,alpha,color)=>{c.globalAlpha=alpha;c.fillStyle=color;c.beginPath();c.moveTo(x-r,y);c.quadraticCurveTo(x,y-r*.15,x,y-r);c.quadraticCurveTo(x+r*.15,y,x+r,y);c.quadraticCurveTo(x,y+r*.15,x,y+r);c.quadraticCurveTo(x-r*.15,y,x-r,y);c.fill();c.globalAlpha=1;};
+ for(let i=0;i<12;i++){const p=(t*.19+i/12)%1,angle=p*Math.PI*2+i*.4;const x=(330+Math.cos(angle)*94)/1632*w,y=(300+Math.sin(angle)*110)/960*h;sparkle(x,y,(2+2*Math.sin(p*Math.PI))/960*h,Math.sin(p*Math.PI)*.75,"#b9efff");}
+ for(let i=0;i<9;i++){const p=(t*.22+i*.618)%1,x=(840+Math.sin(i*2.4+p*3)*48)/1632*w,y=(540-p*115)/960*h;sparkle(x,y,4/960*h,Math.sin(p*Math.PI)*.8,"#fff2a0");}
+ for(let i=0;i<18;i++){const p=(t*.09+i*.618)%1,x=(650+(i*137%530)+Math.sin(p*6+i)*25)/1632*w,y=(790-(i*71%300)-p*35)/960*h;glow(x/w*1632,y/h*960,9,i,"255,218,65",Math.sin(p*Math.PI)*.6);}
+ c.globalAlpha=1;c.globalCompositeOperation="source-over";if(!starting)raf=requestAnimationFrame(animateTitle);
+}
+raf=requestAnimationFrame(animateTitle);
+function startGame(e){
+ e.preventDefault();e.stopImmediatePropagation();if(starting)return;starting=true;cancelAnimationFrame(raf);splash.classList.add("starting");
+ try{const ac=new (window.AudioContext||window.webkitAudioContext)();ac.resume();[523,659,784,1047].forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.09;o.type="sine";o.frequency.value=f;g.gain.setValueAtTime(.001,t);g.gain.exponentialRampToValueAtTime(.07,t+.025);g.gain.exponentialRampToValueAtTime(.001,t+.35);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+.36);});setTimeout(()=>ac.close(),1000);}catch{}
+ setTimeout(()=>{const gameScript=document.createElement("script");gameScript.src="game.js?v="+Date.now().toString(36);gameScript.onload=()=>{document.getElementById("game").classList.remove("title-active");splash.classList.add("reveal");setTimeout(()=>{splash.remove();window.removeEventListener("keydown",startGame,true);},700);};gameScript.onerror=()=>{splash.classList.remove("starting");starting=false;window.addEventListener("keydown",startGame,true);raf=requestAnimationFrame(animateTitle);};document.body.appendChild(gameScript);},500);
+}
+window.addEventListener("keydown",startGame,true);splash.addEventListener("click",startGame);
+
 </script>
 </body>
 </html>
