@@ -2032,7 +2032,7 @@ async function loadHeroWalkingSprites(){
     const now=performance.now(),frame=goblinSprites.south.idle;
     for(const g of wandTargets){
       ctx.save();ctx.translate(g.x,g.y);
-      if(frame){const h=100,w=frame.w*h/frame.h;ctx.globalAlpha=g.down?1:.25;if(g.down){ctx.rotate(-Math.PI/2);ctx.drawImage(frame.img,-w/2,-h/2,w,h);}else ctx.drawImage(frame.img,-w/2,-h,w,h);}
+      if(frame){const h=100,w=frame.w*h/frame.h;ctx.globalAlpha=g.down?1:.45;if(g.down){ctx.rotate(-Math.PI/2);ctx.drawImage(frame.img,-w/2,-h/2,w,h);}else ctx.drawImage(frame.img,-w/2,-h,w,h);}
       ctx.globalAlpha=1;
       if(g.down){ctx.fillStyle="#ffe77c";for(let i=0;i<3;i++){const a=now*.003+i*2.094;ctx.save();ctx.translate(Math.cos(a)*28,-48+Math.sin(a)*9);ctx.beginPath();for(let k=0;k<10;k++){const b=k*Math.PI/5-Math.PI/2,d=k%2?4:9;ctx.lineTo(Math.cos(b)*d,Math.sin(b)*d);}ctx.closePath();ctx.fill();ctx.restore();}}
       ctx.restore();
