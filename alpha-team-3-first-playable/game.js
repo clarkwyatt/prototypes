@@ -1488,7 +1488,7 @@ const bubbleArt={normal:new Image(),shout:new Image()};
   function drawFoxCall(){
     if(gameState.panel!==16||inBunnyHome||inMageHut||roseStarted)return;
     if(!foxCallSeen){foxCallSeen=true;foxCallUntil=performance.now()+2800;}
-    if(performance.now()<foxCallUntil)comicBubble("Hey, over here!",310,90,310,110);
+    if(performance.now()<foxCallUntil)comicBubble("Hey, over here!",435,90,310,110);
   }
   function draw() {
     drawRoseArrow();if(inMageHut||inBunnyHome)roseArrow.style.display="none";
