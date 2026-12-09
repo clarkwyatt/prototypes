@@ -370,6 +370,7 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
     if(gameState.panel===25&&treeMonster.phase!=="waiting"&&treeMonster.hp>0)return false;
     const exit = currentPanel().exits[direction];
     if (!exit) return false;
+    if(gameState.panel===25&&exit.panel===20){if(!carrotCollected||!treeSpeechDone){if(elapsed-treeWarning>2&&!activeObject){treeWarning=elapsed;sevenMessage(!carrotCollected?"I should collect the Golden Carrot before leaving.":"The Talking Tree has something to tell me.");}return false;}}
     if(exit.panel===25&&!gameState.inventory.includes('Lightning Wand')){if(elapsed-treeWarning>2){treeWarning=elapsed;sevenMessage('I should find a way to defeat the Talking Tree Monster before continuing.');}return false;}
     if([[21,22],[22,21],[24,19],[19,24]].some(([a,b])=>gameState.panel===a&&exit.panel===b)){if(!activeObject&&elapsed-roseWarning>2){roseWarning=elapsed;sevenMessage("A mysterious magical force blocks the path. The forest will not let you pass.");}return false;}
     const panelOneLink=gameState.panel===1 || exit.panel===1;
@@ -431,6 +432,7 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
     if (isSolid(hero.x,hero.y)) {gameState.panel=old;hero.x=ox;hero.y=oy;return false;}
     if(gameState.panel===6&&foxHintAssignments.size<3&&gameState.quest==="Explore the Forest"){gameState.quest="Talk To Fox Family";refreshUI();}
     if(gameState.panel===11&&foxHintAssignments.size>0&&(gameState.quest==="Talk To Fox Family"||gameState.quest==="Explore the Forest")){gameState.quest="Attack Flowers";refreshUI();}
+    if(old===25&&gameState.panel===20&&carrotCollected&&treeSpeechDone)startTreeEnding();
     if(gameState.panel===7)enterSeven();
     if(gameState.panel===8)enterCamp();
     if(gameState.panel===9&&!wizardStarted&&!wizardDone){gameState.quest="Search Mage's Hut";refreshUI();}
@@ -1060,6 +1062,7 @@ ctx.restore();
     return r && x >= r.x && y >= r.y && x <= r.x + r.w && y <= r.y + r.h;
   }
   function closePopup() {
+    if(carrotCollected&&!treeSpeechDone&&gameState.panel===25&&modal.classList.contains("open")){if(treeSpeechPage<0)treeSpeechNext();return;}
     modal.classList.remove("open");
     activeObject = null;
     keys.clear();
@@ -1531,6 +1534,41 @@ const bubbleArt={normal:new Image(),shout:new Image()};
     }catch(error){console.warn("Tree sprites:",error);}
   }
 
+  const carrotArt=new Image();carrotArt.src="./assets/team3_golden_carrot.png";
+  let carrotDrop=null,carrotCollected=false,treeSpeechDone=false,treeSpeechPage=-1,endingStarted=false;
+  const treeSpeech=[
+    "Oh, my aching branches! A thousand seasons I've stood in this forest, and never have I had such a terrible headache!",
+    "I was once an ordinary tree, young knight. Birds nested in my branches, and weary travelers rested beneath my leaves.",
+    "But a terrible darkness crept into my roots. It twisted my mind and turned me into the monster you fought today. You have freed me from its curse.",
+    "Legend tells us that the Golden Carrot can rid our realm of all evil. Yet even my ancient roots cannot reach the depths of the darkness I have felt.",
+    "Something far greater is awakening, little knight. Guard that Golden Carrot well. I fear your adventure has only just begun..."
+  ];
+  function treeSpeechNext(){
+    treeSpeechPage++;
+    if(treeSpeechPage>=treeSpeech.length){treeSpeechDone=true;treeSpeechPage=-1;gameState.quest="Leave the forest";refreshUI();closePopup();return;}
+    modalTitle.textContent="Talking Tree";modalCopy.textContent=treeSpeech[treeSpeechPage];
+    const b=document.createElement("button");b.textContent=treeSpeechPage===treeSpeech.length-1?"OK":"NEXT";b.addEventListener("click",treeSpeechNext);modalButtons.replaceChildren(b);
+  }
+  function collectGoldenCarrot(){
+    carrotCollected=true;gameState.inventory.push("Golden Carrot");gameState.quest="Listen to the Talking Tree";refreshUI();
+    openPopup({name:"",actions:[]});showItemReward("",["Golden Carrot"]);
+    const b=modalButtons.querySelector("button");b.replaceWith(b.cloneNode(true));modalButtons.querySelector("button").addEventListener("click",treeSpeechNext);
+  }
+  function drawGoldenCarrot(){
+    if(gameState.panel!==25||!carrotDrop||carrotCollected)return;
+    const p=Math.min(1,Math.max(0,(elapsed-carrotDrop.start-.55)/.85));
+    const x=carrotDrop.x+(816-carrotDrop.x)*p,y=carrotDrop.y+(480-carrotDrop.y)*p-Math.sin(p*Math.PI)*150;
+    ctx.save();ctx.translate(x,y);ctx.rotate((1-p)*Math.PI*2);ctx.shadowColor="#ffcf42";ctx.shadowBlur=22+Math.sin(elapsed*5)*8;
+    if(carrotArt.naturalWidth)ctx.drawImage(carrotArt,-52,-52,104,104);ctx.restore();
+  }
+  function startTreeEnding(){
+    if(endingStarted)return;endingStarted=true;keys.clear();
+    const cover=document.createElement("div");cover.style.cssText="position:absolute;inset:0;background:black;opacity:0;transition:opacity 1.6s ease;z-index:10000;display:flex;align-items:center;justify-content:center;pointer-events:auto";
+    const title=document.createElement("div");title.textContent="To Be Continued...";title.style.cssText="color:white;font:700 clamp(24px,4vw,56px) Georgia,serif;opacity:0;transition:opacity 1.6s ease;text-align:center";
+    cover.appendChild(title);document.querySelector("#game").appendChild(cover);
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{cover.style.opacity="1";}));
+    setTimeout(()=>{title.style.opacity="1";},1750);
+  }
   const treeFX={},treeAcorns=[],treeEffects=[],treeCrystals=[[260,420],[1290,465],[285,780],[1350,775]];
   Object.assign(treeMonster,{hp:300,playerHP:100,phase:"waiting",until:0,cycle:0,lastHit:-100,lastWand:-100});
   let treeMoving=false,treeWarning=-100;
@@ -1587,7 +1625,8 @@ const bubbleArt={normal:new Image(),shout:new Image()};
     if(gameState.panel!==25||activeObject||modal.classList.contains("open"))return;
     const g=treeMonster;
     if(g.phase==="waiting"){if(!gameState.inventory.includes("Lightning Wand"))return;treePhase("approach","idle",1);gameState.quest="Defeat Talking Tree Monster";refreshUI();}
-    if(g.phase==="knockout"||g.phase==="defeated")return;
+    if(g.phase==="defeated"){if(carrotDrop&&!carrotCollected&&elapsed-carrotDrop.start>=1.4&&Math.hypot(hero.x-816,hero.y-480)<80)collectGoldenCarrot();return;}
+    if(g.phase==="knockout")return;
     for(let i=treeEffects.length-1;i>=0;i--)if(elapsed-treeEffects[i].start>treeEffects[i].duration)treeEffects.splice(i,1);
     for(const a of treeAcorns)if(!a.grounded&&elapsed>=a.land){a.grounded=true;treeEffect("team3_tree_acorn_impact",a.x,a.y,145);if(Math.hypot(hero.x-a.x,hero.y-a.y)<65)treeDamage(10);}
     for(let i=treeAcorns.length-1;i>=0;i--)if(treeAcorns[i].grounded)treeAcorns.splice(i,1);
@@ -1625,7 +1664,7 @@ const bubbleArt={normal:new Image(),shout:new Image()};
     const [vx,vy]=vectors[attackFacing],dx=g.x-hero.x,dy=g.y-hero.y;
     if(g.phase==="burning"){if(Math.hypot(dx,dy)>270)return;}else if(dx*vx+dy*vy< -65||Math.hypot(dx,dy)>235||Math.abs(dx*vy-dy*vx)>145)return;
     g.hp=Math.max(0,g.hp-(g.phase==="burning"?40:2));
-    if(!g.hp){treePhase("defeated","defeated",Infinity);treeAcorns.length=treeEffects.length=0;gameState.quest="Adventure Complete";refreshUI();openPopup({name:"Victory!",actions:[{label:"OK",run:()=>null}]});modalCopy.textContent="You defeated the Talking Tree Monster! The enchanted forest is safe again.";}
+    if(!g.hp){treePhase("defeated","defeated",Infinity);treeAcorns.length=treeEffects.length=0;carrotDrop={x:g.x,y:g.y-90,start:elapsed};gameState.quest="Collect Golden Carrot";refreshUI();}
   }
   function treeWand(){
     const g=treeMonster;if(activeObject||g.hp<=0||g.phase!=="stunned"||elapsed-g.lastWand<1)return;
@@ -1759,7 +1798,7 @@ const bubbleArt={normal:new Image(),shout:new Image()};
     drawPanelEighteenPond(performance.now()/1000);
     if(!inMageHut&&!inBunnyHome)drawOutdoorAmbient(performance.now()/1000);
     if(gameState.panel===7&&chameleonSeen&&georgeArt.naturalWidth){const h=145,w=h*georgeArt.naturalWidth/georgeArt.naturalHeight;ctx.drawImage(georgeArt,364-w/2,211-h,w,h);}
-    drawTreeMonster();drawTreeBattle();drawWandTrial();drawCampGoblins();drawBoss();drawChameleonPoof();
+    drawTreeMonster();drawTreeBattle();drawGoldenCarrot();drawWandTrial();drawCampGoblins();drawBoss();drawChameleonPoof();
     drawWizard();
     if(inMageHut)drawWizardCraft();
     const now = performance.now();
@@ -1996,6 +2035,7 @@ async function loadHeroWalkingSprites(){
     ctx.save();ctx.globalCompositeOperation="screen";ctx.globalAlpha=Math.max(0,1-t/1.15);ctx.shadowColor="#48baff";ctx.shadowBlur=24;ctx.strokeStyle="#72caff";ctx.lineWidth=12;bolt(g.cx-65,0,g.cx,g.cy,1);if(t>.18)bolt(g.cx,g.cy,g.x,g.y-55,2);ctx.strokeStyle="#f1ffff";ctx.lineWidth=4;bolt(g.cx-65,0,g.cx,g.cy,1);if(t>.18)bolt(g.cx,g.cy,g.x,g.y-55,2);const glow=ctx.createRadialGradient(g.cx,g.cy,0,g.cx,g.cy,105);glow.addColorStop(0,"rgba(210,250,255,.9)");glow.addColorStop(1,"rgba(70,170,255,0)");ctx.fillStyle=glow;ctx.fillRect(g.cx-105,g.cy-105,210,210);ctx.restore();
   }
   function update(now) {
+    if(endingStarted)return;
     const dt = Math.min((now - lastTime) / 1000, .04);
     lastTime = now;
     if(gameState.panel===11&&!activeObject){elapsed+=dt;if(boss.hp>0&&boss.until&&elapsed>=boss.until){boss.until=0;boss.plant=(boss.plant+1+Math.floor(Math.random()*3))%4;}else if(boss.hp>0&&boss.until>elapsed)fleeDog(dt); }else if(!activeObject)elapsed+=dt;
