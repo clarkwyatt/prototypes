@@ -193,9 +193,35 @@
   const rescuedKittens=[false,false,false];
   const parents=[{title:"Mom",x:.29,y:.84,dir:"down",step:0,moving:false,released:false,route:0},{title:"Dad",x:.71,y:.84,dir:"down",step:0,moving:false,released:false,route:0}];
   let strongholdVisited=false,raidTime=0,parentsReunited=false,endingStarted=false;
+  const endingLines=["Inspired by your courage, the cats stood together and defeated Big Bad Rosco and his pack of dogs.","The missing kittens were home, your family was together again, and peace returned to the village.","You had become the hero your village needed. But beyond the enchanted forest, countless adventures were still waiting to be discovered."];
+  const endingArt=endingLines.map((_,i)=>{const img=new Image();img.src="art/team1_ending_cutscene_0"+(i+1)+".webp";return img;});
   function startEnding(){
     if(endingStarted)return;
     endingStarted=true;closeInteraction();keys.clear();walking=false;
+    const curtain=document.createElement("div");
+    Object.assign(curtain.style,{position:"absolute",inset:"0",background:"#000",zIndex:"9998",opacity:"0",transition:"opacity .5s ease",pointerEvents:"auto"});
+    gameRoot.appendChild(curtain);
+    requestAnimationFrame(()=>requestAnimationFrame(()=>curtain.style.opacity="1"));
+    setTimeout(()=>{
+      const overlay=document.createElement("div");
+      overlay.id="story-screen";overlay.setAttribute("role","button");overlay.setAttribute("aria-label","Click to continue");
+      overlay.style.background="linear-gradient(#203b2cdd,#10271f),url('art/team1_ending_cutscene_02.webp') center/cover";
+      overlay.innerHTML='<div id="story-card"><img id="story-image" alt=""><div id="story-narration"></div><div id="story-continue">Click to Continue</div></div>';
+      const card=overlay.querySelector("#story-card"),image=overlay.querySelector("#story-image"),caption=overlay.querySelector("#story-narration");
+      let index=0,busy=true;
+      function render(){image.src=endingArt[index].src;caption.textContent=endingLines[index];}
+      render();gameRoot.appendChild(overlay);
+      requestAnimationFrame(()=>requestAnimationFrame(()=>overlay.classList.add("visible")));
+      setTimeout(()=>busy=false,550);
+      overlay.addEventListener("click",e=>{
+        e.preventDefault();e.stopPropagation();if(busy)return;busy=true;card.style.opacity="0";
+        if(index<endingLines.length-1){setTimeout(()=>{index++;render();card.style.opacity="1";setTimeout(()=>busy=false,260);},260);return;}
+        overlay.style.background="#000";
+        setTimeout(()=>{overlay.remove();showEndingText();},500);
+      });
+    },550);
+  }
+  function showEndingText(){
     const screen=document.createElement("div");
     screen.setAttribute("role","status");screen.textContent="To Be Continued...";
     Object.assign(screen.style,{position:"fixed",inset:"0",zIndex:"2147483647",background:"#000",color:"#fff",display:"grid",placeItems:"center",fontFamily:"inherit",fontSize:"clamp(28px,5vw,64px)",fontWeight:"700",textAlign:"center",opacity:"0",transition:"opacity 1.2s ease",pointerEvents:"auto"});
