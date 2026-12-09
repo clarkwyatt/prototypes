@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><title>Alpha OC Team 4 — First Playable</title>
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><title>Magic Quest</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#173c35;color:#263d36;font-family:Nunito,system-ui,sans-serif;user-select:none}
 #game{position:relative;width:100%;height:100%;height:100dvh;overflow:hidden;background:#b4d6a3}
@@ -51,7 +51,16 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 #debug-menu select{width:100%;font:inherit;padding:6px;border:1px solid #b8b09a;border-radius:7px;background:white;color:#243c2e}
 #debug-go{margin-top:8px;width:100%;font:inherit;padding:7px;border:0;border-radius:7px;background:#358b5d;color:white;cursor:pointer}
 #build-commit{margin-top:10px;padding-top:9px;border-top:1px solid #d9c69c;font:600 11px system-ui,sans-serif;color:#385342;overflow-wrap:anywhere}
-</style></head><body><main id="game">
+#title-screen{position:absolute;inset:0;z-index:10000;background:#000 url('art/team4_title_screen.webp') center/100% 100% no-repeat;cursor:pointer;overflow:hidden;transition:opacity .65s ease}
+#title-screen::after{content:"";position:absolute;inset:0;background:#000;opacity:0;transition:opacity .5s ease;pointer-events:none}
+#title-screen.starting::after{opacity:1}
+#title-screen.reveal{opacity:0;pointer-events:none}
+#start-message{position:absolute;bottom:8%;left:0;width:100%;text-align:center;color:white;font:200 clamp(12px,1.65vw,27px)/1.4 'Segoe UI Light','Helvetica Neue',Arial,sans-serif;letter-spacing:.22em;text-shadow:0 2px 8px #000;animation:titlePulse 3s ease-in-out infinite}
+@keyframes titlePulse{0%,100%{opacity:1}50%{opacity:.35}}
+@media(prefers-reduced-motion:reduce){#start-message{animation:none}}
+#game.title-pending > :not(#title-screen){visibility:hidden}
+#title-screen.starting #start-message{animation-play-state:paused}
+</style></head><body><main id="game" class="title-pending">
 <canvas id="world" tabindex="-1" aria-label="Team 4 top-down game"></canvas>
 <div class="hud"><div class="quest"><strong>Quest</strong><span id="quest-text" aria-live="polite"></span></div><div class="center-hud"><div class="inventory"><span>Inventory</span><b id="items" aria-live="polite">Empty</b></div></div></div><div class="right-hud"><div class="compass" role="img" aria-label="Compass"><b class="n">N</b><b class="e">E</b><b class="s">S</b><b class="w">W</b><i></i></div><div class="equipment"><svg class="paper-doll" viewBox="0 0 80 118" role="img" aria-label="Leather armor equipment status">
 <path class="armor-slot" data-armor="Helm" d="M28 7 Q40 -1 52 7 L55 24 L48 27 L48 18 L32 18 L32 27 L25 24 Z"><title>Helm: not equipped</title></path>
@@ -62,7 +71,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </svg></div></div>
 <div class="controls"><strong>Controls</strong>Move: WASD / Arrow Keys · Sword: Spacebar / Right Mouse Button</div>
 <div id="popup-layer" class="popup-layer" hidden><div class="popup" role="dialog" aria-modal="true" aria-labelledby="popup-title"><button id="popup-close" type="button" class="close" aria-label="Close">×</button><h2 id="popup-title"></h2><div id="popup-copy" aria-live="polite"></div><div class="actions" id="popup-actions"></div></div></div>
-<div id="debug-nav"><button id="debug-toggle" type="button" aria-expanded="false" aria-controls="debug-menu">Debug</button><div id="debug-menu" hidden><label for="debug-panel">Teleport to panel</label><select id="debug-panel" aria-label="Jump to panel"></select><button id="debug-go" type="button">GO</button><div id="build-commit" aria-label="Latest GitHub commit">Commit: checking…</div></div></div><div id="treehouse-scene"><div class="treehouse-room" role="group" aria-label="Treehouse interior"><img class="treehouse-art" src="./art/team4_treehouse_interior.webp" alt="" decoding="async"><div class="room-window"></div><div class="room-bed"></div><div class="room-table"></div><div class="room-rug"></div><canvas id="room-hero" class="room-hero" width="100" height="130" aria-label="Boy"></canvas><button id="treehouse-door" class="room-door" aria-label="Exit treehouse"></button></div></div></main><script>
+<div id="debug-nav"><button id="debug-toggle" type="button" aria-expanded="false" aria-controls="debug-menu">Debug</button><div id="debug-menu" hidden><label for="debug-panel">Teleport to panel</label><select id="debug-panel" aria-label="Jump to panel"></select><button id="debug-go" type="button">GO</button><div id="build-commit" aria-label="Latest GitHub commit">Commit: checking…</div></div></div><div id="treehouse-scene"><div class="treehouse-room" role="group" aria-label="Treehouse interior"><img class="treehouse-art" src="./art/team4_treehouse_interior.webp" alt="" decoding="async"><div class="room-window"></div><div class="room-bed"></div><div class="room-table"></div><div class="room-rug"></div><canvas id="room-hero" class="room-hero" width="100" height="130" aria-label="Boy"></canvas><button id="treehouse-door" class="room-door" aria-label="Exit treehouse"></button></div></div><div id="title-screen" role="button" tabindex="0" aria-label="Start Magic Quest"><canvas id="title-effects" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none"></canvas><div id="start-message">PRESS ANY KEY TO START</div></div></main><script>
 const debugToggle=document.getElementById('debug-toggle');
 const debugMenu=document.getElementById('debug-menu');
 debugToggle.addEventListener('click',()=>{
@@ -89,8 +98,24 @@ document.addEventListener('pointerdown',event=>{
  }catch(_){/* Retain last-known revision when GitHub API is unavailable. */}
 })();
 // Load fresh game logic inside the Google Sites iframe without changing its embed URL.
-const gameScript=document.createElement('script');
-document.querySelector('.treehouse-art').src='./art/team4_treehouse_interior.webp?v='+Date.now();
-gameScript.src='./game.js?v='+Date.now();
-document.body.appendChild(gameScript);
+const splash=document.getElementById("title-screen"),fx=document.getElementById("title-effects"),c=fx.getContext("2d");
+let starting=false,raf;
+function animateTitle(ms){
+ const w=fx.clientWidth,h=fx.clientHeight,t=ms/1000;if(fx.width!==w||fx.height!==h){fx.width=w;fx.height=h;}
+ c.setTransform(w/1632,0,0,h/960,0,0);c.clearRect(0,0,1632,960);c.globalCompositeOperation='screen';
+ function glow(x,y,r,color,a){const g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,'rgba('+color+','+a+')');g.addColorStop(1,'rgba('+color+',0)');c.fillStyle=g;c.fillRect(x-r,y-r,r*2,r*2);}
+ for(const [x,y,r,color,p] of [[420,302,58,'120,190,255',0],[477,224,32,'255,120,245',1],[112,718,35,'70,255,125',2],[203,730,30,'70,255,125',3],[210,864,45,'60,255,130',4],[819,52,32,'70,255,140',5],[1315,535,36,'255,150,35',6],[1315,177,35,'255,190,50',7],[1190,242,46,'255,120,20',8],[68,371,17,'255,180,45',9],[151,375,22,'255,180,45',10],[204,467,22,'255,180,45',11]])glow(x,y,r,color,.13+.09*Math.sin(t*2.8+p)+.025*Math.sin(t*11+p));
+ for(let i=0;i<24;i++){const p=(t*.22+i*.618)%1,a=i*2.399+p*.9,x=378+Math.cos(a)*(65+i%5*12),y=335+Math.sin(a)*105,r=2+i%4;c.globalAlpha=Math.sin(p*Math.PI)*.65;c.fillStyle=['#fff','#ffb9ff','#b6ffff','#fff5a0'][i%4];c.beginPath();c.moveTo(x,y-r);c.lineTo(x+r*.25,y-r*.25);c.lineTo(x+r,y);c.lineTo(x+r*.25,y+r*.25);c.lineTo(x,y+r);c.lineTo(x-r*.25,y+r*.25);c.lineTo(x-r,y);c.lineTo(x-r*.25,y-r*.25);c.fill();}c.globalAlpha=1;
+ for(let i=0;i<15;i++){const p=(t*.36+i*.618)%1;glow(1315-p*155+Math.sin(i*3+p*5)*14,178+p*80+Math.cos(i*2)*13,3+i%3,'255,160,40',Math.sin(p*Math.PI)*.6);}
+ for(let i=0;i<9;i++){const p=(t*.48+i*.618)%1;glow(1316+Math.sin(i*4+p*3)*9,542-p*54,3,'255,190,65',Math.sin(p*Math.PI)*.65);}
+ for(const [x,y,ww,hh] of [[944,577,30,67],[1245,500,15,38],[1404,426,12,44]]){for(let i=0;i<12;i++){const p=(t*.55+i*.618)%1;c.globalAlpha=Math.sin(p*Math.PI)*.25;c.fillStyle='#d9faff';c.fillRect(x+(i*.618%1-.5)*ww,y+p*hh,1.5,6+i%5);}c.globalAlpha=1;glow(x,y+hh,22,'160,225,255',.12+.05*Math.sin(t*2));}
+ c.globalCompositeOperation='source-over';if(!starting)raf=requestAnimationFrame(animateTitle);
+}
+raf=requestAnimationFrame(animateTitle);
+function startGame(e){
+ e.preventDefault();e.stopImmediatePropagation();if(starting)return;starting=true;cancelAnimationFrame(raf);splash.classList.add("starting");
+ try{const ac=new (window.AudioContext||window.webkitAudioContext)();ac.resume();[523,659,784,1047].forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.09;o.type="sine";o.frequency.value=f;g.gain.setValueAtTime(.001,t);g.gain.exponentialRampToValueAtTime(.07,t+.025);g.gain.exponentialRampToValueAtTime(.001,t+.35);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+.36);});setTimeout(()=>ac.close(),1000);}catch{}
+ setTimeout(()=>{const gameScript=document.createElement("script");gameScript.src="game.js?v="+Date.now().toString(36);gameScript.onload=()=>{document.getElementById("game").classList.remove("title-pending");splash.classList.add("reveal");setTimeout(()=>{splash.remove();window.removeEventListener("keydown",startGame,true);document.getElementById("world").focus({preventScroll:true});},700);};gameScript.onerror=()=>{splash.classList.remove("starting");starting=false;window.addEventListener("keydown",startGame,true);raf=requestAnimationFrame(animateTitle);};document.body.appendChild(gameScript);},500);
+}
+window.addEventListener("keydown",startGame,true);splash.addEventListener("click",startGame);splash.addEventListener("contextmenu",e=>e.preventDefault());splash.focus({preventScroll:true});
 </script></body></html>
