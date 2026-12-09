@@ -888,7 +888,7 @@ function updateGoblins(dt){
   const familyOutline=roseScale([[160,207],[164,187],[190,180],[179,130],[203,131],[226,151],[249,107],[260,108],[260,165],[279,175],[279,90],[294,88],[320,119],[343,85],[350,91],[345,146],[374,165],[381,188],[369,202],[337,207],[310,202],[300,216],[267,217],[251,205],[239,222],[205,225],[178,219]]);
   function roseTalk(){
     if(roseDone)return "May the Golden Rose Compass guide your paws safely through the forest!";
-    if(!roseStarted){roseStarted=true;gameState.quest="Collect Flowers 0/5";return ["Hello again, brave knight! Evil magic has twisted the paths ahead. Even the wisest travelers lose their way.","Bring us five different golden flowers from these nearby clearings. We can weave their magic into a Golden Rose Compass.","With the compass, no dark enchantment can lead you astray!"];}
+    if(!roseStarted){roseStarted=true;gameState.quest="Collect Golden Flowers 0/5";return ["Hello again, brave knight! Evil magic has twisted the paths ahead. Even the wisest travelers lose their way.","Bring us five different golden flowers from these nearby clearings. We can weave their magic into a Golden Rose Compass.","With the compass, no dark enchantment can lead you astray!"];}
     if(roseCollected.size<5)return "You have found "+roseCollected.size+" of the five golden flowers. Keep searching the nearby forest!";
     roseDone=true;gameState.inventory=gameState.inventory.filter(x=>!roseNames.includes(x));gameState.inventory.push("Golden Rose Compass");gameState.quest="Follow Compass Arrow";
     return ["Wonderful! All five flowers are here. Their magic will guide you through the enchanted forest.","When the forest deceives your eyes, trust the golden light. Follow its arrow, brave knight, for forgotten stones may open paths unseen."];
@@ -902,7 +902,7 @@ function updateGoblins(dt){
   ];
   for(const [panel,i,x,y,rx,ry] of roseSpots){
     const outline=roseScale(Array.from({length:12},(_,j)=>[x+Math.cos(j*Math.PI/6)*rx,y+Math.sin(j*Math.PI/6)*ry]));
-    panels[panel-1].objects.unshift({name:roseNames[i],outline,highlight:{points:outline},edgeRange:150,visibleWhen:()=>!roseCollected.has(i),actions:[{label:"EXAMINE",run:()=>roseDescriptions[i]},{label:"COLLECT",when:()=>roseStarted&&!roseDone&&!roseCollected.has(i),run:()=>{roseCollected.add(i);gameState.inventory.push(roseNames[i]);gameState.quest=roseCollected.size===5?"Return to Fox Family":"Collect Flowers "+roseCollected.size+"/5";return "You carefully gather the magical blossom.";}}]});
+    panels[panel-1].objects.unshift({name:roseNames[i],outline,highlight:{points:outline},edgeRange:150,visibleWhen:()=>!roseCollected.has(i),actions:[{label:"EXAMINE",run:()=>roseDescriptions[i]},{label:"COLLECT",when:()=>roseStarted&&!roseDone&&!roseCollected.has(i),run:()=>{roseCollected.add(i);gameState.inventory.push(roseNames[i]);gameState.quest=roseCollected.size===5?"Return to Fox Family":"Collect Golden Flowers "+roseCollected.size+"/5";return "You carefully gather the magical blossom.";}}]});
   }
   let rosePortalUsed=false;
   function enterRoseArch(){
