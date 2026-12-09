@@ -472,7 +472,11 @@
       if(forceFieldRemoved)p.textContent="I'm glad my potion helped!";
       else if(hasPotion)p.textContent="The potion is ready. Use it on the force field.";
       else if(recipeStarted&&recipe.every(n=>ingredients.has(n))){brewing={phase:"intro",elapsed:0};p.textContent="Wonderful! I have everything I need. I’ll get started brewing your potion!";try{const AC=window.AudioContext||window.webkitAudioContext;if(AC){brewAudio=new AC();brewAudio.resume().catch(()=>{});}}catch(e){}}
-      else{recipeStarted=true;examinedForce=true;p.textContent="I can brew a potion to dissolve the force field. Bring me Catnip, Moonblossom, and Sunpetal.";}
+      else if(!recipeStarted){
+        p.hidden=false;p.style.whiteSpace="pre-line";
+        p.textContent="Oh, you’re looking for your parents? I’m afraid I can’t help with the locked gate, but I know a little magic that might get you past the force field.";
+        actions.replaceChildren(button("NEXT",()=>{recipeStarted=true;examinedForce=true;p.textContent="I can brew a potion to dissolve the force field. Bring me Catnip, Moonblossom, and Sunpetal.";updateHud();actions.replaceChildren(button("OK",closeInteraction));}));return;
+      }else{p.textContent="I still need Catnip, Moonblossom, and Sunpetal to brew your potion.";}
       p.hidden=false;p.style.whiteSpace="pre-line";updateHud();actions.replaceChildren(button("OK",closeInteraction));
     }));
     if(target.ingredient&&recipeStarted&&!hasPotion&&!forceFieldRemoved&&!ingredients.has(target.ingredient))options.push(button("COLLECT",()=>{ingredients.add(target.ingredient);updateHud();p.hidden=false;p.style.whiteSpace="pre-line";p.textContent="YOU GOT "+target.ingredient.toUpperCase()+"!";actions.replaceChildren(button("OK",closeInteraction));}));
@@ -491,7 +495,8 @@
         "The road ahead is dangerous, but I believe you're ready. Take this key, and be careful.",
         "YOU GOT A\nSILVER KEY!"
       ]:fishingQuestStarted?["You've caught "+fish+" of the five fish I need. The lake is just outside."]: [
-        "Ah, a young adventurer! I used to spend all day fishing, but these old paws aren't what they used to be.",
+        "Ah, you’re searching for your parents? I’m sorry to hear they’re missing. I happen to have the key to the locked gate, but the road beyond it is dangerous.",
+        "I used to spend all day fishing, but these old paws aren't what they used to be.",
         "Would you catch five fish for me? The road ahead is dangerous, and I need to know you can fend for yourself.",
         "Take my fishing rod. If you can bring me five fish, I'll give you the key to the gate.\n\nYOU GOT A FISHING ROD!"
       ];
