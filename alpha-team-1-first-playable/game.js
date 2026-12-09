@@ -270,7 +270,7 @@
   let bossStarted=false,bossMeat=0,bossFed=0,bossClock=0,bossChase=0,bossEntry={x:.08,y:.23},bossWasHere=false;
   const boss={x:.49,y:.49,mode:"watch",heading:-Math.PI/2,timer:0,boss:true};
   const bossBait=[];const bossSources=new Set();
-  const bossMeatLocations={"Large Chest":"A piece of meat is hidden inside the heavy chest.","Barrel Bed":"A piece of meat is tucked beneath the straw.","Food Sack":"A piece of meat is nestled among the dog food.","Supply Table":"A piece of meat rests among the supplies.","Storage Crate":"A piece of meat is hidden inside the crate."};
+  const bossMeatLocations={"Large Chest":"A piece of meat is hidden inside the heavy chest.","Food Bowl":"A piece of meat sits in the food bowl.","Second Food Bowl":"A piece of meat sits in the other food bowl.","Food Sack":"A piece of meat is nestled among the dog food.","Supply Table":"A piece of meat rests on the cutting board."};
   function availableBossMeat(title){return bossStarted&&bossFed<5&&Object.hasOwn(bossMeatLocations,title)&&!bossSources.has(title);}
   const talkedVillagers=new Set();
   let examinedForce=false, examinedWoodenGate=false;
