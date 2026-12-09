@@ -1147,7 +1147,7 @@ ctx.restore();
     const x = (event.clientX - bounds.left) * WORLD_W / bounds.width;
     const y = (event.clientY - bounds.top) * WORLD_H / bounds.height;
     const object = visibleObjects().find(o => near(o) && hit(o, x, y));
-    if (object) openPopup(object);
+    if (object) {openPopup(object);if(ftueStage===2&&object.highlight&&modal.classList.contains("open"))showFtue(3);}
   });
   document.addEventListener("contextmenu",e=>e.preventDefault(),true);
   modal.addEventListener("pointerdown", event => { if (event.target === modal && !protectedPopup) closePopup(); });
@@ -1941,6 +1941,22 @@ async function loadHeroWalkingSprites(){
     return points.length>0;
   }
   const controlsText=document.querySelector(".controls span");
+  let ftueStage=0;
+  const ftue=document.createElement("div"),ftueControls=document.querySelector(".controls");
+  ftue.setAttribute("role","status");
+  ftue.style.cssText="position:absolute;left:0;bottom:calc(100% + 8px);width:max-content;max-width:min(340px,80vw);box-sizing:border-box;padding:9px 13px;border:2px solid #e7d7ad;border-radius:12px;background:#233e32ed;color:#fff9e8;font:800 clamp(11px,1.1vw,16px)/1.35 Nunito,system-ui,sans-serif;box-shadow:0 4px 12px #0004;pointer-events:none;opacity:0;transition:opacity .25s ease;visibility:hidden;text-align:left";
+  if(ftueControls)ftueControls.appendChild(ftue);
+  function showFtue(stage){
+    ftueStage=stage;
+    if(stage===3){ftue.style.opacity="0";setTimeout(()=>ftue.remove(),260);return;}
+    ftue.textContent=stage===1?"Use WASD or Arrow Keys to move":"Click highlighted objects or characters to interact";
+    ftue.style.visibility="visible";ftue.style.opacity="1";
+  }
+  function updateFtue(){
+    if(ftueStage!==1&&ftueStage!==2)return;
+    const hidden=modal.classList.contains("open")||!!activeObject||treeApproaching||restStart!==null||!!document.querySelector("#game.title-active")||!document.querySelector("#debug-panel")?.hidden;
+    ftue.style.visibility=hidden?"hidden":"visible";
+  }
   if(controlsText)controlsText.textContent="Move: WASD / Arrow Keys | Attack: Right-click / Spacebar";
   function dogPosition(){return [boss.x,boss.y];}
   function fleeDog(dt){
@@ -2068,8 +2084,10 @@ async function loadHeroWalkingSprites(){
       if (dx && dy) { dx *= Math.SQRT1_2; dy *= Math.SQRT1_2; }
       if(dx||dy)facing=Math.abs(dx)>Math.abs(dy)?(dx>0?"east":"west"):(dy>0?"south":"north");
       const ox=hero.x,oy=hero.y;const speed=gameState.panel===8&&campRevealed&&!campClear()?322.5:hero.speed;move(dx * speed * dt, dy * speed * dt);walking=!!(dx||dy)&&(ox!==hero.x||oy!==hero.y);if(walking)walkTime+=dt;else walkTime=0;
+      if(ftueStage===1&&(dx||dy)&&Math.hypot(hero.x-ox,hero.y-oy)>0.00001)showFtue(2);
     }
     if(gameState.panel===7&&!chameleonSeen&&!activeObject&&polygonBlocks(hero.x,hero.y,chameleonOutline,125)&&georgeArt.naturalWidth){chameleonSeen=true;chameleonPoof=elapsed;playCombatSound("pollen");}
+    updateFtue();
     draw();
     requestAnimationFrame(update);
   }
@@ -2129,5 +2147,7 @@ async function loadHeroWalkingSprites(){
   window.addEventListener("resize", resize);
   refreshUI();
   resize();
+  showFtue(1);
+  updateFtue();
   requestAnimationFrame(update);
 })();
