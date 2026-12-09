@@ -1153,6 +1153,7 @@ ctx.restore();
   modal.addEventListener("pointerdown", event => { if (event.target === modal && !protectedPopup) closePopup(); });
   document.querySelector("#modal-close").addEventListener("click", closePopup);
   document.addEventListener("keydown", event => {
+    if(endingStarted){event.preventDefault();return;}
     if(event.key.toLowerCase()==="f"&&wandHere()){event.preventDefault();if(!event.repeat)wandFire();return;}
     if(wandWaiting||wandShot){event.preventDefault();return;}
     if (event.key === "Escape" && !protectedPopup) closePopup();
@@ -1571,13 +1572,34 @@ const bubbleArt={normal:new Image(),shout:new Image()};
     ctx.save();ctx.translate(x,y);ctx.rotate((1-p)*Math.PI*2);ctx.shadowColor="#ffcf42";ctx.shadowBlur=22+Math.sin(elapsed*5)*8;
     if(carrotArt.naturalWidth)ctx.drawImage(carrotArt,-52,-52,104,104);ctx.restore();
   }
+  const endingLines=["With courage and a little magic, the Bunny Knight broke the evil spell and earned the legendary Golden Carrot.","Peace returned to the enchanted forest, and its grateful inhabitants celebrated their brave new hero.","The Bunny Knight had become the hero they always dreamed of being. And beyond the forest, a whole world of adventure was waiting."];
+  const endingArt=endingLines.map((_,i)=>{const img=new Image();img.src=new URL("art/team3_ending_cutscene_0"+(i+1)+".webp",document.currentScript.src).href;return img;});
+  const endingReady=Promise.all(endingArt.map(img=>img.decode().catch(()=>{})));
   function startTreeEnding(){
     if(endingStarted)return;endingStarted=true;keys.clear();
+    if(typeof ftue!=="undefined")ftue.style.visibility="hidden";
+    const root=document.querySelector("#game");
     const cover=document.createElement("div");cover.style.cssText="position:absolute;inset:0;background:black;opacity:0;transition:opacity 1.6s ease;z-index:10000;display:flex;align-items:center;justify-content:center;pointer-events:auto";
     const title=document.createElement("div");title.textContent="To Be Continued...";title.style.cssText="color:white;font:700 clamp(24px,4vw,56px) Georgia,serif;opacity:0;transition:opacity 1.6s ease;text-align:center";
-    cover.appendChild(title);document.querySelector("#game").appendChild(cover);
+    cover.appendChild(title);root.appendChild(cover);
     requestAnimationFrame(()=>requestAnimationFrame(()=>{cover.style.opacity="1";}));
-    setTimeout(()=>{title.style.opacity="1";},1750);
+    setTimeout(async()=>{
+      await endingReady;
+      const style=document.createElement("style");style.textContent="#ending-story-screen{position:absolute;inset:0;z-index:9999;background:linear-gradient(#172b42dd,#101d32),url('art/team3_cutscene_01.webp') center/cover;display:flex;align-items:center;justify-content:center;cursor:pointer;opacity:0;transition:opacity .5s ease;container-type:inline-size}\n#ending-story-screen.visible{opacity:1}\n#ending-story-screen[hidden]{display:none}\n#ending-story-card{width:78%;padding:2%;border:3px solid #d6b878;border-radius:20px;background:linear-gradient(#fff9e8,#eee2c4);box-shadow:0 0 0 4px #234675,0 10px 30px #0008;text-align:center;transition:opacity .25s ease}\n#ending-story-card img{display:block;width:100%;aspect-ratio:2/1;object-fit:contain;border:3px solid #234675;border-radius:12px}\n#ending-story-narration{font:bold clamp(14px,2.5cqw,42px)/1.2 Georgia,serif;color:#17365e;margin:1.5% 0;min-height:2.4em;display:flex;align-items:center;justify-content:center}\n#ending-story-continue{font:700 clamp(10px,1.05cqw,18px) system-ui;color:#526582;margin:1% 0}\n#ending-story-screen{container-type:size}\n#ending-story-card{width:min(78cqw,132cqh);padding:2cqw}\n#ending-story-narration{font-size:clamp(12px,min(2.5cqw,4.1cqh),42px);height:3.6em;min-height:3.6em;margin:1.5% 0}\n#ending-story-continue{font-size:clamp(10px,min(1.05cqw,2cqh),18px)}\n#ending-story-screen.finishing{background:#000}\n";document.head.appendChild(style);
+      const story=document.createElement("div");story.id="ending-story-screen";story.style.zIndex="10001";
+      story.innerHTML='<div id="ending-story-card"><img id="ending-story-image" alt=""><div id="ending-story-narration"></div><div id="ending-story-continue">Click to Continue</div></div>';
+      root.appendChild(story);
+      const card=story.querySelector("#ending-story-card"),image=story.querySelector("#ending-story-image"),narration=story.querySelector("#ending-story-narration");
+      let scene=0,busy=true;
+      function render(){image.src=endingArt[scene].src;narration.textContent=endingLines[scene];}
+      render();requestAnimationFrame(()=>requestAnimationFrame(()=>story.classList.add("visible")));setTimeout(()=>busy=false,700);
+      story.addEventListener("click",e=>{
+        e.preventDefault();e.stopImmediatePropagation();if(busy)return;busy=true;
+        if(scene<endingLines.length-1){card.style.opacity="0";setTimeout(()=>{scene++;render();card.style.opacity="1";setTimeout(()=>busy=false,260);},260);return;}
+        story.classList.add("finishing");card.style.opacity="0";
+        setTimeout(()=>{story.remove();title.style.opacity="1";},500);
+      });
+    },1750);
   }
   const treeFX={},treeAcorns=[],treeEffects=[],treeCrystals=[[260,420],[1290,465],[285,780],[1350,775]];
   Object.assign(treeMonster,{hp:300,playerHP:100,phase:"waiting",until:0,cycle:0,lastHit:-100,lastWand:-100});
