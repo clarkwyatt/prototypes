@@ -1051,7 +1051,16 @@ function resize(){
  ctx.setTransform(canvas.width/W,0,0,canvas.height/H,0,0);
 }
 new ResizeObserver(resize).observe(game);resize();
-function setQuest(value=''){questEl.textContent=value}
+function setQuest(value=''){
+ questEl.textContent=value;
+ const equipment=document.querySelector('.right-hud .equipment');
+ if(equipment){
+  const visible=flags.has('armorWarning');
+  const wasHidden=equipment.hidden;
+  equipment.hidden=!visible;
+  if(visible&&wasHidden)equipment.animate([{opacity:0},{opacity:1}],{duration:250,easing:'ease-out'});
+ }
+}
 function updateEquipment(){
  for(const part of ['Helm','Breastplate','Gauntlets','Greaves','Boots']){
   const shape=document.querySelector('[data-armor="'+part+'"]');
