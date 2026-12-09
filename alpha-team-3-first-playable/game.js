@@ -1063,7 +1063,7 @@ ctx.restore();
   }
   let protectedPopup=false;
   function closePopup() {
-    if(carrotCollected&&!treeSpeechDone&&gameState.panel===25&&modal.classList.contains("open")){if(treeSpeechPage<0)treeSpeechNext();return;}
+    if(carrotCollected&&!treeSpeechDone&&gameState.panel===25&&modal.classList.contains("open")){if(treeSpeechPage<0&&!treeApproaching){beginTreeApproach();}return;}
     modal.classList.remove("open");
     protectedPopup=false;
     activeObject = null;
@@ -1541,7 +1541,7 @@ const bubbleArt={normal:new Image(),shout:new Image()};
   }
 
   const carrotArt=new Image();carrotArt.src="./assets/team3_golden_carrot.png";
-  let carrotDrop=null,carrotCollected=false,treeSpeechDone=false,treeSpeechPage=-1,endingStarted=false;
+  let carrotDrop=null,carrotCollected=false,treeSpeechDone=false,treeSpeechPage=-1,endingStarted=false,treeApproaching=false;
   const treeSpeech=[
     "Oh, my aching branches! I haven't felt this terrible in a hundred years!",
     "I was once an ordinary tree. Birds nested in my branches, and travelers rested beneath my leaves.",
@@ -1558,7 +1558,12 @@ const bubbleArt={normal:new Image(),shout:new Image()};
   function collectGoldenCarrot(){
     carrotCollected=true;gameState.inventory.push("Golden Carrot");gameState.quest="Listen to the Talking Tree";refreshUI();
     openPopup({name:"",protected:true,actions:[]});showItemReward("",["Golden Carrot"]);
-    const b=modalButtons.querySelector("button");b.replaceWith(b.cloneNode(true));modalButtons.querySelector("button").addEventListener("click",treeSpeechNext);
+    const b=modalButtons.querySelector("button");b.replaceWith(b.cloneNode(true));modalButtons.querySelector("button").addEventListener("click",beginTreeApproach);
+  }
+  function beginTreeApproach(){
+    if(treeApproaching)return;
+    treeApproaching=true;modal.classList.remove("open");activeObject=null;protectedPopup=false;keys.clear();
+    treePhase("rising","idle",.8);
   }
   function drawGoldenCarrot(){
     if(gameState.panel!==25||!carrotDrop||carrotCollected)return;
@@ -1632,7 +1637,9 @@ const bubbleArt={normal:new Image(),shout:new Image()};
     const g=treeMonster;
     if(g.phase==="waiting"){if(!gameState.inventory.includes("Lightning Wand"))return;treePhase("approach","idle",1);gameState.quest="Defeat Talking Tree Monster";refreshUI();}
     if(g.phase==="defeated"){if(carrotDrop&&!carrotCollected&&elapsed-carrotDrop.start>=1.4&&Math.hypot(hero.x-816,hero.y-480)<80)collectGoldenCarrot();return;}
-    if(g.phase==="knockout")return;
+    if(g.phase==="rising"){if(elapsed>=g.until)treePhase("friendlyWalk","walk",Infinity);return;}
+    if(g.phase==="friendlyWalk"){const dx=hero.x-g.x,dy=hero.y-g.y,d=Math.hypot(dx,dy);if(d>190){treeFace(dx,dy);const step=Math.min(d-190,160*dt);g.x+=dx/d*step;g.y+=dy/d*step;return;}treeFace(dx,dy);treePhase("friendly","idle",Infinity);treeApproaching=false;openPopup({name:"Talking Tree",protected:true,actions:[]});treeSpeechNext();return;}
+    if(g.phase==="friendly"||g.phase==="knockout")return;
     for(let i=treeEffects.length-1;i>=0;i--)if(elapsed-treeEffects[i].start>treeEffects[i].duration)treeEffects.splice(i,1);
     for(const a of treeAcorns)if(!a.grounded&&elapsed>=a.land){a.grounded=true;treeEffect("team3_tree_acorn_impact",a.x,a.y,145);if(Math.hypot(hero.x-a.x,hero.y-a.y)<65)treeDamage(10);}
     for(let i=treeAcorns.length-1;i>=0;i--)if(treeAcorns[i].grounded)treeAcorns.splice(i,1);
@@ -1669,7 +1676,7 @@ const bubbleArt={normal:new Image(),shout:new Image()};
     if(g.hp<=0||g.phase==="waiting"||g.phase==="knockout")return;
     const [vx,vy]=vectors[attackFacing],dx=g.x-hero.x,dy=g.y-hero.y;
     if(g.phase==="burning"){if(Math.hypot(dx,dy)>270)return;}else if(dx*vx+dy*vy< -65||Math.hypot(dx,dy)>235||Math.abs(dx*vy-dy*vx)>145)return;
-    g.hp=Math.max(0,g.hp-(g.phase==="burning"?40:2));
+    g.hp=Math.max(0,g.hp-(g.phase==="burning"?20:2));
     if(g.hp>0){if(g.phase==="burning"&&elapsed-treeHurtYell>=10){treeHurtYell=elapsed;treeYell="OW! That really hurts!";treeYellUntil=elapsed+2.3;}else if(g.phase!=="burning"&&elapsed-treeWeakYell>=10){treeWeakYell=elapsed;treeYell="Your attacks are weak!";treeYellUntil=elapsed+2.3;}}
     if(!g.hp){treePhase("defeated","defeated",Infinity);treeAcorns.length=treeEffects.length=0;carrotDrop={x:g.x,y:g.y-90,start:elapsed};gameState.quest="Collect Golden Carrot";refreshUI();}
   }
@@ -1702,7 +1709,7 @@ const bubbleArt={normal:new Image(),shout:new Image()};
     }
   }
   function drawTreeHealth(){
-    const g=treeMonster;if(gameState.panel!==25||g.phase==="waiting"||g.phase==="defeated")return;
+    const g=treeMonster;if(gameState.panel!==25||g.phase==="waiting"||g.hp<=0)return;
     ctx.save();const bar=(x,y,w,h,p,color,label)=>{ctx.fillStyle="#36262b";ctx.fillRect(x-3,y-3,w+6,h+6);ctx.strokeStyle="#e8d4a2";ctx.lineWidth=3;ctx.strokeRect(x-3,y-3,w+6,h+6);ctx.fillStyle=color;ctx.fillRect(x,y,w*p,h);ctx.fillStyle="white";ctx.font="bold 23px sans-serif";ctx.textAlign="center";ctx.strokeStyle="#442c2a";ctx.lineWidth=4;ctx.strokeText(label,x+w/2,y-12);ctx.fillText(label,x+w/2,y-12);};
     bar(638,144,356,18,g.playerHP/100,g.playerHP<=25?(Math.floor(elapsed*5)%2?"#ff3535":"#8e2222"):g.playerHP<=50?"#eac332":"#49ce62","PLAYER HEALTH");
     bar(516,835,600,18,g.hp/300,"#bc434c","TALKING TREE MONSTER");ctx.restore();
@@ -1717,7 +1724,7 @@ const bubbleArt={normal:new Image(),shout:new Image()};
     const img=frames[loop?index%4:Math.min(3,index)]||frames[0];
     if(!img)return;
     const size=340;
-    if(g.phase==="defeated"){ctx.save();ctx.translate(g.x,g.y-65);ctx.rotate(-Math.PI/2*Math.min(1,Math.max(0,(elapsed-g.animationStart)/.55)));ctx.drawImage(img,-size/2,-size*.72,size,size);ctx.restore();}else ctx.drawImage(img,g.x-size/2,g.y-size*.91,size,size);
+    if(g.phase==="defeated"||g.phase==="rising"){const p=g.phase==="rising"?1-Math.min(1,Math.max(0,(elapsed-g.animationStart)/.8)):Math.min(1,Math.max(0,(elapsed-g.animationStart)/.55));ctx.save();ctx.translate(g.x,g.y-65*p);ctx.rotate(-Math.PI/2*p);ctx.drawImage(img,-size/2,-size*(.91-.19*p),size,size);ctx.restore();}else ctx.drawImage(img,g.x-size/2,g.y-size*.91,size,size);
   }
   loadTreeSprites();
 
@@ -1947,7 +1954,7 @@ async function loadHeroWalkingSprites(){
     }
   }
   function swingSword(){
-    if(!hasSword||wandWaiting||wandShot||elapsed<wandCastUntil)return;
+    if(!hasSword||treeApproaching||wandWaiting||wandShot||elapsed<wandCastUntil)return;
     if(restStart!==null||activeObject||modal.classList.contains("open")||elapsed<swingUntil)return;
     lastSwing=elapsed;swingUntil=elapsed+.9;attackFacing=facing;strikeDone=false;
   }
@@ -2056,7 +2063,7 @@ async function loadHeroWalkingSprites(){
     updateGoblins(dt);
     updateRest(now);
     walking=false;
-    if (!wandWaiting&&!wandShot&&elapsed>=wandCastUntil&&restStart===null&&!modal.classList.contains("open")&&elapsed>=swingUntil) {
+    if (!treeApproaching&&!wandWaiting&&!wandShot&&elapsed>=wandCastUntil&&restStart===null&&!modal.classList.contains("open")&&elapsed>=swingUntil) {
       let dx = Number(keys.has("d") || keys.has("ArrowRight")) - Number(keys.has("a") || keys.has("ArrowLeft"));
       let dy = Number(keys.has("s") || keys.has("ArrowDown")) - Number(keys.has("w") || keys.has("ArrowUp"));
       if (dx && dy) { dx *= Math.SQRT1_2; dy *= Math.SQRT1_2; }
