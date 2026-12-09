@@ -4,7 +4,8 @@
 const GOLD_SPARKLE_HIGHLIGHTS=true;
 const sparkleMaskCanvas=document.createElement("canvas");
 const sparkleMaskCtx=sparkleMaskCanvas.getContext("2d");
-function goldSparkleHighlight(shape,ox,oy,w,h){
+function goldSparkleHighlight(shape,ox,oy,w,h,ctxOverride){
+  const ctx=ctxOverride||worldHighlightContext();
   const time=performance.now()/1000,unit=Math.min(w,h);
   // Measure the actual silhouette in a small offscreen mask, including local paths.
   const scale=0.125,mw=Math.ceil(w*scale),mh=Math.ceil(h*scale);
@@ -40,6 +41,7 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
 }
 
 const canvas=document.querySelector('#world'),ctx=canvas.getContext('2d'),game=document.querySelector('#game');
+function worldHighlightContext(){return ctx;}
 const questEl=document.querySelector('#quest-text'),itemsEl=document.querySelector('#items');
 const layer=document.querySelector('#popup-layer'),closeButton=document.querySelector('#popup-close'),titleEl=document.querySelector('#popup-title'),copyEl=document.querySelector('#popup-copy'),actionsEl=document.querySelector('#popup-actions');
 const W=1120,H=720,keys=new Set(),hero={x:W/2,y:H/2,speed:215};
@@ -2111,7 +2113,25 @@ function showInteriorDescription(feature){
   appendItemReward('an Emerald');
  }
 }
+function roomSparkleShape(feature,w,h){
+ const x=feature.x*w/100,y=feature.y*h/100,bw=feature.w*w/100,bh=feature.h*h/100,p=new Path2D(),shape=feature.shape||'';
+ if(shape.startsWith('ellipse'))p.ellipse(x+bw/2,y+bh/2,bw*.48,bh*.46,0,0,Math.PI*2);
+ else if(shape.startsWith('polygon')){const pts=shape.slice(8,-1).split(',').map(v=>v.trim().split(/\s+/).map(parseFloat));pts.forEach(([a,b],i)=>{if(i)p.lineTo(x+a*bw/100,y+b*bh/100);else p.moveTo(x+a*bw/100,y+b*bh/100);});p.closePath();}
+ else p.roundRect(x,y,bw,bh,Math.min(bw,bh)*.09);
+ return p;
+}
 function updateTreehouseFeatures(room){
+ let fx=room.querySelector('.room-sparkle-layer');
+ if(!fx){fx=document.createElement('canvas');fx.className='room-sparkle-layer';Object.assign(fx.style,{position:'absolute',inset:'0',width:'100%',height:'100%',zIndex:'21',pointerEvents:'none'});room.appendChild(fx);}
+ const fw=room.clientWidth,fh=room.clientHeight;
+ if(fx.width!==fw||fx.height!==fh){fx.width=fw;fx.height=fh;}
+ const fc=fx.getContext('2d');fc.clearRect(0,0,fw,fh);
+ if(GOLD_SPARKLE_HIGHLIGHTS&&treehouseDoorNearby()&&fw&&fh){
+ const doorShape=new Path2D('M 5 100 L 5 33 C 5 -10 95 -10 95 33 L 95 100 Z'),p=new Path2D();
+ p.addPath(doorShape,new DOMMatrix([fw*.22/100,0,0,fh*.35/100,fw*.39,fh*.65]));
+ goldSparkleHighlight(p,0,0,fw,fh,fc);
+ }
+
  for(const feature of currentInteriorFeatures()){
   const el=room.querySelector('[data-room-feature="'+feature.name+'"]');if(!el)continue;
   // House 1: allow a comfortable 35 CSS-pixel reach from the object's visible hotspot.
@@ -2124,7 +2144,8 @@ function updateTreehouseFeatures(room){
   const close=(interiorHouse>=1&&interiorHouse<=5)?Math.hypot(dx,dy)<=35:
     Math.hypot((roomHero.x-feature.x-feature.w/2)*1.25,roomHero.y-feature.y-feature.h/2)<17;
   el.style.pointerEvents=close?'auto':'none';
-  el.style.opacity=close?String(.78+.22*Math.sin(elapsed*5)):'0';
+  el.style.opacity=GOLD_SPARKLE_HIGHLIGHTS?'0':close?String(.78+.22*Math.sin(elapsed*5)):'0';
+  if(GOLD_SPARKLE_HIGHLIGHTS&&close&&fw&&fh)goldSparkleHighlight(roomSparkleShape(feature,fw,fh),0,0,fw,fh,fc);
  }
 }
 function showTreehouse(){
@@ -2198,7 +2219,7 @@ function showTreehouse(){
    path.setAttribute('vector-effect','non-scaling-stroke');
    outline.appendChild(path);room.appendChild(outline);
   }
-  outline.style.display=close?'block':'none';
+  outline.style.display=close&&!GOLD_SPARKLE_HIGHLIGHTS?'block':'none';
   outline.style.opacity=String(.78+.22*Math.sin(elapsed*5));
   outline.style.filter='drop-shadow(0 0 5px #40e477)';
  }
