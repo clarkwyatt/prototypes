@@ -85,9 +85,43 @@ function animateTitle(ms){
  c.globalAlpha=1;c.globalCompositeOperation="source-over";if(!starting)raf=requestAnimationFrame(animateTitle);
 }
 raf=requestAnimationFrame(animateTitle);
+window.actionQuestMusic=(()=>{
+ const tracks=Object.fromEntries(["main","danger","ending"].map(name=>{
+   const audio=new Audio("assets/audio/team3_music_"+name+".mp3");
+   audio.preload=name==="main"?"auto":"metadata";audio.loop=name!=="ending";audio.volume=0;
+   return [name,audio];
+ }));
+ let target=null,muted=false,duck=false,frame=0,signature="",started=false;
+ const volume=.22;
+ const button=document.createElement("button");
+ button.type="button";button.textContent="🔊";button.title="Mute music";button.setAttribute("aria-label","Mute music");
+ button.style.cssText="position:absolute;right:105px;bottom:14px;z-index:11;border:1px solid #e7d7ad;border-radius:9px;background:#233e32cc;color:white;padding:6px 9px;font-size:16px;cursor:pointer;display:none";
+ document.getElementById("game").appendChild(button);
+ function play(a){if(a.paused&&!a.ended)a.play().catch(()=>{});}
+ function apply(ms=3000,force=false){
+   const key=[target,muted,duck,document.hidden].join("|");
+   if(!force&&key===signature)return;signature=key;cancelAnimationFrame(frame);
+   if(document.hidden){Object.values(tracks).forEach(a=>a.pause());return;}
+   const entries=Object.entries(tracks),from=entries.map(([,a])=>a.volume),to=entries.map(([n])=>n===target&&!muted?volume*(duck?.65:1):0);
+   if(target&&!muted)play(tracks[target]);
+   const start=performance.now();
+   function tick(now){
+     const t=Math.min(1,(now-start)/ms),s=t*t*(3-2*t);
+     entries.forEach(([,a],i)=>{a.volume=Math.max(0,Math.min(1,from[i]+(to[i]-from[i])*s));});
+     if(t<1)frame=requestAnimationFrame(tick);else entries.forEach(([,a],i)=>{if(to[i]===0)a.pause();});
+   }
+   frame=requestAnimationFrame(tick);
+ }
+ function set(name,quiet=false){const changed=target!==name;target=name;duck=quiet;apply(changed?3000:500);}
+ button.addEventListener("click",e=>{e.stopPropagation();muted=!muted;button.textContent=muted?"🔇":"🔊";button.title=muted?"Unmute music":"Mute music";button.setAttribute("aria-label",button.title);apply(500);});
+ document.addEventListener("visibilitychange",()=>{if(started)apply(600,true);});
+ document.addEventListener("pointerdown",()=>{if(started&&target&&!muted&&!document.hidden)play(tracks[target]);},true);
+ return {start(){started=true;set("main");},set,show(){button.style.display="block";},finish(){button.style.display="none";setTimeout(()=>set(null),5000);},hide(){button.style.display="none";}};
+})();
 function startGame(e){
  e.preventDefault();e.stopImmediatePropagation();if(starting)return;starting=true;cancelAnimationFrame(raf);splash.classList.add("starting");
  try{const ac=new (window.AudioContext||window.webkitAudioContext)();ac.resume();[523,659,784,1047].forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.09;o.type="sine";o.frequency.value=f;g.gain.setValueAtTime(.001,t);g.gain.exponentialRampToValueAtTime(.07,t+.025);g.gain.exponentialRampToValueAtTime(.001,t+.35);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+.36);});setTimeout(()=>ac.close(),1000);}catch{}
+ window.actionQuestMusic.start();
  window.removeEventListener("keydown",startGame,true);
  setTimeout(showStory,500);
 }
