@@ -363,7 +363,7 @@
     if(ftueStage===2)showFtue(3);
     dialogOpen=true;keys.clear();modal.classList.add("open");
     const [title,description]=type==="VILLAGE_ART"?[target.title,target.description]:descriptions[type];
-    modal.querySelector("#interaction-title").textContent=title;
+    modal.querySelector("#interaction-title").textContent=/^Kitten Cage [123]$/.test(title)?"Locked Cage":title;
     const actions=modal.querySelector("#interaction-actions"),p=modal.querySelector("#interaction-description");
     p.hidden=true;p.textContent=description;actions.replaceChildren();
     const look=button("EXAMINE",()=>{if(type==="FORCE"&&!forceFieldRemoved)examinedForce=true;if(panel===16&&(target.title==="Wooden Gate"||type==="DOOR")&&!doorOpen)examinedWoodenGate=true;updateHud();p.hidden=false;actions.replaceChildren(button("OK",closeInteraction));});
