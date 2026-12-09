@@ -1484,12 +1484,12 @@ const bubbleArt={normal:new Image(),shout:new Image()};
  bubbleArt.shout.src="../alpha-team-2-first-playable/assets/items/team2_speech_bubble_shout.png";
  const comicFontLink=document.createElement("link");
  comicFontLink.rel="stylesheet";comicFontLink.href="https://fonts.googleapis.com/css2?family=Comic+Neue:wght@700&display=swap";document.head.append(comicFontLink);
- function comicBubble(words,x,y,tailX,tailY){
+ function comicBubble(words,x,y,tailX,tailY,forceShout=false){
    ctx.save();ctx.font='700 32px "Comic Neue", "Comic Sans MS", cursive';
-   const im=bubbleArt[(words==="FLUFFY PET!"||words==="HEY!"||words==="I'M HANGRY! FEED ME!"||words==="TO ATTENTION, SOLDIER!")?"shout":"normal"];
+   const im=bubbleArt[(forceShout||words==="FLUFFY PET!"||words==="HEY!"||words==="I'M HANGRY! FEED ME!"||words==="TO ATTENTION, SOLDIER!")?"shout":"normal"];
    const lines=[];let line="";
    for(const word of words.split(" ")){const next=line?line+" "+word:word;if(line&&ctx.measureText(next).width>490){lines.push(line);line=word;}else line=next;}if(line)lines.push(line);
-   const shout=words==="FLUFFY PET!"||words==="HEY!"||words==="I'M HANGRY! FEED ME!"||words==="TO ATTENTION, SOLDIER!";
+   const shout=forceShout||words==="FLUFFY PET!"||words==="HEY!"||words==="I'M HANGRY! FEED ME!"||words==="TO ATTENTION, SOLDIER!";
    const w=Math.max(240,Math.max(...lines.map(l=>ctx.measureText(l).width))/(shout?0.58:0.66)+24),h=Math.max(shout?130:112,lines.length*36+84);
    const left=Math.max(12,Math.min(WORLD_W-w-12,tailX-w/2)),top=Math.max(8,Math.min(WORLD_H-h-22,tailY-h));
    if(im.complete&&im.naturalWidth){ctx.imageSmoothingEnabled=true;ctx.drawImage(im,left,top,w,h);}
@@ -1571,7 +1571,7 @@ const bubbleArt={normal:new Image(),shout:new Image()};
   }
   const treeFX={},treeAcorns=[],treeEffects=[],treeCrystals=[[260,420],[1290,465],[285,780],[1350,775]];
   Object.assign(treeMonster,{hp:300,playerHP:100,phase:"waiting",until:0,cycle:0,lastHit:-100,lastWand:-100});
-  let treeMoving=false,treeWarning=-100;
+  let treeMoving=false,treeWarning=-100,treeYell="",treeYellUntil=0,treeWeakYell=-100,treeHurtYell=-100;
   async function loadTreeFX(){
     try{
       const response=await fetch("./assets/team3_tree_monster_vfx_v1.zip");
@@ -1599,7 +1599,7 @@ const bubbleArt={normal:new Image(),shout:new Image()};
   }
   function treeReset(){
     Object.assign(treeMonster,{x:820,y:650,hp:300,playerHP:100,cycle:0,lastHit:-100,lastWand:-100});
-    treeAcorns.length=treeEffects.length=0;hero.x=900;hero.y=300;
+    treeAcorns.length=treeEffects.length=0;treeYellUntil=0;treeWeakYell=treeHurtYell=-100;hero.x=900;hero.y=300;
     treePhase("approach","idle",1);gameState.quest="Defeat Talking Tree Monster";refreshUI();
   }
   function treeDamage(amount){
@@ -1664,6 +1664,7 @@ const bubbleArt={normal:new Image(),shout:new Image()};
     const [vx,vy]=vectors[attackFacing],dx=g.x-hero.x,dy=g.y-hero.y;
     if(g.phase==="burning"){if(Math.hypot(dx,dy)>270)return;}else if(dx*vx+dy*vy< -65||Math.hypot(dx,dy)>235||Math.abs(dx*vy-dy*vx)>145)return;
     g.hp=Math.max(0,g.hp-(g.phase==="burning"?40:2));
+    if(g.hp>0){if(g.phase==="burning"&&elapsed-treeHurtYell>=10){treeHurtYell=elapsed;treeYell="OW! That really hurts!";treeYellUntil=elapsed+2.3;}else if(g.phase!=="burning"&&elapsed-treeWeakYell>=10){treeWeakYell=elapsed;treeYell="Your attacks are weak!";treeYellUntil=elapsed+2.3;}}
     if(!g.hp){treePhase("defeated","defeated",Infinity);treeAcorns.length=treeEffects.length=0;carrotDrop={x:g.x,y:g.y-90,start:elapsed};gameState.quest="Collect Golden Carrot";refreshUI();}
   }
   function treeWand(){
@@ -1827,6 +1828,7 @@ const bubbleArt={normal:new Image(),shout:new Image()};
     if(frame){const scale=heroSize/214;ctx.drawImage(frame,hero.x-128*scale,hero.y+heroSize/2-239*scale,256*scale,256*scale);}
     else if(heroImage.complete&&heroImage.naturalWidth){const w=heroSize*heroImage.naturalWidth/heroImage.naturalHeight;ctx.drawImage(heroImage,hero.x-w/2,hero.y-heroSize/2,w,heroSize);}
     drawSwing();drawFoxCall();drawCampHealth();drawTreeHealth();
+    if(gameState.panel===25&&treeMonster.hp>0&&elapsed<treeYellUntil)comicBubble(treeYell,treeMonster.x,treeMonster.y-230,treeMonster.x,Math.max(310,treeMonster.y-220),true);
   }
   let attackFacing="south",facing="south",swingUntil=0,lastSwing=-Infinity,elapsed=0,wandCastUntil=0,wandFacing="south";
   function wandPose(x,y,duration){const dx=x-hero.x,dy=y-hero.y;wandFacing=Math.abs(dx)>Math.abs(dy)?(dx>0?"east":"west"):(dy>0?"south":"north");facing=wandFacing;wandCastUntil=elapsed+duration;keys.clear();}
