@@ -1126,6 +1126,7 @@ ctx.restore();
       const label=roseNames.includes(item)?"Golden Flower":item==="Elder Wood Shard"?"Elder Wood":item;
       counts.set(label,(counts.get(label)||0)+1);
     }
+    if(controlsText&&gameState.inventory.includes("Lightning Wand"))controlsText.textContent+=" | Wand: F";
     itemsText.textContent=Array.from(counts,([label,count])=>count>1?label+" x"+count:label).join(", ")||"Empty";
 
   }
@@ -1142,6 +1143,8 @@ ctx.restore();
   modal.addEventListener("pointerdown", event => { if (event.target === modal) closePopup(); });
   document.querySelector("#modal-close").addEventListener("click", closePopup);
   document.addEventListener("keydown", event => {
+    if(event.key.toLowerCase()==="f"&&wandHere()){event.preventDefault();if(!event.repeat)wandFire();return;}
+    if(wandWaiting||wandShot){event.preventDefault();return;}
     if (event.key === "Escape") closePopup();
     const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
     if (key.startsWith("Arrow")) event.preventDefault();
@@ -1580,7 +1583,7 @@ const bubbleArt={normal:new Image(),shout:new Image()};
     drawPanelEighteenPond(performance.now()/1000);
     if(!inMageHut&&!inBunnyHome)drawOutdoorAmbient(performance.now()/1000);
     if(gameState.panel===7&&chameleonSeen&&georgeArt.naturalWidth){const h=145,w=h*georgeArt.naturalWidth/georgeArt.naturalHeight;ctx.drawImage(georgeArt,364-w/2,211-h,w,h);}
-    drawCampGoblins();drawBoss();drawChameleonPoof();
+    drawWandTrial();drawCampGoblins();drawBoss();drawChameleonPoof();
     drawWizard();
     if(inMageHut)drawWizardCraft();
     const now = performance.now();
@@ -1720,7 +1723,7 @@ async function loadHeroWalkingSprites(){
     }
   }
   function swingSword(){
-    if(!hasSword)return;
+    if(!hasSword||wandWaiting||wandShot)return;
     if(restStart!==null||activeObject||modal.classList.contains("open")||elapsed<swingUntil)return;
     lastSwing=elapsed;swingUntil=elapsed+.9;attackFacing=facing;strikeDone=false;
   }
@@ -1780,6 +1783,36 @@ async function loadHeroWalkingSprites(){
     ctx.restore();ctx.save();ctx.translate(x,y);ctx.fillStyle="#352b2b";ctx.fillRect(-50,-56,100,10);ctx.fillStyle="#e45a54";ctx.fillRect(-50,-56,boss.hp,10);
     ctx.restore();
   }
+  const wandTargets=[{cx:227,cy:488,x:340,y:565,down:false},{cx:1535,cy:205,x:1450,y:345,down:false}];
+  let wandIntro=false,wandWaiting=false,wandShot=null;
+  function wandHere(){return gameState.panel===4&&!inMageHut&&!inBunnyHome&&gameState.inventory.includes("Lightning Wand");}
+  function wandFire(){
+    if(!wandHere()||wandShot)return;
+    const target=wandWaiting?wandTargets[0]:wandTargets.filter(g=>!g.down&&Math.hypot(hero.x-g.cx,hero.y-g.cy)<360).sort((a,b)=>Math.hypot(hero.x-a.cx,hero.y-a.cy)-Math.hypot(hero.x-b.cx,hero.y-b.cy))[0];
+    if(!target)return;
+    wandWaiting=false;closePopup();wandShot={target,start:performance.now()};keys.clear();
+  }
+  function wandUpdate(now){
+    if(!wandHere())return;
+    if(!wandIntro){wandIntro=true;wandWaiting=true;}
+    if(wandWaiting&&!activeObject){openPopup({name:"",actions:[{label:"F TO FIRE!",run:()=>{wandFire();return null;}}]});modalCopy.textContent="There's an enemy near that crystal cluster! Let's summon lightning with our new wand!";}
+    if(wandShot){const t=now-wandShot.start;if(t>=480)wandShot.target.down=true;if(t>=1150){wandShot=null;keys.clear();}}
+  }
+  function drawWandTrial(){
+    if(!wandHere())return;
+    const now=performance.now(),frame=goblinSprites.south.idle;
+    for(const g of wandTargets){
+      ctx.save();ctx.translate(g.x,g.y);
+      if(frame){const h=100,w=frame.w*h/frame.h;ctx.globalAlpha=g.down?1:.25;if(g.down){ctx.rotate(-Math.PI/2);ctx.drawImage(frame.img,-w/2,-h/2,w,h);}else ctx.drawImage(frame.img,-w/2,-h,w,h);}
+      ctx.globalAlpha=1;
+      if(g.down){ctx.fillStyle="#ffe77c";for(let i=0;i<3;i++){const a=now*.003+i*2.094;ctx.save();ctx.translate(Math.cos(a)*28,-48+Math.sin(a)*9);ctx.beginPath();for(let k=0;k<10;k++){const b=k*Math.PI/5-Math.PI/2,d=k%2?4:9;ctx.lineTo(Math.cos(b)*d,Math.sin(b)*d);}ctx.closePath();ctx.fill();ctx.restore();}}
+      ctx.restore();
+    }
+    if(!wandShot)return;
+    const g=wandShot.target,t=(now-wandShot.start)/1000;
+    const bolt=(x,y,ex,ey,seed)=>{ctx.beginPath();ctx.moveTo(x,y);for(let i=1;i<12;i++){const p=i/12;ctx.lineTo(x+(ex-x)*p+Math.sin(i*7+seed+Math.floor(now/45))*19,y+(ey-y)*p+Math.cos(i*5+seed)*10);}ctx.lineTo(ex,ey);ctx.stroke();};
+    ctx.save();ctx.globalCompositeOperation="screen";ctx.globalAlpha=Math.max(0,1-t/1.15);ctx.shadowColor="#48baff";ctx.shadowBlur=24;ctx.strokeStyle="#72caff";ctx.lineWidth=12;bolt(g.cx-65,0,g.cx,g.cy,1);if(t>.18)bolt(g.cx,g.cy,g.x,g.y-55,2);ctx.strokeStyle="#f1ffff";ctx.lineWidth=4;bolt(g.cx-65,0,g.cx,g.cy,1);if(t>.18)bolt(g.cx,g.cy,g.x,g.y-55,2);const glow=ctx.createRadialGradient(g.cx,g.cy,0,g.cx,g.cy,105);glow.addColorStop(0,"rgba(210,250,255,.9)");glow.addColorStop(1,"rgba(70,170,255,0)");ctx.fillStyle=glow;ctx.fillRect(g.cx-105,g.cy-105,210,210);ctx.restore();
+  }
   function update(now) {
     const dt = Math.min((now - lastTime) / 1000, .04);
     lastTime = now;
@@ -1788,10 +1821,11 @@ async function loadHeroWalkingSprites(){
     if(rewardPending&&elapsed-defeatAt>=.65&&gameState.panel===11){rewardPending=false;gameState.inventory.push("Key");gameState.quest="Unlock the gate";refreshUI();openPopup({name:"Victory!",actions:[{label:"OK",run:()=>null}]});showItemReward("The magical wiener dog dropped a key!",["Key"]);}
     while(clouds.length&&elapsed-clouds[0].start>1.2)clouds.shift();
     if(gameState.panel===8&&campIntro&&!campRevealed&&!activeObject&&gameState.inventory.includes("Detect Invisibility Potion"))enterCamp();
+    wandUpdate(now);
     updateGoblins(dt);
     updateRest(now);
     walking=false;
-    if (restStart===null&&!modal.classList.contains("open")&&elapsed>=swingUntil) {
+    if (!wandWaiting&&!wandShot&&restStart===null&&!modal.classList.contains("open")&&elapsed>=swingUntil) {
       let dx = Number(keys.has("d") || keys.has("ArrowRight")) - Number(keys.has("a") || keys.has("ArrowLeft"));
       let dy = Number(keys.has("s") || keys.has("ArrowDown")) - Number(keys.has("w") || keys.has("ArrowUp"));
       if (dx && dy) { dx *= Math.SQRT1_2; dy *= Math.SQRT1_2; }
