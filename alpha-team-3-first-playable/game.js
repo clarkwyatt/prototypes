@@ -1576,7 +1576,7 @@ const bubbleArt={normal:new Image(),shout:new Image()};
   const endingArt=endingLines.map((_,i)=>{const img=new Image();img.src=new URL("art/team3_ending_cutscene_0"+(i+1)+".webp",document.currentScript.src).href;return img;});
   const endingReady=Promise.all(endingArt.map(img=>img.decode().catch(()=>{})));
   function startTreeEnding(){
-    if(endingStarted)return;endingStarted=true;keys.clear();
+    if(endingStarted)return;endingStarted=true;keys.clear();window.actionQuestMusic?.set('ending');window.actionQuestMusic?.hide();
     if(typeof ftue!=="undefined")ftue.style.visibility="hidden";
     const root=document.querySelector("#game");
     const cover=document.createElement("div");cover.style.cssText="position:absolute;inset:0;background:black;opacity:0;transition:opacity 1.6s ease;z-index:10000;display:flex;align-items:center;justify-content:center;pointer-events:auto";
@@ -1597,7 +1597,7 @@ const bubbleArt={normal:new Image(),shout:new Image()};
         e.preventDefault();e.stopImmediatePropagation();if(busy)return;busy=true;
         if(scene<endingLines.length-1){card.style.opacity="0";setTimeout(()=>{scene++;render();card.style.opacity="1";setTimeout(()=>busy=false,260);},260);return;}
         story.classList.add("finishing");card.style.opacity="0";
-        setTimeout(()=>{story.remove();title.style.opacity="1";},500);
+        setTimeout(()=>{story.remove();title.style.opacity="1";window.actionQuestMusic?.finish();},500);
       });
     },1750);
   }
@@ -2109,6 +2109,7 @@ async function loadHeroWalkingSprites(){
       if(ftueStage===1&&(dx||dy)&&Math.hypot(hero.x-ox,hero.y-oy)>0.00001)showFtue(2);
     }
     if(gameState.panel===7&&!chameleonSeen&&!activeObject&&polygonBlocks(hero.x,hero.y,chameleonOutline,125)&&georgeArt.naturalWidth){chameleonSeen=true;chameleonPoof=elapsed;playCombatSound("pollen");}
+    if(!endingStarted){const danger=!inBunnyHome&&!inMageHut&&((gameState.panel===4&&wandTargets.some(g=>!g.down))||(gameState.panel===8&&campRevealed&&!campClear())||(gameState.panel===11&&boss.hp>0)||(gameState.panel===25&&treeMonster.hp>0&&treeMonster.phase!=="waiting"));window.actionQuestMusic?.set(danger?'danger':'main',modal.classList.contains('open'));}
     updateFtue();
     draw();
     requestAnimationFrame(update);
@@ -2170,6 +2171,7 @@ async function loadHeroWalkingSprites(){
   refreshUI();
   resize();
   showFtue(1);
+  window.actionQuestMusic?.show();
   updateFtue();
   requestAnimationFrame(update);
 })();
