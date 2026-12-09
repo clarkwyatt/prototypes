@@ -43,8 +43,21 @@ window.candyBarMusic=(()=>{
  const volume=.22;
  const button=document.createElement("button");
  button.type="button";button.textContent="🔊";button.title="Mute music";button.setAttribute("aria-label","Mute music");
- button.style.cssText="position:fixed;right:14px;top:100px;z-index:10001;border:1px solid #e7d7ad;border-radius:9px;background:#233e32cc;color:white;padding:6px 9px;font-size:16px;cursor:pointer;display:none";
+ button.style.cssText="position:fixed;right:14px;bottom:12px;z-index:10001;border:1px solid #e7d7ad;border-radius:9px;background:#233e32cc;color:white;padding:6px 9px;font-size:16px;cursor:pointer;display:none";
+ button.id="music-toggle";
  document.body.appendChild(button);
+ function positionMusicButton(){
+   const stage=document.querySelector("[data-team2-game]");
+   const debug=document.getElementById("debug-toggle");
+   const bounds=stage?.getBoundingClientRect();
+   const visible=debug&&debug.getClientRects().length&&getComputedStyle(debug).visibility!=="hidden";
+   const right=Math.max(14,window.innerWidth-(bounds?.right??window.innerWidth)+14)+"px";
+   const bottom=Math.max(12,window.innerHeight-(bounds?.bottom??window.innerHeight)+12,visible?window.innerHeight-debug.getBoundingClientRect().top+4:0)+"px";
+   if(button.style.right!==right)button.style.right=right;
+   if(button.style.bottom!==bottom)button.style.bottom=bottom;
+ }
+ window.addEventListener("resize",positionMusicButton);
+ new MutationObserver(positionMusicButton).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:["style","hidden","class"]});
  function play(a){if(a.paused&&!a.ended)a.play().catch(()=>{});}
  function apply(ms=3000,force=false){
    const key=[target,muted,duck,document.hidden].join("|");
@@ -64,7 +77,7 @@ window.candyBarMusic=(()=>{
  button.addEventListener("click",e=>{e.stopPropagation();muted=!muted;button.textContent=muted?"🔇":"🔊";button.title=muted?"Unmute music":"Mute music";button.setAttribute("aria-label",button.title);apply(500);});
  document.addEventListener("visibilitychange",()=>{if(started)apply(600,true);});
  document.addEventListener("pointerdown",()=>{if(started&&target&&!muted&&!document.hidden)play(tracks[target]);},true);
- return {start(){started=true;button.style.display="block";set("main");},set,finish(){if(finishing)return;finishing=true;button.style.display="none";setTimeout(()=>{target=null;apply(3000);},1800);}};
+ return {start(){started=true;button.style.display="block";positionMusicButton();set("main");},set,finish(){if(finishing)return;finishing=true;button.style.display="none";setTimeout(()=>{target=null;apply(3000);},1800);}};
 })();
 const splash=document.getElementById("title-screen"),fx=document.getElementById("title-effects"),c=fx.getContext("2d");
 let starting=false,raf;
