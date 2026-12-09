@@ -1139,15 +1139,33 @@ function appendItemReward(item){
  copyEl.appendChild(reveal);
 }
 function showDialogueCard(message){
- // Preserve formatted reward nodes when converting action text into a dialogue card.
  if(message!==undefined)copyEl.textContent=message;
+ // Paginate prose at sentence boundaries; keep formatted rewards on the final card.
+ const prose=[...copyEl.childNodes].filter(n=>n.nodeType===Node.TEXT_NODE).map(n=>n.textContent).join('').trim();
+ const rewards=[...copyEl.children];
+ const sentences=prose.match(/[^.!?]+(?:[.!?]+|$)/g)||[prose];
+ const pages=[];let page='';
+ for(const sentence of sentences){
+  const next=sentence.trim();
+  if(page&&(page+' '+next).length>155){pages.push(page);page='';}
+  page+=(page?' ':'')+next;
+ }
+ if(page||!pages.length)pages.push(page);
+ let index=0;
  actionsEl.replaceChildren();
  const done=document.createElement('button');
- done.type='button';done.className='primary';done.textContent='Got it!';
- done.addEventListener('click',closePopup);
+ done.type='button';done.className='primary';done.dataset.dialogueCard='true';
+ function render(){
+  copyEl.textContent=pages[index];
+  if(index===pages.length-1)copyEl.append(...rewards);
+  done.textContent=index<pages.length-1?'NEXT':'OK';
+ }
+ done.addEventListener('click',()=>{
+  if(index<pages.length-1){index++;render();done.focus();}
+  else closePopup();
+ });
  actionsEl.appendChild(done);
- layer.hidden=false;
- done.focus();
+ render();layer.hidden=false;done.focus();
 }
 let ftueStage=0;
 const ftue=document.createElement('div'),ftueControls=document.querySelector('.controls');
@@ -1187,7 +1205,7 @@ function openPopup(object){
    option.run?.(state);
    updateInventory();
    // Once an action displays dialogue, hide EXAMINE/TALK and show only Got it!
-   if(activeObject===selected&&!layer.hidden&&copyEl.textContent.trim()){
+   if(activeObject===selected&&!layer.hidden&&copyEl.textContent.trim()&&!actionsEl.querySelector("[data-dialogue-card]")){
     showDialogueCard();
    }
   });
@@ -2175,11 +2193,10 @@ function showInteriorDescription(feature){
   else description+=' The emerald has already been taken.';
  }
  activeObject={name:feature.name};titleEl.textContent=feature.name;
- showDialogueCard(description);
+ copyEl.textContent=description;
+ if(found)appendItemReward('an Emerald');
+ showDialogueCard();
  if(ftueStage===2)showFtue(3);
- if(found){
-  appendItemReward('an Emerald');
- }
 }
 function roomSparkleShape(feature,w,h){
  const x=feature.x*w/100,y=feature.y*h/100,bw=feature.w*w/100,bh=feature.h*h/100,p=new Path2D(),shape=feature.shape||'';
