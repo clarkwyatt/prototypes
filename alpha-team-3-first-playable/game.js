@@ -1499,6 +1499,47 @@ const bubbleArt={normal:new Image(),shout:new Image()};
     if(!foxCallSeen){foxCallSeen=true;foxCallUntil=performance.now()+2800;}
     if(performance.now()<foxCallUntil)comicBubble("Hey, over here!",435,90,310,110);
   }
+  const treeSprites={north:{},south:{},west:{},east:{}};
+  const treeMonster={x:820,y:650,direction:"south",animation:"idle",animationStart:0};
+  async function loadTreeSprites(){
+    try{
+      const response=await fetch("./assets/team3_tree_monster_sprites_v1.zip");
+      if(!response.ok)throw Error("Tree sprite ZIP unavailable");
+      const bytes=await response.arrayBuffer(),view=new DataView(bytes);
+      let end=bytes.byteLength-22;
+      while(end>=0&&view.getUint32(end,true)!==0x06054b50)end--;
+      if(end<0)throw Error("Invalid tree ZIP");
+      let pos=view.getUint32(end+16,true);
+      const count=view.getUint16(end+10,true),dirs={forward:"south",back:"north",left:"west",right:"east"};
+      for(let i=0;i<count;i++){
+        if(view.getUint32(pos,true)!==0x02014b50)throw Error("Invalid tree ZIP directory");
+        const method=view.getUint16(pos+10,true),size=view.getUint32(pos+20,true),n=view.getUint16(pos+28,true),extra=view.getUint16(pos+30,true),comment=view.getUint16(pos+32,true),offset=view.getUint32(pos+42,true);
+        const name=new TextDecoder().decode(new Uint8Array(bytes,pos+46,n)).split("/").pop();
+        pos+=46+n+extra+comment;
+        const m=name.match(/^team3_tree_(forward|back|left|right)_(idle|walk|slam_windup|slam_attack|acorn_barrage|charge_windup|charging|burning|defeated)_(0[1-4])\.png$/);
+        if(!m)continue;
+        const start=offset+30+view.getUint16(offset+26,true)+view.getUint16(offset+28,true);
+        let blob=new Blob([new Uint8Array(bytes,start,size)]);
+        if(method===8)blob=await new Response(blob.stream().pipeThrough(new DecompressionStream("deflate-raw"))).blob();
+        else if(method!==0)continue;
+        const img=await createImageBitmap(new Blob([blob],{type:"image/png"}));
+        const poses=treeSprites[dirs[m[1]]];(poses[m[2]]||(poses[m[2]]=[]))[Number(m[3])-1]=img;
+      }
+    }catch(error){console.warn("Tree sprites:",error);}
+  }
+  function drawTreeMonster(){
+    if(gameState.panel!==25||inMageHut||inBunnyHome)return;
+    const g=treeMonster,frames=treeSprites[g.direction][g.animation]||treeSprites.south.idle;
+    if(!frames)return;
+    const index=Math.floor(Math.max(0,elapsed-g.animationStart)*5);
+    const loop=["idle","walk","charging","burning"].includes(g.animation);
+    const img=frames[loop?index%4:Math.min(3,index)]||frames[0];
+    if(!img)return;
+    const size=340;
+    ctx.drawImage(img,g.x-size/2,g.y-size*.91,size,size);
+  }
+  loadTreeSprites();
+
   function draw() {
     drawRoseArrow();if(inMageHut||inBunnyHome)roseArrow.style.display="none";
     const magicalCompassActive=roseArrow.style.display==="block";
@@ -1583,7 +1624,7 @@ const bubbleArt={normal:new Image(),shout:new Image()};
     drawPanelEighteenPond(performance.now()/1000);
     if(!inMageHut&&!inBunnyHome)drawOutdoorAmbient(performance.now()/1000);
     if(gameState.panel===7&&chameleonSeen&&georgeArt.naturalWidth){const h=145,w=h*georgeArt.naturalWidth/georgeArt.naturalHeight;ctx.drawImage(georgeArt,364-w/2,211-h,w,h);}
-    drawWandTrial();drawCampGoblins();drawBoss();drawChameleonPoof();
+    drawTreeMonster();drawWandTrial();drawCampGoblins();drawBoss();drawChameleonPoof();
     drawWizard();
     if(inMageHut)drawWizardCraft();
     const now = performance.now();
