@@ -1207,7 +1207,7 @@
     }
   }
   canvas.addEventListener("click",e=>{
-    if(fishingGame){const b=canvas.getBoundingClientRect(),x=(e.clientX-b.left)/b.width,y=(e.clientY-b.top)/b.height;if(x<.15&&y<.09){stopFishing();return;}if(fishingGame.state==="aim"){castFishing();}return;}
+    if(fishingGame){if(fishingGame.state==="aim"){castFishing();}return;}
     if(caught||dialogOpen||brewing)return;
     if(panel===4&&bossStarted&&bossFed<5&&bossSources.size>=5&&bossMeat===5){
       bossBait.push({x:hero.x,y:hero.y});bossMeat=0;updateHud();return;
@@ -2582,6 +2582,19 @@
   function startFishing(){
     closeInteraction();keys.clear();
     fishingGame={x:.5,y:.13,state:"aim",objects:[],caught:null,msg:"",timer:0,age:0};
+    const compass=gameRoot.querySelector(".compass"),controls=controlsHud?.querySelector("span");
+    fishingGame.savedControls=controls?.textContent;
+    if(controls)controls.textContent="Aim: A/D or ←/→ · Drop Line: Click / Space";
+    if(compass)compass.style.visibility="hidden";
+    const hud=document.createElement("div");hud.className="inventory";
+    hud.style.cssText="position:absolute;right:18px;top:16px;z-index:15;min-width:100px;text-align:center;pointer-events:auto";
+    hud.innerHTML='<span>Fish Caught</span><b id="fishing-count"></b>';
+    gameRoot.appendChild(hud);fishingGame.hud=hud;
+    const exit=button("EXIT",()=>stopFishing());exit.classList.add("secondary");
+    exit.style.cssText="position:absolute;right:18px;top:90px;z-index:15";
+    gameRoot.appendChild(exit);fishingGame.exit=exit;
+    const msg=document.createElement("div");msg.className="inventory";msg.style.cssText="position:absolute;left:50%;top:49%;transform:translate(-50%,-50%);z-index:15;pointer-events:none;text-align:center;display:none";gameRoot.appendChild(msg);fishingGame.message=msg;
+    hud.querySelector("b").textContent=fish+" / 5";
     // Shallow water is mostly debris; the richer fishing grounds are deeper.
     const lanes=[
       {y:.24,fish:0,junk:5},
@@ -2602,7 +2615,7 @@
       }));
     });
   }
-  function stopFishing(){fishingGame=null;keys.clear();updateHud();}
+  function stopFishing(){const g=fishingGame;if(!g)return;g.hud?.remove();g.exit?.remove();g.message?.remove();const compass=gameRoot.querySelector(".compass"),controls=controlsHud?.querySelector("span");if(compass)compass.style.visibility="";if(controls)controls.textContent=g.savedControls||"Move: WASD / Arrow Keys";fishingGame=null;keys.clear();updateHud();}
   function castFishing(){if(fishingGame?.state==="aim"){fishingGame.state="drop";fishingGame.msg="";}}
   function fishItem(o,x,y){
     const img=fishingSprites[o.type],w=o.type.startsWith("fish")?width*.065:width*.052,h=height*.065;
@@ -2646,11 +2659,8 @@
     else{ctx.strokeStyle="#e6e9e9";ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x,y+height*.018);ctx.quadraticCurveTo(x+width*.012,y+height*.036,x+width*.014,y+height*.009);ctx.stroke();}
     if(g.caught)fishItem(g.caught,x+width*.008,y+height*.04);
     if(g.state==="aim"){ctx.fillStyle="#ffe18a";ctx.beginPath();ctx.moveTo(x-10,y-18);ctx.lineTo(x+10,y-18);ctx.lineTo(x,y-5);ctx.fill();}
-    const font=Math.max(15,height*.027);ctx.font="bold "+font+"px sans-serif";ctx.textBaseline="middle";
-    ctx.fillStyle="#173d50";ctx.fillRect(width*.75,height*.015,width*.23,height*.065);ctx.fillStyle="#fff";ctx.textAlign="center";ctx.fillText("FISH: "+fish+" / 5",width*.865,height*.047);
-    ctx.fillStyle="#173d50";ctx.fillRect(width*.02,height*.015,width*.12,height*.065);ctx.fillStyle="#fff";ctx.fillText("EXIT",width*.08,height*.047);
-    ctx.fillStyle="#173d50";ctx.fillRect(width*.18,height*.93,width*.64,height*.055);ctx.fillStyle="#fff";ctx.fillText("← / →  AIM     •     CLICK / SPACE  DROP LINE",width*.5,height*.958);
-    if(g.msg){ctx.fillStyle="#173d50dd";ctx.fillRect(width*.24,height*.43,width*.52,height*.12);ctx.fillStyle="#ffe3a3";ctx.fillText(g.msg,width*.5,height*.49);}
+    g.hud.querySelector("b").textContent=fish+" / 5";
+    g.message.textContent=g.msg;g.message.style.display=g.msg?"block":"none";
     ctx.textAlign="left";ctx.textBaseline="alphabetic";
   }
   function draw() {
