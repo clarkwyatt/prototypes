@@ -369,6 +369,10 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
     if (!exit) return false;
     if([[21,22],[22,21],[24,19],[19,24]].some(([a,b])=>gameState.panel===a&&exit.panel===b)){if(!activeObject&&elapsed-roseWarning>2){roseWarning=elapsed;sevenMessage("A mysterious magical force blocks the path. The forest will not let you pass.");}return false;}
     const panelOneLink=gameState.panel===1 || exit.panel===1;
+    if(gameState.panel===9&&exit.panel===4&&!wizardStarted&&!wizardDone){
+      if(!activeObject&&elapsed-mageSearchWarning>2){mageSearchWarning=elapsed;sevenMessage("I should search the mage's hut before venturing farther into the forest.");}
+      return false;
+    }
     const sixEleven=gameState.panel===6&&exit.panel===11||gameState.panel===11&&exit.panel===6;
     if(gameState.panel===11&&exit.panel===12&&!gateOpen)return false;
     const elevenTwelve=(gameState.panel===11&&exit.panel===12)||(gameState.panel===12&&exit.panel===11);
@@ -425,6 +429,7 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
     if(gameState.panel===11&&foxHintAssignments.size>0&&(gameState.quest==="Talk To Fox Family"||gameState.quest==="Explore the Forest")){gameState.quest="Attack Flowers";refreshUI();}
     if(gameState.panel===7)enterSeven();
     if(gameState.panel===8)enterCamp();
+    if(gameState.panel===9&&!wizardStarted&&!wizardDone){gameState.quest="Search Mage's Hut";refreshUI();}
     if(gameState.panel===16&&!roseStarted&&!roseDone){gameState.quest="Talk to Fox Family";refreshUI();}
     return true;
   }
@@ -986,6 +991,7 @@ function updateGoblins(dt){
 
 
   loadWizardSprites().catch(e=>console.warn("Wizard sprites:",e));
+  let mageSearchWarning=-Infinity;
   let wizardStarted=false,wizardDone=false,wizardCrystal=false;
   const elderSources=new Set();
   function wizardQuest(){gameState.quest=elderSources.size===3&&wizardCrystal?"Return to Wizard":"Elder Wood "+elderSources.size+"/3 | Crystal "+Number(wizardCrystal)+"/1";}
@@ -1215,6 +1221,20 @@ function updateGoblins(dt){
       g.addColorStop(0,"rgba(130,245,255,"+(.40*pulse)+")");
       g.addColorStop(.45,"rgba(35,195,255,"+(.22*pulse)+")");
       g.addColorStop(1,"rgba(25,155,255,0)");
+      ctx.fillStyle=g;ctx.fillRect(-1.65,-1.65,3.3,3.3);ctx.restore();
+    }
+    ctx.restore();
+  }
+  function drawPanelNineLights(time){
+    if(gameState.panel!==9||inMageHut||inBunnyHome)return;
+    ctx.save();ctx.scale(WORLD_W/1440,WORLD_H/846);ctx.globalCompositeOperation="screen";
+    for(const [x,y,rx,ry,phase] of [[889,292,33,45,0],[1199,299,48,46,1.7]]){
+      const pulse=.85+.10*Math.sin(time*3.2+phase)+.05*Math.sin(time*8+phase);
+      ctx.save();ctx.translate(x,y);ctx.scale(rx,ry);
+      const g=ctx.createRadialGradient(0,0,0,0,0,1.65);
+      g.addColorStop(0,"rgba(255,218,105,"+(.40*pulse)+")");
+      g.addColorStop(.45,"rgba(255,160,45,"+(.22*pulse)+")");
+      g.addColorStop(1,"rgba(255,130,20,0)");
       ctx.fillStyle=g;ctx.fillRect(-1.65,-1.65,3.3,3.3);ctx.restore();
     }
     ctx.restore();
@@ -1482,6 +1502,7 @@ const bubbleArt={normal:new Image(),shout:new Image()};
     drawPanelNineteenMagic(performance.now()/1000);
     drawPanelFourteenWater(performance.now()/1000);
     drawPanelFourteenMagic(performance.now()/1000);
+    drawPanelNineLights(performance.now()/1000);
     drawPanelEighteenPond(performance.now()/1000);
     if(!inMageHut&&!inBunnyHome)drawOutdoorAmbient(performance.now()/1000);
     if(gameState.panel===7&&chameleonSeen&&georgeArt.naturalWidth){const h=145,w=h*georgeArt.naturalWidth/georgeArt.naturalHeight;ctx.drawImage(georgeArt,364-w/2,211-h,w,h);}
