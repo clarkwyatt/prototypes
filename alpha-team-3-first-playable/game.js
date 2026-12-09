@@ -1537,11 +1537,11 @@ const bubbleArt={normal:new Image(),shout:new Image()};
   const carrotArt=new Image();carrotArt.src="./assets/team3_golden_carrot.png";
   let carrotDrop=null,carrotCollected=false,treeSpeechDone=false,treeSpeechPage=-1,endingStarted=false;
   const treeSpeech=[
-    "Oh, my aching branches! A thousand seasons I've stood in this forest, and never have I had such a terrible headache!",
-    "I was once an ordinary tree, young knight. Birds nested in my branches, and weary travelers rested beneath my leaves.",
-    "But a terrible darkness crept into my roots. It twisted my mind and turned me into the monster you fought today. You have freed me from its curse.",
-    "Legend tells us that the Golden Carrot can rid our realm of all evil. Yet even my ancient roots cannot reach the depths of the darkness I have felt.",
-    "Something far greater is awakening, little knight. Guard that Golden Carrot well. I fear your adventure has only just begun..."
+    "Oh, my aching branches! I haven't felt this terrible in a hundred years!",
+    "I was once an ordinary tree. Birds nested in my branches, and travelers rested beneath my leaves.",
+    "An evil spell turned me into a monster. Thanks to you, young knight, I am finally free!",
+    "Legend says the Golden Carrot can rid our world of all evil. But I'm afraid there may be an even greater evil out there.",
+    "Keep that carrot safe, brave knight. Something tells me your adventure has only just begun!"
   ];
   function treeSpeechNext(){
     treeSpeechPage++;
