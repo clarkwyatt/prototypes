@@ -498,7 +498,7 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
   ];
   for(const [name,description,outline] of sevenScenery)panels[6].objects.push({name,outline,highlight:{points:outline},edgeRange:95,visibleWhen:()=>true,actions:[{label:"EXAMINE",run:()=>description}]});
   panels[6].objects.unshift({name:"George",outline:chameleonOutline,highlight:{points:chameleonOutline},edgeRange:165,visibleWhen:()=>chameleonSeen,actions:[{label:"EXAMINE",secondary:true,run:()=>"A young boy dressed as though his parents expect him at a royal tea party. A faint magical shimmer clings to his clothes. Perhaps his outfit is not his only secret!"},{label:"TALK",run:()=>{if(chameleonGift)return "Good luck, brave knight! And please don’t tell Grandpa about the potions!";chameleonGift=true;gameState.inventory.push("Detect Invisibility Potion");gameState.quest="Continue your adventure";return ["Surprise! I'm George! I ‘borrowed’ a few invisibility potions from my grandpa, the old wise mage.","Why? Just look at how my parents dress me! You'd want to be invisible too!","Here, take this Detect Invisibility Potion. It might come in handy on your adventure!"];}}]});
-  function sevenMessage(copy){openPopup({name:"",actions:[{label:"OK",run:()=>null}]});modalCopy.textContent=copy;}
+  function sevenMessage(copy){openPopup({name:"",protected:true,actions:[{label:"OK",run:()=>null}]});modalCopy.textContent=copy;}
   function enterSeven(){if(!chameleonIntro&&!chameleonGift){chameleonIntro=true;sevenMessage("You have a strange feeling that someone is watching you...");}}
   function drawChameleonPoof(){if(gameState.panel!==7)return;const p=(elapsed-chameleonPoof)/.8;if(p<0||p>=1)return;ctx.save();ctx.globalAlpha=1-p;for(let i=0;i<40;i++){const a=i*2.399,r=12+p*(45+i%8*9);ctx.fillStyle=["#fff7cb","#a8ff9c","#e2b5ff"][i%3];ctx.beginPath();ctx.arc(364+Math.cos(a)*r,145+Math.sin(a)*r-p*20,3+(i%5)*2,0,Math.PI*2);ctx.fill();}ctx.restore();}
   let campRested=false,restStart=null;
@@ -551,12 +551,12 @@ loadGoblinSprites();
   const campClear=()=>goblins.every(g=>g.hp<=0);
   const campClamp=(v,a,b)=>Math.max(a,Math.min(b,v));
   function campCards(cards){
-    openPopup({name:"",actions:[]});let i=0;
+    openPopup({name:"",protected:true,actions:[]});let i=0;
     const show=()=>{modalCopy.textContent=cards[i];const b=document.createElement("button");b.textContent=i<cards.length-1?"NEXT":"OK";b.onclick=()=>{if(++i<cards.length)show();else closePopup();};modalButtons.replaceChildren(b);};show();
   }
   function enterCamp(){
     if(campIntro&&campRevealed){refreshUI();return;}campIntro=true;gameState.quest="Use Detect Invisibility Potion";refreshUI();
-    openPopup({name:"",actions:[{label:"USE DETECT INVISIBILITY POTION",when:()=>gameState.inventory.includes("Detect Invisibility Potion"),run:()=>{useCampPotion();return undefined;}}]});
+    openPopup({name:"",protected:true,actions:[{label:"USE DETECT INVISIBILITY POTION",when:()=>gameState.inventory.includes("Detect Invisibility Potion"),run:()=>{useCampPotion();return undefined;}}]});
     modalCopy.textContent="A foul stench hangs in the air. You sense that strange magic is at play here...";
   }
   function useCampPotion(){
@@ -589,7 +589,7 @@ function drawCampHealth(){
     refreshUI();
   }
   function campKnockout(){
-    campKnockedOut=true;openPopup({name:"You Got Knocked Out!",actions:[{label:"TRY AGAIN",run:()=>{campHP=100;campLastHit=-100;campKnockedOut=false;hero.x=110;hero.y=550;goblins.forEach((g,i)=>Object.assign(g,{x:campSpawns[i][0],y:campSpawns[i][1],hp:50,alert:false,lastAttack:-10,attackStart:-10,retreatUntil:0,hitDone:false}));gameState.quest="Defeat Goblins 0/4";return null;}}]});
+    campKnockedOut=true;openPopup({name:"You Got Knocked Out!",protected:true,actions:[{label:"TRY AGAIN",run:()=>{campHP=100;campLastHit=-100;campKnockedOut=false;hero.x=110;hero.y=550;goblins.forEach((g,i)=>Object.assign(g,{x:campSpawns[i][0],y:campSpawns[i][1],hp:50,alert:false,lastAttack:-10,attackStart:-10,retreatUntil:0,hitDone:false}));gameState.quest="Defeat Goblins 0/4";return null;}}]});
   }
   function drawCampGoblins(){
     if(gameState.panel!==8||!campRevealed||campRested)return;
@@ -1061,13 +1061,16 @@ ctx.restore();
     const r = o.hitbox;
     return r && x >= r.x && y >= r.y && x <= r.x + r.w && y <= r.y + r.h;
   }
+  let protectedPopup=false;
   function closePopup() {
     if(carrotCollected&&!treeSpeechDone&&gameState.panel===25&&modal.classList.contains("open")){if(treeSpeechPage<0)treeSpeechNext();return;}
     modal.classList.remove("open");
+    protectedPopup=false;
     activeObject = null;
     keys.clear();
   }
   function showItemReward(copy,items) {
+    protectedPopup=true;
     modalCopy.textContent=copy;
     for(const item of items){
       const reward=document.createElement("div");
@@ -1081,6 +1084,7 @@ ctx.restore();
     modalButtons.replaceChildren(ok);
   }
   function openPopup(o) {
+    protectedPopup=!!o.protected;
     activeObject = o;
     modalTitle.textContent = o.name || "";
     modalCopy.style.paddingRight="30px";
@@ -1100,6 +1104,7 @@ ctx.restore();
         modalCopy.textContent = typeof result === "string" ? result : "";
         refreshUI();
         if(Array.isArray(result)){
+          protectedPopup=true;
           let page=0;
           const show=()=>{
             if(page===result.length-1&&acquired.length){showItemReward(result[page],acquired);return;}
@@ -1146,12 +1151,13 @@ ctx.restore();
     if (object) openPopup(object);
   });
   document.addEventListener("contextmenu",e=>e.preventDefault(),true);
-  modal.addEventListener("pointerdown", event => { if (event.target === modal) closePopup(); });
+  modal.addEventListener("pointerdown", event => { if (event.target === modal && !protectedPopup) closePopup(); });
   document.querySelector("#modal-close").addEventListener("click", closePopup);
   document.addEventListener("keydown", event => {
     if(event.key.toLowerCase()==="f"&&wandHere()){event.preventDefault();if(!event.repeat)wandFire();return;}
     if(wandWaiting||wandShot){event.preventDefault();return;}
-    if (event.key === "Escape") closePopup();
+    if (event.key === "Escape" && !protectedPopup) closePopup();
+    if(protectedPopup&&modal.classList.contains("open")&&(event.code==="Space"||event.key==="Enter")){event.preventDefault();return;}
     const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
     if (key.startsWith("Arrow")) event.preventDefault();
     if(event.code==="Space"||key===" "||key==="Spacebar"){if(!modal.classList.contains("open")&&!event.target?.closest?.("button,input,select,textarea")){event.preventDefault();if(!event.repeat)swingSword();}return;}
@@ -1551,7 +1557,7 @@ const bubbleArt={normal:new Image(),shout:new Image()};
   }
   function collectGoldenCarrot(){
     carrotCollected=true;gameState.inventory.push("Golden Carrot");gameState.quest="Listen to the Talking Tree";refreshUI();
-    openPopup({name:"",actions:[]});showItemReward("",["Golden Carrot"]);
+    openPopup({name:"",protected:true,actions:[]});showItemReward("",["Golden Carrot"]);
     const b=modalButtons.querySelector("button");b.replaceWith(b.cloneNode(true));modalButtons.querySelector("button").addEventListener("click",treeSpeechNext);
   }
   function drawGoldenCarrot(){
@@ -1605,7 +1611,7 @@ const bubbleArt={normal:new Image(),shout:new Image()};
   function treeDamage(amount){
     const g=treeMonster;if(g.playerHP<=0||elapsed-g.lastHit<.65)return;
     g.lastHit=elapsed;g.playerHP=Math.max(0,g.playerHP-amount);
-    if(!g.playerHP){treePhase("knockout","idle",Infinity);keys.clear();openPopup({name:"You Got Knocked Out!",actions:[{label:"TRY AGAIN",run:()=>{treeReset();return null;}}]});}
+    if(!g.playerHP){treePhase("knockout","idle",Infinity);keys.clear();openPopup({name:"You Got Knocked Out!",protected:true,actions:[{label:"TRY AGAIN",run:()=>{treeReset();return null;}}]});}
   }
   function treeEffect(name,x,y,size,duration=.65){treeEffects.push({name,x,y,size,start:elapsed,duration});}
   function treeFace(dx,dy){treeMonster.direction=Math.abs(dx)>Math.abs(dy)?(dx>0?"east":"west"):(dy>0?"south":"north");}
@@ -2018,7 +2024,7 @@ async function loadHeroWalkingSprites(){
   function wandUpdate(now){
     if(gameState.panel!==4||!wandHere())return;
     if(!wandIntro){wandIntro=true;wandWaiting=true;wandQuest();}
-    if(wandWaiting&&!activeObject){wandWaiting=false;openPopup({name:"",actions:[{label:"F TO FIRE!",run:()=>{wandFire();return null;}}]});modalCopy.textContent="There's an enemy near that crystal cluster! Let's summon lightning with our new wand!";}
+    if(wandWaiting&&!activeObject){wandWaiting=false;openPopup({name:"",protected:true,actions:[{label:"F TO FIRE!",run:()=>{wandFire();return null;}}]});modalCopy.textContent="There's an enemy near that crystal cluster! Let's summon lightning with our new wand!";}
     if(wandShot){const t=now-wandShot.start;if(t>=480&&!wandShot.target.down){wandShot.target.down=true;wandQuest();}if(t>=1150){wandShot=null;keys.clear();}}
   }
   function drawWandTrial(){
