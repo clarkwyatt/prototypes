@@ -1500,7 +1500,7 @@ const bubbleArt={normal:new Image(),shout:new Image()};
   function drawFoxCall(){
     if(gameState.panel!==16||inBunnyHome||inMageHut||roseStarted)return;
     if(!foxCallSeen){foxCallSeen=true;foxCallUntil=performance.now()+2800;}
-    if(performance.now()<foxCallUntil)comicBubble("Hey, over here!",435,90,310,110);
+    if(performance.now()<foxCallUntil)comicBubble("Hey, over here!",435,90,465,110);
   }
   const treeSprites={north:{},south:{},west:{},east:{}};
   const treeMonster={x:820,y:650,direction:"south",animation:"idle",animationStart:0};
