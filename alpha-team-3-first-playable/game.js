@@ -994,10 +994,10 @@ function updateGoblins(dt){
   let mageSearchWarning=-Infinity;
   let wizardStarted=false,wizardDone=false,wizardCrystal=false;
   const elderSources=new Set();
-  function wizardQuest(){gameState.quest=elderSources.size===3&&wizardCrystal?"Return to Wizard":"Elder Wood "+elderSources.size+"/3 | Crystal "+Number(wizardCrystal)+"/1";}
+  function wizardQuest(){gameState.quest=elderSources.size===3&&wizardCrystal?"Return to Wizard":"Elder Wood "+elderSources.size+"/3\nPure Crystal "+Number(wizardCrystal)+"/1";}
   function wizardTalk(){
     if(wizardDone)return "May the lightning guide your courage, young knight!";
-    if(!wizardStarted){wizardStarted=true;wizardQuest();return ["The road ahead is treacherous, young knight. Your sword alone will not be enough.","A Talking Tree Monster lurks ahead. I can craft a Lightning Wand to help you defeat it.","Bring me three shards of elder wood from the ancient tree outside and the two old stumps farther along the forest trail.","I also need one pure crystal from either of the nearby crystal clusters."]; }
+    if(!wizardStarted){wizardStarted=true;wizardQuest();return ["The road ahead is treacherous, young knight. Your sword alone will not be enough.","A Talking Tree Monster lurks ahead. I can craft a Lightning Wand to help you defeat it.","Bring me three shards of elder wood and one pure crystal. With these, I can harness the power of the storm."]; }
     if(elderSources.size<3||!wizardCrystal)return "The wand still needs "+(3-elderSources.size)+" elder wood shard(s) and "+Number(!wizardCrystal)+" pure crystal.";
     wizardDone=true;gameState.inventory=gameState.inventory.filter(x=>x!=="Elder Wood Shard"&&x!=="Pure Crystal");gameState.inventory.push("Lightning Wand");gameState.quest="Continue your adventure";return ["Excellent! Elder wood to channel the storm, and pure crystal to focus its power.","Take this Lightning Wand. Its magic will be vital against the Talking Tree Monster!"];
   }
@@ -1112,6 +1112,7 @@ function updateGoblins(dt){
   }
   function refreshUI() {
     questText.textContent = gameState.quest;
+    questText.style.whiteSpace="pre-line";
     if(controlsText)controlsText.textContent=hasSword?"Move: WASD / Arrow Keys | Attack: Right-click / Spacebar":"Move: WASD / Arrow Keys";
     itemsText.textContent = gameState.inventory.length ? gameState.inventory.join(", ") : "Empty";
 
