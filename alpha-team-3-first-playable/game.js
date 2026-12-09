@@ -42,7 +42,7 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
   const canvas = document.querySelector("#world");
   const ctx = canvas.getContext("2d");
   const keys = new Set();
-  const hero = { x: 815, y: 780, speed: 282 };
+  const hero = { x: 832, y: 685, speed: 282 };
   const heroSize = 120;
   const WORLD_W = 1632, WORLD_H = 960;
   const heroImage = new Image();
