@@ -53,7 +53,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 <div class="controls"><strong>Controls</strong><span>Move: WASD / Arrow Keys</span></div>
 <div class="touch" aria-label="Movement controls"><button data-dir="up" aria-label="Up">▲</button><button data-dir="left" aria-label="Left">◀</button><button data-dir="down" aria-label="Down">▼</button><button data-dir="right" aria-label="Right">▶</button></div>
 <section class="modal" id="modal" role="dialog" aria-modal="true" aria-label="Interaction"><div class="card"><button id="modal-close" type="button" aria-label="Close">×</button><h2 id="modal-title"></h2><div id="modal-copy"></div><div class="buttons" id="modal-buttons"></div></div></section>
-<div id="title-screen" role="button" tabindex="0" aria-label="Start The Action Quest"><canvas id="title-effects" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none"></canvas><div id="start-message">PRESS ANY KEY TO START</div></div>
+<div id="title-screen" role="button" tabindex="0" aria-label="Start The Action Quest"><canvas id="title-effects" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none"></canvas><div id="start-message">CLICK TO START</div></div>
 </main>
 <script>
 const splash=document.getElementById("title-screen"),fx=document.getElementById("title-effects"),c=fx.getContext("2d");
