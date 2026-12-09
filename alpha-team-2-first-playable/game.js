@@ -244,6 +244,14 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
  document.head.append(style);
  stage.insertAdjacentHTML("beforeend",`<div id="team2hud"><div id="t2quest" class="t2panel"><span class="t2label">QUEST</span><span id="t2objective"></span></div><div id="t2inventory" class="t2panel"><span class="t2label">INVENTORY</span><span id="t2items">Empty</span></div><div id="t2compass" class="t2panel" role="img" aria-label="Compass, north is up"><b class="n">N</b><b class="s">S</b><b class="e">E</b><b class="w">W</b><i></i></div></div><div id="t2controls" class="t2panel"><span class="t2label">CONTROLS</span>Move: WASD / Arrow Keys</div><div id="t2overlay" hidden><section id="t2popup" class="t2panel" role="dialog" aria-modal="true" aria-labelledby="t2title"><button id="t2close" aria-label="Close">×</button><h2 id="t2title"></h2><div id="t2copy"></div><div id="t2actions"></div></section></div>`);
  const el=id=>document.getElementById(id),overlay=el("t2overlay");
+ let ftueStage=0;
+ const ftue=document.createElement("div");
+ ftue.setAttribute("role","status");
+ ftue.style.cssText="position:absolute;left:0;bottom:calc(100% + 8px);width:max-content;max-width:min(340px,80vw);box-sizing:border-box;padding:9px 13px;border:2px solid #e4d0a0;border-radius:12px;background:#233e32ed;color:#fff9e8;font:800 clamp(10px,1.1vw,16px)/1.35 system-ui,sans-serif;box-shadow:0 4px 12px #0004;pointer-events:none;opacity:0;transition:opacity .25s ease;visibility:hidden";
+ el("t2controls").appendChild(ftue);
+ function showFtue(stage){ftueStage=stage;if(stage===3){ftue.style.opacity="0";setTimeout(()=>ftue.remove(),260);return;}ftue.textContent=stage===1?"Use WASD or Arrow Keys to move":"Click highlighted objects or characters to interact";ftue.style.visibility="visible";ftue.style.opacity="1";}
+ function syncFtue(){if(ftueStage===1||ftueStage===2)ftue.style.visibility=(!overlay.hidden||scene||catScreen.isConnected||climbing||departure||endingTime>=0||el("debug-menu")?.hidden===false||["intro","victory","loss"].includes(boss?.mode))?"hidden":"visible";}
+
  function refreshUI(){el("t2objective").textContent=state.quest;el("t2items").textContent=state.inventory.join(", ")||"Empty";}
  function closePopup(){if(challengePending){resolveChallenge(false);return;}overlay.hidden=true;keys.clear();}
  el("t2close").onclick=closePopup;overlay.addEventListener("pointerdown",e=>{if(e.target===overlay)closePopup();});
@@ -258,7 +266,7 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
    available.push(...(o.actions||[]).filter(a=>!a.when||a.when(state)));
    for(const a of available){const b=document.createElement("button");b.textContent=a.label;if(a.primary)b.className="primary";b.onclick=()=>{const result=a.run(state);refreshUI();if(overlay.hidden)return;if(!nearby(o)){closePopup();return;}if((a.label==="EXAMINE"||a.label==="TALK"||a.label==="SEARCH"||a.label==="BUY POWER PAWS")&&(typeof result==="string"||Array.isArray(result))){const cards=Array.isArray(result)?result:[result];let index=0;const showCard=()=>{el("t2copy").textContent=cards[index];el("t2copy").style.whiteSpace="pre-line";if(a.label==="BUY POWER PAWS"){const im=pawArt.item.cloneNode();im.style.cssText="display:block;width:100px;height:100px;object-fit:contain;margin:10px auto";el("t2copy").append(im);}actions.replaceChildren();const b=document.createElement("button");const final=index===cards.length-1;if(final&&a.label==="TALK"&&o.recruit&&state.world.bunnyFed){for(const yes of [true,false]){const choice=document.createElement("button");choice.textContent=yes?"ACCEPT":"DECLINE";if(yes)choice.className="primary";choice.onclick=()=>{if(yes){state.world[o.recruit]=true;if(o.recruit==="dogParty")footprints[15]=footprints[15].filter(f=>f!==dogFoot);partyPositions[o.recruit]={x:o.x,y:o.y,dir:"down",moving:false};}closePopup();};actions.append(choice);}return;}b.textContent=final?"OK":"NEXT";b.className="primary";b.onclick=()=>{if(final){closePopup();if(a.label==="TALK"&&o.onTalkComplete)o.onTalkComplete();}else{index++;showCard();}};actions.append(b);};showCard();return;}openPopup(o);if(typeof result==="string")el("t2copy").textContent=result;};actions.append(b);}
  }
- function select(e){const r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)*width/r.width,y=(e.clientY-r.top)*height/r.height;for(const o of [...objects].reverse()){if(!nearby(o))continue;const shape=outline(o);if(shape&&ctx.isPointInPath(shape,x,y)){openPopup(o);return true;}}return false;}
+ function select(e){const r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)*width/r.width,y=(e.clientY-r.top)*height/r.height;for(const o of [...objects].reverse()){if(!nearby(o))continue;const shape=outline(o);if(shape&&ctx.isPointInPath(shape,x,y)){openPopup(o);if(ftueStage===2&&!overlay.hidden)showFtue(3);return true;}}return false;}
  const terrain={};
  function grass(p){
    if(terrain[p])return terrain[p];
@@ -334,7 +342,7 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
   catPlay.addEventListener("click",()=>{
     if (!catAssetsReady || !selectedCat) return;
     try { localStorage.setItem("alpha-team2-cat",selectedCat); } catch (_) {}
-    catScreen.remove(); keys.clear();
+    catScreen.remove(); keys.clear();showFtue(1);
   });
   async function loadCatSprites() {
     const response = await fetch("assets/cats/team2_cat_sprites_v1.zip");
@@ -1187,9 +1195,9 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
    let dx=Number(keys.has("ArrowRight")||keys.has("d"))-Number(keys.has("ArrowLeft")||keys.has("a"));
    let dy=Number(keys.has("ArrowDown")||keys.has("s"))-Number(keys.has("ArrowUp")||keys.has("w"));
 
-   const len=Math.hypot(dx,dy);walking=!!len&&overlay.hidden&&!catScreen.isConnected&&!scene;if(walking){facing=Math.abs(dx)>Math.abs(dy)?(dx>0?"right":"left"):(dy>0?"down":"up");walkTime+=dt;}if(catScreen.isConnected||!overlay.hidden){}else if(scene)updateKidnap(dt);else if(climbing)climbStep(dt);else if(len)move(dx/len*hero.speed*dt*.9,dy/len*hero.speed*dt*.9);
+   const len=Math.hypot(dx,dy);walking=!!len&&overlay.hidden&&!catScreen.isConnected&&!scene;if(walking){facing=Math.abs(dx)>Math.abs(dy)?(dx>0?"right":"left"):(dy>0?"down":"up");walkTime+=dt;}if(catScreen.isConnected||!overlay.hidden){}else if(scene)updateKidnap(dt);else if(climbing)climbStep(dt);else if(len){const oldX=hero.x,oldY=hero.y,oldPanel=panel;move(dx/len*hero.speed*dt*.9,dy/len*hero.speed*dt*.9);if(ftueStage===1&&(panel!==oldPanel||Math.hypot(hero.x-oldX,hero.y-oldY)>0.00001))showFtue(2);}
    if(!scene&&!climbing&&overlay.hidden&&!catScreen.isConnected){updateIdleCats(dt);updateCandyShot(dt);updateBunny(dt);updateParty(dt);updateBoss(dt);}
-   if(!climbing)el("t2controls").innerHTML='<span class="t2label">CONTROLS</span>Move: WASD / Arrow Keys'+(state.world.launcher?" · Fire: Mouse / SPACE":"");
+   if(!climbing){const controls=el("t2controls"),html='<span class="t2label">CONTROLS</span>Move: WASD / Arrow Keys'+(state.world.launcher?" · Fire: Mouse / SPACE":"");if(controls.dataset.ftueControls!==html||(ftueStage<3&&!ftue.isConnected)){controls.dataset.ftueControls=html;controls.innerHTML=html;if(ftueStage<3||ftue.isConnected)controls.appendChild(ftue);}}syncFtue();
    draw();requestAnimationFrame(update);
  }
 
