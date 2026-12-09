@@ -1982,7 +1982,12 @@ function moveHero(dx,dy){
 }
 function tick(now){
  if(endingStarted)return;
- window.magicQuestMusic?.set(!treehouseIntro&&panel>=21&&panel<=24&&!flags.has('dragonDefeated')?'danger':'main',!layer.hidden);
+ // Danger music follows living threats, not the entire late-game region.
+ const dangerActive=!treehouseIntro&&!activeHouse&&(
+  (panel===21&&goblins.some(g=>g.hp>0))||
+  (panel===24&&dragon.hp>0&&!flags.has('dragonDefeated'))
+ );
+ window.magicQuestMusic?.set(dangerActive?'danger':'main',!layer.hidden);
  if(debugLastPanel!==panel){debugLastPanel=panel;debugPanel.value=String(panel);}
  const dt=Math.min((now-last)/1000,.04);last=now;elapsed+=dt;
  if(swordFlash>0){
