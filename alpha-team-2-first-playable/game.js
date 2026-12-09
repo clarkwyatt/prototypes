@@ -1072,7 +1072,7 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
  const closingArt=closingLines.map((_,i)=>{const im=new Image();im.src="art/team2_ending_cutscene_0"+(i+1)+".webp";return im;});
  let closingStarted=false,closingDone=false;
  function showClosingStory(){
-   if(closingStarted)return;closingStarted=true;keys.clear();
+   if(closingStarted)return;closingStarted=true;keys.clear();window.candyBarMusic?.set("ending");
    for(const id of ["team2hud","t2controls","debug-nav"]){const node=el(id);if(node)node.style.visibility="hidden";}
    ftue.style.visibility="hidden";
    const screen=document.createElement("div");screen.id="story-screen";screen.setAttribute("role","button");screen.setAttribute("aria-label","Click to continue");screen.style.position="fixed";
@@ -1082,7 +1082,7 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
    let index=0,busy=true;
    function render(){image.src=closingArt[index].src;narration.textContent=closingLines[index];}
    render();requestAnimationFrame(()=>{screen.classList.add("visible");setTimeout(()=>busy=false,550);});
-   screen.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();if(busy)return;busy=true;card.style.opacity="0";if(index<closingLines.length-1){setTimeout(()=>{index++;render();card.style.opacity="1";setTimeout(()=>busy=false,260);},260);return;}screen.style.background="#000";setTimeout(()=>{screen.classList.remove("visible");setTimeout(()=>{screen.remove();closingDone=true;endingTime=1.5;},550);},500);});
+   screen.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();if(busy)return;busy=true;card.style.opacity="0";if(index<closingLines.length-1){setTimeout(()=>{index++;render();card.style.opacity="1";setTimeout(()=>busy=false,260);},260);return;}screen.style.background="#000";setTimeout(()=>{screen.classList.remove("visible");setTimeout(()=>{screen.remove();closingDone=true;endingTime=1.5;window.candyBarMusic?.finish();},550);},500);});
  }
 
  function walkDeparture(dt){const targetY=hero.x<770||hero.x>865?Math.max(420,hero.y): -260;const dx=816-hero.x,dy=targetY-hero.y;const d=Math.hypot(dx,dy);if(d>2){const step=Math.min(d,190*dt);hero.x+=dx/d*step;hero.y+=dy/d*step;facing=bossDir(dx,dy);walking=true;walkTime+=dt;}else walking=false;let leader=hero;for(const key of ["bunnyParty","dogParty"]){const p=partyPositions[key];if(!p)continue;const dx=leader.x-p.x,dy=leader.y-p.y,d=Math.hypot(dx,dy);p.moving=d>75;if(p.moving){const step=Math.min(d-75,235*dt);p.x+=dx/d*step;p.y+=dy/d*step;p.dir=bossDir(dx,dy);}leader=p;}if(hero.y<=-258&&leader.y<-60){endingTime=0;departure=false;walking=false;}}
@@ -1215,6 +1215,7 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
    const len=Math.hypot(dx,dy);walking=!!len&&overlay.hidden&&!catScreen.isConnected&&!scene;if(walking){facing=Math.abs(dx)>Math.abs(dy)?(dx>0?"right":"left"):(dy>0?"down":"up");walkTime+=dt;}if(catScreen.isConnected||!overlay.hidden){}else if(scene)updateKidnap(dt);else if(climbing)climbStep(dt);else if(len){const oldX=hero.x,oldY=hero.y,oldPanel=panel;move(dx/len*hero.speed*dt*.9,dy/len*hero.speed*dt*.9);if(ftueStage===1&&(panel!==oldPanel||Math.hypot(hero.x-oldX,hero.y-oldY)>0.00001))showFtue(2);}
    if(!scene&&!climbing&&overlay.hidden&&!catScreen.isConnected){updateIdleCats(dt);updateCandyShot(dt);updateBunny(dt);updateParty(dt);updateBoss(dt);}
    if(!climbing){const controls=el("t2controls"),html='<span class="t2label">CONTROLS</span>Move: WASD / Arrow Keys'+(state.world.launcher?" · Fire: Mouse / SPACE":"");if(controls.dataset.ftueControls!==html||(ftueStage<3&&!ftue.isConnected)){controls.dataset.ftueControls=html;controls.innerHTML=html;if(ftueStage<3||ftue.isConnected)controls.appendChild(ftue);}}syncFtue();
+   window.candyBarMusic?.set(scene||climbing||(panel===14&&bunny.mode==="chase"&&!state.world.bunnyFed)||(!state.world.monsterDefeated&&(panel===20||panel===25))?"danger":"main",!overlay.hidden);
    draw();requestAnimationFrame(update);
  }
 
