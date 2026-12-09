@@ -954,21 +954,13 @@ function updateGoblins(dt){
   let inMageHut=false,mageReturn=null;
   const mageArt=new Image();mageArt.src=new URL("art/team3_mage_hut_interior.webp",document.currentScript.src).href;
   const mageObjects=[];
-  const mageFurniture=[
-    ["Fireplace","A cheerful fire crackles with a warmth that feels almost enchanted.",[[165,300],[510,300],[535,520],[230,570]]],
-    ["Writing Desk","An unfinished spell lies open beside a quill. Best not to finish it without permission!",[[645,270],[1080,270],[1080,485],[645,485]]],
-    ["Bookshelf","Centuries of magical wisdom, and perhaps a few overdue library books.",[[1100,100],[1460,100],[1460,540],[1100,540]]],
-    ["Treasure Chest","A sturdy chest with a golden lock. What secrets might a mage keep inside?",[[1150,370],[1315,370],[1315,520],[1150,520]]],
-    ["Potion Table","Colorful brews bubble with mysterious promise.",[[1270,560],[1595,560],[1595,895],[1270,895]]],
-    ["Barrel","It smells faintly of herbs and old oak.",[[0,640],[170,640],[170,855],[0,855]]],
-    ["Crystal Ball","Swirling violet light dances inside the enchanted glass.",[[960,215],[1060,215],[1060,335],[960,335]]]
-  ];
+  const mageFurniture=[["Fireplace","A cheerful enchanted fire crackles in the hearth.",[[386,358],[678,358],[678,607],[386,607]]],["Writing Desk","An unfinished spell lies open beside a quill.",[[703,429],[1004,429],[1004,575],[703,575]]],["Bookshelf","Centuries of magical wisdom fill these shelves.",[[1201,182],[1460,182],[1460,499],[1201,499]]],["Treasure Chest","A sturdy chest with a golden lock.",[[1156,454],[1332,454],[1332,615],[1156,615]]],["Potion Table","Colorful brews bubble with mysterious promise.",[[1240,756],[1303,716],[1502,706],[1575,755],[1575,854],[1530,917],[1258,911]]],["Barrel","It smells faintly of herbs and old oak.",[[0,688],[153,688],[153,880],[0,880]]],["Crystal Ball","Swirling violet light dances inside the enchanted glass.",[[916,342],[991,342],[991,450],[916,450]]],["Bed","Even a wizard needs a good night's rest.",[[61,501],[125,463],[238,460],[264,507],[263,542],[397,558],[451,593],[451,694],[288,740],[68,688]]],["Bedside Table","A lantern keeps the darkness at bay.",[[283,492],[433,492],[433,581],[283,581]]],["Supply Sack","A sack of mysterious spell ingredients.",[[1309,504],[1420,504],[1420,630],[1309,630]]],["Wooden Crate","A crate of magical odds and ends.",[[1426,508],[1576,508],[1576,642],[1426,642]]],["Potted Plant","A vigorous plant thrives on stray magic.",[[130,740],[331,740],[331,905],[130,905]]]];
   for(const [name,description,outline] of mageFurniture)mageObjects.push({name,outline,highlight:{points:outline},edgeRange:110,actions:[{label:"EXAMINE",run:()=>description}]});
-  const mageExit=[[680,855],[950,855],[980,960],[650,960]];
+  const mageExit=[[691,881],[941,881],[972,960],[657,960]];
   function leaveMage(){inMageHut=false;[hero.x,hero.y]=mageReturn;facing="south";closePopup();return null;}
   mageObjects.push({name:"Exit",outline:mageExit,highlight:{points:mageExit},edgeRange:90,actions:[{label:"EXAMINE",run:()=>"The doorway leads back to the woodland trail."},{label:"EXIT",run:leaveMage}]});
   panels[8].objects.find(o=>o.name==="Wizard's Hut").actions.push({label:"ENTER",run:()=>{if(!mageArt.naturalWidth)return "The hut is not ready yet.";mageReturn=[hero.x,hero.y];inMageHut=true;hero.x=816;hero.y=815;facing="north";closePopup();return null;}});
-  function mageBlocked(x,y){return polygonBlocks(x,y,[[770,575],[850,575],[850,640],[770,640]],20)|| x<245||x>1390||y<505||y>875||mageFurniture.some(o=>polygonBlocks(x,y,o[2],25))||polygonBlocks(x,y,[[0,370],[230,370],[245,650],[0,650]],25)||polygonBlocks(x,y,[[140,725],[330,725],[330,900],[140,900]],25)||polygonBlocks(x,y,[[1190,790],[1370,790],[1370,960],[1190,960]],25);}
+  function mageBlocked(x,y){return x<45||x>1580||y<490||y>880||polygonBlocks(x,y,[[770,575],[850,575],[850,630],[770,630]],16)||mageFurniture.some(o=>o[0]!=="Crystal Ball"&&polygonBlocks(x,y,o[2],18));}
   const wizardSprites={north:{},south:{},west:{},east:{}};
   async function loadWizardSprites(){
  const response=await fetch('./assets/team3_wizard_sprites_v1.zip',{cache:'no-store'});
@@ -1001,11 +993,12 @@ function updateGoblins(dt){
   let wizardStarted=false,wizardDone=false,wizardCrystal=false;
   const elderSources=new Set();
   function wizardQuest(){gameState.quest=elderSources.size===3&&wizardCrystal?"Return to Wizard":"Elder Wood "+elderSources.size+"/3\nPure Crystal "+Number(wizardCrystal)+"/1";}
+  let wizardCraftAt=-Infinity;
   function wizardTalk(){
     if(wizardDone)return "May the lightning guide your courage, young knight!";
     if(!wizardStarted){wizardStarted=true;wizardQuest();return ["The road ahead is treacherous, young knight. Your sword alone will not be enough.","A Talking Tree Monster lurks ahead. I can craft a Lightning Wand to help you defeat it.","Bring me three shards of elder wood and one pure crystal. With these, I can harness the power of the storm."]; }
     if(elderSources.size<3||!wizardCrystal)return "The wand still needs "+(3-elderSources.size)+" elder wood shard(s) and "+Number(!wizardCrystal)+" pure crystal.";
-    wizardDone=true;gameState.inventory=gameState.inventory.filter(x=>x!=="Elder Wood Shard"&&x!=="Pure Crystal");gameState.inventory.push("Lightning Wand");gameState.quest="Continue your adventure";return ["Excellent! Elder wood to channel the storm, and pure crystal to focus its power.","Take this Lightning Wand. Its magic will be vital against the Talking Tree Monster!"];
+    wizardCraftAt=performance.now();wizardDone=true;gameState.inventory=gameState.inventory.filter(x=>x!=="Elder Wood Shard"&&x!=="Pure Crystal");gameState.inventory.push("Lightning Wand");gameState.quest="Continue your adventure";return ["Excellent! Elder wood to channel the storm, and pure crystal to focus its power.","Behold! I bind the storm within the elder wood.","Take this Lightning Wand. It draws its lightning power from nearby crystal clusters.","Its magic will be vital against the Talking Tree Monster!"];
   }
   for(const [n,name] of [[9,"Ancient Tree"],[4,"Tree Stump"],[5,"Tree Stump"],[4,"Crystal Cluster"],[5,"Crystal Cluster"]]){
     const o=panels[n-1].objects.find(o=>o.name===name),wood=name!=="Crystal Cluster";
@@ -1014,6 +1007,14 @@ function updateGoblins(dt){
   }
   const wizardOutline=[[755,470],[865,470],[885,640],[745,640]];
   mageObjects.unshift({name:"Wizard",outline:wizardOutline,highlight:{points:wizardOutline},edgeRange:130,actions:[{label:"EXAMINE",run:()=>"An old mage whose robes seem to carry the scent of thunderstorms and dusty spellbooks."},{label:"TALK",run:wizardTalk}]});
+  function drawWizardCraft(){
+const t=(performance.now()-wizardCraftAt)/1000;if(t<0||t>3.2)return;
+ctx.save();ctx.globalCompositeOperation="screen";const x=765,y=555,a=Math.sin(Math.PI*t/3.2);
+const g=ctx.createRadialGradient(x,y,2,x,y,110);g.addColorStop(0,"rgba(220,250,255,"+a*.85+")");g.addColorStop(1,"rgba(90,150,255,0)");ctx.fillStyle=g;ctx.fillRect(x-110,y-110,220,220);
+ctx.strokeStyle="#c4f5ff";ctx.shadowColor="#66aaff";ctx.shadowBlur=15;ctx.lineWidth=3;ctx.globalAlpha=a;
+for(let i=0;i<7;i++){const angle=i*Math.PI*2/7+t*2;ctx.beginPath();ctx.moveTo(x,y);for(let j=1;j<=5;j++){const d=j*15;ctx.lineTo(x+Math.cos(angle)*d+Math.sin(t*30+j*7+i)*9,y+Math.sin(angle)*d);}ctx.stroke();}
+ctx.restore();
+}
   function drawWizard(){if(!inMageHut)return;const frame=wizardSprites.south["01"];if(frame){const h=170,w=h*frame.naturalWidth/frame.naturalHeight;ctx.drawImage(frame,810-w/2,470,w,h);}else{ctx.save();ctx.fillStyle="#69489b";ctx.beginPath();ctx.moveTo(810,475);ctx.lineTo(760,625);ctx.lineTo(860,625);ctx.closePath();ctx.fill();ctx.fillStyle="#f1d5a9";ctx.beginPath();ctx.arc(810,535,20,0,Math.PI*2);ctx.fill();ctx.restore();}}
   let inBunnyHome=true,hasSword=false,homeReturn=[535,315];
   const homeArt=new Image();homeArt.src=new URL("art/team3_bunny_house_interior.webp",document.currentScript.src).href;
@@ -1022,27 +1023,26 @@ function updateGoblins(dt){
     homeObjects.push({name,outline,highlight:{points:outline},edgeRange:120,actions:[{label:"EXAMINE",run:()=>description},...actions]});if(solid)homeSolids.push(outline);
   }
   const boxPoly=(x,y,w,h)=>[[x,y],[x+w,y],[x+w,y+h],[x,y+h]];
-  homeObject("Sword Chest","A little chest at the foot of your bed, where you keep your most treasured adventuring gear.",[[325,690],[370,650],[460,635],[500,650],[522,695],[520,755],[395,810],[325,780]],true,[{label:"OPEN",when:()=>!hasSword,run:()=>{hasSword=true;gameState.inventory.push("Sword");gameState.quest="Explore the Forest";return "Your trusty sword! No knight should leave home without it.";}}]);
-  homeObject("Bed","A cozy bed fit for a knight who dreams of heroic deeds and enormous carrots.",[[20,470],[235,410],[285,505],[475,540],[520,590],[305,790],[30,735]]);
-  homeObject("Bedside Table","A warm lantern keeps the monsters under the bed at bay.",boxPoly(265,445,165,100));
-  homeObject("Bookshelf","Tales of brave rabbits and faraway kingdoms fill these shelves.",boxPoly(430,185,215,325));
-  homeObject("Scroll Basket","Old maps and unfinished adventure plans poke out of the basket.",boxPoly(560,410,110,110));
-  homeObject("Writing Table","A quiet spot for planning your next grand adventure.",boxPoly(665,370,290,150));
-  homeObject("Large Chest","Winter blankets and spare tunics, neatly packed away.",[[1060,385],[1100,325],[1260,335],[1305,380],[1300,510],[1220,535],[1060,505]],true,[{label:"OPEN",run:()=>["Nothing but spare blankets and tunics."]}]);
-  homeObject("Barrel","A supply of crunchy carrots for the road.",boxPoly(1305,335,145,200),true,[{label:"OPEN",run:()=>["A barrel full of carrots, but no sword."]}]);
-  homeObject("Supply Sack","A sack of provisions for a hungry traveler.",boxPoly(1230,435,120,120),true,[{label:"OPEN",run:()=>["Dried herbs and travel snacks."]}]);
-  homeObject("Wooden Crate","A sturdy crate holding odds and ends from past adventures.",boxPoly(1390,410,220,170),true,[{label:"OPEN",run:()=>["Spare supplies, but nothing sharp."]}]);
-  homeObject("Reading Table","A candle illuminates a stack of favorite stories.",[[1180,695],[1430,630],[1632,690],[1632,865],[1210,875]]);
-  homeObject("Exit","The woodland trail awaits beyond your doorstep.",[[650,850],[980,850],[1010,960],[630,960]],false,[{label:"EXIT",run:()=>{if(!hasSword)return ["I should find my trusty sword before leaving home."];inBunnyHome=false;[hero.x,hero.y]=homeReturn;facing="south";return null;}}]);
+  homeObject("Sword Chest","A little chest at the foot of your bed, where you keep your most treasured adventuring gear.",[[306,703],[328,671],[402,651],[450,657],[487,690],[487,763],[376,802],[306,772]],true,[{label:"OPEN",when:()=>!hasSword,run:()=>{hasSword=true;gameState.inventory.push("Sword");gameState.quest="Explore the Forest";return "Your trusty sword! No knight should leave home without it.";}}]);
+  homeObject("Bed","A cozy bed fit for a knight who dreams of heroic deeds and enormous carrots.",[[33,493],[102,461],[226,450],[260,493],[260,533],[396,555],[481,595],[475,652],[306,697],[294,776],[247,789],[40,716]]);
+  homeObject("Bedside Table","A warm lantern keeps the monsters under the bed at bay.",[[276,476],[430,476],[430,567],[276,567]]);
+  homeObject("Bookshelf","Tales of brave rabbits and faraway kingdoms fill these shelves.",[[1285,161],[1478,161],[1478,567],[1285,567]]);
+  homeObject("Writing Table","A quiet spot for planning your next grand adventure.",[[659,397],[996,397],[996,518],[659,518]]);
+  homeObject("Large Chest","Winter blankets and spare tunics, neatly packed away.",[[1141,434],[1171,400],[1251,407],[1311,432],[1317,507],[1283,551],[1141,525]],true,[{label:"OPEN",run:()=>["Nothing but spare blankets and tunics."]}]);
+  homeObject("Supply Sack","A sack of provisions for a hungry traveler.",[[1290,459],[1381,459],[1381,566],[1290,566]],true,[{label:"OPEN",run:()=>["Dried herbs and travel snacks."]}]);
+  homeObject("Reading Table","A candle illuminates a stack of favorite stories.",[[1285,697],[1347,665],[1545,651],[1630,698],[1630,814],[1483,864],[1307,829]]);
+  homeObject("Fireplace","A merry fire keeps your little home warm.",[[390,334],[636,334],[636,538],[390,538]]);
+  homeObject("Crystal Ball","A violet glow swirls inside the glass.",[[903,295],[977,295],[977,401],[903,401]],false);
+  homeObject("Exit","The woodland trail awaits beyond your doorstep.",[[699,852],[933,852],[970,960],[665,960]],false,[{label:"EXIT",run:()=>{if(!hasSword)return ["I should find my trusty sword before leaving home."];inBunnyHome=false;[hero.x,hero.y]=homeReturn;facing="south";return null;}}]);
   panels[0].objects.find(o=>o.name==="Home").actions.push({label:"ENTER",run:()=>{homeReturn=[hero.x,hero.y];inBunnyHome=true;hero.x=815;hero.y=780;facing="north";return null;}});
-  function homeBlocked(x,y){return x<65||x>1560||y<535||y>880||homeSolids.some(p=>polygonBlocks(x,y,p,22));}
+  function homeBlocked(x,y){return x<65||x>1560||y<490||y>880||homeSolids.some(p=>polygonBlocks(x,y,p,22));}
   function drawHomeLights(t){
     ctx.save();ctx.globalCompositeOperation="screen";
-    for(const [x,y,r] of [[677,125,78],[956,125,78],[349,420,65],[1418,618,48]]){
+    for(const [x,y,r] of [[647,147,78],[992,147,78],[352,442,65],[1455,611,48],[515,435,75]]){
       const f=.8+.12*Math.sin(t*5+x)+.08*Math.sin(t*11+y),g=ctx.createRadialGradient(x,y,3,x,y,r*f);
       g.addColorStop(0,"rgba(255,211,85,0.35)");g.addColorStop(.45,"rgba(255,153,40,0.13)");g.addColorStop(1,"rgba(255,120,20,0)");ctx.fillStyle=g;ctx.fillRect(x-r,y-r,r*2,r*2);
     }
-    for(let i=0;i<5;i++){const p=(t*.8+i/5)%1;ctx.globalAlpha=.55*Math.sin(Math.PI*p);ctx.fillStyle="#ffd98b";ctx.beginPath();ctx.ellipse(1418+Math.sin(t*5+i)*4,615-p*38,1.5,3,0,0,Math.PI*2);ctx.fill();}
+    for(let i=0;i<5;i++){const p=(t*.8+i/5)%1;ctx.globalAlpha=.55*Math.sin(Math.PI*p);ctx.fillStyle="#ffd98b";ctx.beginPath();ctx.ellipse(1455+Math.sin(t*5+i)*4,611-p*38,1.5,3,0,0,Math.PI*2);ctx.fill();}
     ctx.restore();
   }
   function near(o) {
@@ -1576,6 +1576,7 @@ const bubbleArt={normal:new Image(),shout:new Image()};
     if(gameState.panel===7&&chameleonSeen&&georgeArt.naturalWidth){const h=145,w=h*georgeArt.naturalWidth/georgeArt.naturalHeight;ctx.drawImage(georgeArt,364-w/2,211-h,w,h);}
     drawCampGoblins();drawBoss();drawChameleonPoof();
     drawWizard();
+    if(inMageHut)drawWizardCraft();
     const now = performance.now();
     for (const o of visibleObjects()) {
       if (!near(o) || !o.highlight) continue;
