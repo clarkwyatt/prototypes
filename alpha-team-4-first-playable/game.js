@@ -465,7 +465,7 @@ panels[14].objects.push({
  actions:[{label:'EQUIP',primary:true,run:()=>{
   if(flags.has('swordEquipped'))return;
   flags.add('swordEquipped');
-  addItem('Rainbow Sword (Equipped)');
+  addItem('Rainbow Sword');
   setQuest('Talk to the Unicorn');
   closePopup();
   beginSwordReveal();
