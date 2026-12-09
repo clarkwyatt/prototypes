@@ -10,6 +10,17 @@
   gameRoot.addEventListener("dragstart",e=>e.preventDefault(),true);
   gameRoot.addEventListener("selectstart",e=>{if(!e.target.closest?.("input,textarea,select,[contenteditable=true]"))e.preventDefault();},true);
   const keys = new Set();
+  let ftueStage=0;
+  const ftue=document.createElement("div"),controlsHud=gameRoot.querySelector(".controls-help");
+  ftue.setAttribute("role","status");
+  ftue.style.cssText="position:absolute;left:0;bottom:calc(100% + 8px);width:max-content;max-width:min(340px,80vw);box-sizing:border-box;padding:9px 13px;border:2px solid #e7d7ad;border-radius:12px;background:#233e32ed;color:#fff9e8;font:800 clamp(11px,1.1vw,16px)/1.35 Nunito,system-ui,sans-serif;box-shadow:0 4px 12px #0004;pointer-events:none;opacity:0;transition:opacity .25s ease;visibility:hidden";
+  if(controlsHud)controlsHud.appendChild(ftue);
+  function showFtue(stage){
+    ftueStage=stage;
+    if(stage===3){ftue.style.opacity="0";setTimeout(()=>ftue.remove(),260);return;}
+    ftue.textContent=stage===1?"Use WASD or Arrow Keys to move":"Click highlighted objects or characters to interact";
+    ftue.style.visibility="visible";ftue.style.opacity="1";
+  }
   const hero = { x: .51, y: .81, speed: 220 };
   const panels = new Set(Array.from({length:25},(_,i)=>i+1));
   let panel = 1, width = 0, height = 0, lastTime = performance.now();
@@ -321,6 +332,7 @@
   function interact(target){
     const type=target.type;
     if(type!=="VILLAGE_ART"&&!descriptions[type])return;
+    if(ftueStage===2)showFtue(3);
     dialogOpen=true;keys.clear();modal.classList.add("open");
     const [title,description]=type==="VILLAGE_ART"?[target.title,target.description]:descriptions[type];
     modal.querySelector("#interaction-title").textContent=title;
@@ -2008,7 +2020,7 @@
   catPlay.addEventListener("click",()=>{
     if (!catAssetsReady || !selectedCat) return;
     try { localStorage.setItem("alpha-team1-cat",selectedCat); } catch (_) {}
-    catScreen.remove(); keys.clear();
+    catScreen.remove(); keys.clear();showFtue(1);
   });
   async function loadCatSprites(grandparents=false,alchemist=false,fisher=false) {
     const response = await fetch(fisher?"assets/cats/team1_fisherman_cat_sprites_v1.zip":alchemist?"assets/cats/team1_alchemist_cat_sprites_v1.zip":grandparents?"assets/cats/team1_grandparent_cat_sprites_v1.zip":"assets/cats/team1_cat_sprites_v1.zip");
@@ -3166,7 +3178,12 @@
       else facing = dy > 0 ? "down" : "up";
       walkTime += dt;
     }
-    if(!brewing&&!dialogOpen&&!caught&&catAssetsReady&&!catScreen.isConnected)move(dx*hero.speed*dt,dy*hero.speed*dt);
+    if(!brewing&&!dialogOpen&&!caught&&catAssetsReady&&!catScreen.isConnected){
+      const oldX=hero.x,oldY=hero.y;
+      move(dx*hero.speed*dt,dy*hero.speed*dt);
+      if(ftueStage===1&&(dx||dy)&&Math.hypot(hero.x-oldX,hero.y-oldY)>0.00001)showFtue(2);
+    }
+    if(ftueStage===1||ftueStage===2)ftue.style.visibility=dialogOpen||caught||brewing?"hidden":"visible";
     if(endingStarted)return;
     updateDogs(dt);
     updateBoss(dt);
