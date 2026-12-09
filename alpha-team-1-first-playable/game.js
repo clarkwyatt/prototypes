@@ -267,11 +267,12 @@
       if(!p.released){ctx.restore();ctx.save();ctx.strokeStyle="#72777b";ctx.lineWidth=width*.003;for(let j=-2;j<=2;j++){const x=(p.x+j*.024)*width;ctx.beginPath();ctx.moveTo(x,.71*height);ctx.lineTo(x,.89*height);ctx.stroke();}ctx.restore();}
     }
   }
+  let bossBypassed=false;
   let bossStarted=false,bossMeat=0,bossFed=0,bossClock=0,bossChase=0,bossEntry={x:.08,y:.23},bossWasHere=false;
   const boss={x:.49,y:.49,mode:"watch",heading:-Math.PI/2,timer:0,boss:true};
   const bossBait=[];const bossSources=new Set();
   const bossMeatLocations={"Large Chest":"A piece of meat is hidden inside the heavy chest.","Food Bowl":"A piece of meat sits in the food bowl.","Second Food Bowl":"A piece of meat sits in the other food bowl.","Food Sack":"A piece of meat is nestled among the dog food.","Supply Table":"A piece of meat rests on the cutting board."};
-  function availableBossMeat(title){return bossStarted&&bossFed<5&&Object.hasOwn(bossMeatLocations,title)&&!bossSources.has(title);}
+  function availableBossMeat(title){return bossStarted&&!bossBypassed&&bossFed<5&&Object.hasOwn(bossMeatLocations,title)&&!bossSources.has(title);}
   const talkedVillagers=new Set();
   let examinedForce=false, examinedWoodenGate=false;
   let insideAlchemist=false, recipeStarted=false;
@@ -295,7 +296,7 @@
       }
     }
     if(strongholdVisited){if(parentsReunited){const i=quests.indexOf("• Find Your Parents");if(i>=0)quests.splice(i,1);quests.push("• Return to the Village");}else if(parents.every(p=>p.released))quests.push("   Talk to Your Parents");else quests.push("   Rescue Your Parents ("+parents.filter(p=>p.released).length+"/2)");}
-    if(bossStarted&&bossFed<5)quests.push("   "+(bossSources.size<5?"Find 5 Meat ("+bossSources.size+"/5)":"Feed Big Bad Rosco"));
+    if(bossStarted&&!bossBypassed&&bossFed<5)quests.push("   "+(bossSources.size<5?"Find 5 Meat ("+bossSources.size+"/5)":"Feed Big Bad Rosco"));
     questEl.style.whiteSpace="pre-wrap";questEl.textContent=quests.join("\n");
     itemsEl.textContent=[hasRod&&fish<5&&!fishingQuestDone?"Fishing Rod":"",fish?"Fish ×"+fish:"",hasKey?"Silver Key":"",hasPotion?"Magic Potion":"",hasGateKey?"Gate Key":"",hasDogHouseKey&&!mazeGateOpen?"Dog House Key":"",bossMeat?"Meat ×"+bossMeat:"",...ingredients].filter(Boolean).join(" · ")||"Empty";
   }
@@ -3196,6 +3197,7 @@
           hero.x=landing.x;hero.y=landing.y;
           if([1,2,6,7].includes(previousPanel)&&![1,2,6,7].includes(panel)){leftVillage=true;updateHud();}
           if(panel===22){rescueStarted=true;updateHud();}
+          if(previousPanel===4&&panel===5&&bossFed<5){bossBypassed=true;bossMeat=0;bossBait.length=0;updateHud();}
         }else{
           // Never strand the cat inside collision if no safe entry exists.
           panel=previousPanel;hero.x=oldX;hero.y=oldY;
