@@ -198,6 +198,7 @@
   function startEnding(){
     if(endingStarted)return;
     endingStarted=true;closeInteraction();keys.clear();walking=false;
+    window.catPlanetMusic?.set('ending');
     const curtain=document.createElement("div");
     Object.assign(curtain.style,{position:"absolute",inset:"0",background:"#000",zIndex:"9998",opacity:"0",transition:"opacity .5s ease",pointerEvents:"auto"});
     gameRoot.appendChild(curtain);
@@ -222,6 +223,7 @@
     },550);
   }
   function showEndingText(){
+    window.catPlanetMusic?.finish();
     const screen=document.createElement("div");
     screen.setAttribute("role","status");screen.textContent="To Be Continued...";
     Object.assign(screen.style,{position:"fixed",inset:"0",zIndex:"2147483647",background:"#000",color:"#fff",display:"grid",placeItems:"center",fontFamily:"inherit",fontSize:"clamp(28px,5vw,64px)",fontWeight:"700",textAlign:"center",opacity:"0",transition:"opacity 1.2s ease",pointerEvents:"auto"});
@@ -3190,6 +3192,7 @@
   function update(now) {
     const dt=Math.min((now-lastTime)/1000,.04);lastTime=now;
     if(endingStarted)return;
+    window.catPlanetMusic?.set([4,18,20,22,25].includes(panel)||insideDogHouse?'danger':'main',dialogOpen);
     if(fishingGame){updateFishing(dt);draw();requestAnimationFrame(update);return;}
     let dx=0,dy=0;
     if(keys.has("ArrowLeft")||keys.has("a")) dx--;
