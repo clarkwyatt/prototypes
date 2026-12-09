@@ -1215,7 +1215,11 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
    const len=Math.hypot(dx,dy);walking=!!len&&overlay.hidden&&!catScreen.isConnected&&!scene;if(walking){facing=Math.abs(dx)>Math.abs(dy)?(dx>0?"right":"left"):(dy>0?"down":"up");walkTime+=dt;}if(catScreen.isConnected||!overlay.hidden){}else if(scene)updateKidnap(dt);else if(climbing)climbStep(dt);else if(len){const oldX=hero.x,oldY=hero.y,oldPanel=panel;move(dx/len*hero.speed*dt*.9,dy/len*hero.speed*dt*.9);if(ftueStage===1&&(panel!==oldPanel||Math.hypot(hero.x-oldX,hero.y-oldY)>0.00001))showFtue(2);}
    if(!scene&&!climbing&&overlay.hidden&&!catScreen.isConnected){updateIdleCats(dt);updateCandyShot(dt);updateBunny(dt);updateParty(dt);updateBoss(dt);}
    if(!climbing){const controls=el("t2controls"),html='<span class="t2label">CONTROLS</span>Move: WASD / Arrow Keys'+(state.world.launcher?" · Fire: Mouse / SPACE":"");if(controls.dataset.ftueControls!==html||(ftueStage<3&&!ftue.isConnected)){controls.dataset.ftueControls=html;controls.innerHTML=html;if(ftueStage<3||ftue.isConnected)controls.appendChild(ftue);}}syncFtue();
-   window.candyBarMusic?.set(scene||climbing||(panel===14&&bunny.mode==="chase"&&!state.world.bunnyFed)||(!state.world.monsterDefeated&&(panel===20||panel===25))?"danger":"main",!overlay.hidden);
+   // Resolve music from current encounter state, including the boss defeat animation.
+   const bunnyDanger=panel===14&&!state.world.bunnyFed&&bunny.mode==="chase";
+   const monsterDanger=!state.world.monsterDefeated&&(panel===20||panel===25)&&!(panel===25&&boss&&(boss.hp<=0||boss.mode==="victory"));
+   const dangerActive=Boolean(scene||climbing||bunnyDanger||monsterDanger);
+   window.candyBarMusic?.set(dangerActive?"danger":"main",!overlay.hidden);
    draw();requestAnimationFrame(update);
  }
 
