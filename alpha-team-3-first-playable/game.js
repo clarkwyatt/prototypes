@@ -1269,6 +1269,35 @@ function updateGoblins(dt){
     }
     ctx.restore();
   }
+  function drawPanelFourMagic(time){
+    if(gameState.panel!==4)return;
+    ctx.save();ctx.scale(WORLD_W/1440,WORLD_H/846);ctx.globalCompositeOperation="screen";
+    for(const [x,y,rx,ry,phase] of [[200,430,20,38,0],[163,445,14,25,1],[235,434,14,24,2],[1355,174,20,36,3],[1325,195,14,24,4],[1381,177,12,21,5]]){
+      const pulse=.78+.22*Math.sin(time*2.5+phase);
+      ctx.save();ctx.translate(x,y);ctx.scale(rx,ry);
+      const g=ctx.createRadialGradient(0,0,0,0,0,1.65);
+      g.addColorStop(0,"rgba(130,245,255,"+(.40*pulse)+")");
+      g.addColorStop(.45,"rgba(35,195,255,"+(.22*pulse)+")");
+      g.addColorStop(1,"rgba(25,155,255,0)");
+      ctx.fillStyle=g;ctx.fillRect(-1.65,-1.65,3.3,3.3);ctx.restore();
+    }
+    ctx.restore();
+  }
+  function drawPanelFourWater(time){
+    if(gameState.panel!==4)return;
+    ctx.save();ctx.scale(WORLD_W/1440,WORLD_H/844);ctx.lineCap="round";
+    const bank=[[290,0],[395,0],[425,35],[437,104],[463,135],[506,148],[552,164],[602,178],[650,177],[704,166],[760,150],[819,151],[876,166],[925,179],[968,180],[1000,202],[1060,214],[1130,241],[1050,247],[980,240],[920,232],[860,233],[810,229],[760,242],[704,245],[650,261],[600,272],[550,289],[500,295],[450,281],[410,261],[385,235],[360,213],[329,200],[309,173],[340,135],[345,94],[335,49],[320,22]];
+    const pads=[[535,222,56,24],[456,244,25,12],[487,261,13,7],[818,193,55,22]];
+    const rocks=[[660,211,29,15],[706,211,15,9]];
+    ctx.beginPath();bank.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();
+    for(const [x,y,rx,ry] of [...pads,...rocks]){ctx.moveTo(x+rx,y);ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);}
+    ctx.clip("evenodd");
+    const hash=n=>{const v=Math.sin(n*127.1+311.7)*43758.5453;return v-Math.floor(v);};
+    for(let i=0;i<80;i++){const p=(time*(.045+hash(i+100)*.035)+hash(i))%1,x=320+p*820,y=155+hash(i+200)*135,len=12+hash(i+300)*30;ctx.globalAlpha=.3*Math.sin(Math.PI*p);ctx.strokeStyle="#c0f3ff";ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(x,y);ctx.quadraticCurveTo(x+len*.5,y+3,x+len,y);ctx.stroke();}
+    for(let i=0;i<30;i++){const p=(time*1.2+hash(i+400))%1,x=345+hash(i+500)*80+p*8,y=22+p*125;ctx.globalAlpha=.42*Math.sin(Math.PI*p);ctx.strokeStyle="#d9faff";ctx.lineWidth=1.5+hash(i+600)*2;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+2,y+14);ctx.stroke();}
+    for(const [x,y,rx,ry] of [...pads,...rocks,[397,159,65,17]])for(let j=0;j<3;j++){const p=(time*.5+j/3+x*.001)%1;ctx.globalAlpha=.5*Math.sin(Math.PI*p);ctx.strokeStyle="#e0faff";ctx.lineWidth=1.6;ctx.beginPath();ctx.ellipse(x,y,rx+4+p*22,ry+3+p*10,0,0,Math.PI*2);ctx.stroke();}
+    ctx.restore();
+  }
   function drawPanelTwentyFourMagic(time){
     if(gameState.panel!==24)return;
     ctx.save();ctx.scale(WORLD_W/1440,WORLD_H/846);ctx.globalCompositeOperation="screen";
@@ -1501,6 +1530,8 @@ const bubbleArt={normal:new Image(),shout:new Image()};
     drawPanelTwentyFourRiver(performance.now()/1000);
     drawPanelTwentyFourMagic(performance.now()/1000);
     drawPanelNineteenMagic(performance.now()/1000);
+    drawPanelFourWater(performance.now()/1000);
+    drawPanelFourMagic(performance.now()/1000);
     drawPanelFourteenWater(performance.now()/1000);
     drawPanelFourteenMagic(performance.now()/1000);
     drawPanelNineLights(performance.now()/1000);
