@@ -1629,7 +1629,7 @@ const bubbleArt={normal:new Image(),shout:new Image()};
   }
   function treeWand(){
     const g=treeMonster;if(activeObject||g.hp<=0||g.phase!=="stunned"||elapsed-g.lastWand<1)return;
-    const c=treeCrystals.find(([x,y])=>Math.hypot(hero.x-x,hero.y-y)<360&&Math.hypot(g.x-x,g.y-y)<360);
+    const c=treeCrystals.find(([x,y])=>Math.hypot(hero.x-x,hero.y-y)<200&&Math.hypot(g.x-x,g.y-y)<200);
     if(!c)return;
     g.lastWand=elapsed;g.lightning=c;g.hp=Math.max(1,g.hp-10);treeEffect("team3_wand_crystal_impact",...c,220);treeEffect("team3_tree_ignition",g.x,g.y-100,300);
     treePhase("burning","burning",8);
@@ -1643,7 +1643,7 @@ const bubbleArt={normal:new Image(),shout:new Image()};
   }
   function drawTreeBattle(){
     if(gameState.panel!==25)return;const g=treeMonster;
-    if(g.hp>0&&gameState.inventory.includes("Lightning Wand")){ctx.save();const ring=(x,y,ready)=>{ctx.beginPath();ctx.arc(x,y,360,0,Math.PI*2);ctx.fillStyle=ready?"rgba(65,190,255,.12)":"rgba(65,150,255,.055)";ctx.strokeStyle=ready?"rgba(105,220,255,.8)":"rgba(80,170,255,.35)";ctx.lineWidth=ready?4:2;ctx.fill();ctx.stroke();};for(const [x,y] of treeCrystals)ring(x,y,Math.hypot(hero.x-x,hero.y-y)<360&&Math.hypot(g.x-x,g.y-y)<360);ring(hero.x,hero.y,true);ctx.restore();}
+    if(g.hp>0&&gameState.inventory.includes("Lightning Wand")){ctx.save();const ring=(x,y,ready)=>{ctx.beginPath();ctx.arc(x,y,200,0,Math.PI*2);ctx.fillStyle=ready?"rgba(65,190,255,.07)":"rgba(65,150,255,.025)";ctx.strokeStyle=ready?"rgba(105,220,255,.65)":"rgba(80,170,255,.22)";ctx.lineWidth=ready?2.5:1.5;ctx.fill();ctx.stroke();};for(const [x,y] of treeCrystals)ring(x,y,Math.hypot(hero.x-x,hero.y-y)<200&&Math.hypot(g.x-x,g.y-y)<200);ring(hero.x,hero.y,true);ctx.restore();}
     if(g.phase==="slamWind")treeDanger(g.x,g.y,255,g.until-elapsed);
     if(g.phase==="chargeWind"){ctx.save();ctx.translate(g.x,g.y);ctx.rotate(Math.atan2(g.vy,g.vx));ctx.globalAlpha=.2+.25*(Math.floor(elapsed*6)%2);ctx.fillStyle="#ff4422";ctx.fillRect(0,-90,1020,180);ctx.restore();}
     for(const a of treeAcorns){if(a.grounded)treeImage("team3_tree_acorn_grounded",a.x,a.y-30,90);else{treeDanger(a.x,a.y,65,a.land-elapsed);treeImage("team3_tree_acorn_falling",a.x,a.y-35-Math.max(0,a.land-elapsed)*460,100);}}
@@ -1658,8 +1658,8 @@ const bubbleArt={normal:new Image(),shout:new Image()};
   function drawTreeHealth(){
     const g=treeMonster;if(gameState.panel!==25||g.phase==="waiting"||g.phase==="defeated")return;
     ctx.save();const bar=(x,y,w,h,p,color,label)=>{ctx.fillStyle="#36262b";ctx.fillRect(x-3,y-3,w+6,h+6);ctx.strokeStyle="#e8d4a2";ctx.lineWidth=3;ctx.strokeRect(x-3,y-3,w+6,h+6);ctx.fillStyle=color;ctx.fillRect(x,y,w*p,h);ctx.fillStyle="white";ctx.font="bold 23px sans-serif";ctx.textAlign="center";ctx.strokeStyle="#442c2a";ctx.lineWidth=4;ctx.strokeText(label,x+w/2,y-12);ctx.fillText(label,x+w/2,y-12);};
-    bar(638,114,356,18,g.playerHP/100,g.playerHP<=25?(Math.floor(elapsed*5)%2?"#ff3535":"#8e2222"):g.playerHP<=50?"#eac332":"#49ce62","PLAYER HEALTH");
-    bar(516,890,600,18,g.hp/300,"#bc434c","TALKING TREE MONSTER");ctx.restore();
+    bar(638,144,356,18,g.playerHP/100,g.playerHP<=25?(Math.floor(elapsed*5)%2?"#ff3535":"#8e2222"):g.playerHP<=50?"#eac332":"#49ce62","PLAYER HEALTH");
+    bar(516,835,600,18,g.hp/300,"#bc434c","TALKING TREE MONSTER");ctx.restore();
   }
 
   function drawTreeMonster(){
