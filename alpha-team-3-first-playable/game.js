@@ -1902,6 +1902,7 @@ async function loadHeroWalkingSprites(){
   }
   function applyStrike(){
     playCombatSound("swing");
+    if(gameState.panel===4){wandStrike();return;}
     if(gameState.panel===25){treeStrike();return;}
     if(gameState.panel===8){campStrike();return;}
     if(gameState.panel!==11||boss.hp<=0)return;
@@ -1959,19 +1960,21 @@ async function loadHeroWalkingSprites(){
   }
   const wandTargets=[{cx:227,cy:488,x:340,y:565,down:false},{cx:1535,cy:205,x:1450,y:345,down:false}];
   let wandIntro=false,wandWaiting=false,wandShot=null;
+  function wandQuest(){const n=wandTargets.filter(g=>g.down).length;gameState.quest=n===2?"Continue your adventure":"Defeat Goblins "+n+"/2\nOptional: Use F To Fire Wand Near Crystals";refreshUI();}
+  function wandStrike(){if(!wandHere())return;for(const g of wandTargets){if(!g.down&&inSwing(g.x,g.y,150)){g.down=true;wandQuest();}}}
   function wandHere(){return [4,25].includes(gameState.panel)&&!inMageHut&&!inBunnyHome&&gameState.inventory.includes("Lightning Wand");}
   function wandFire(){
     if(gameState.panel===25){if(wandHere())treeWand();return;}
     if(!wandHere()||wandShot)return;
-    const target=wandWaiting?wandTargets[0]:wandTargets.filter(g=>!g.down&&Math.hypot(hero.x-g.cx,hero.y-g.cy)<360).sort((a,b)=>Math.hypot(hero.x-a.cx,hero.y-a.cy)-Math.hypot(hero.x-b.cx,hero.y-b.cy))[0];
-    if(!target)return;
+    const target=wandTargets.filter(g=>!g.down&&Math.hypot(hero.x-g.cx,hero.y-g.cy)<360).sort((a,b)=>Math.hypot(hero.x-a.cx,hero.y-a.cy)-Math.hypot(hero.x-b.cx,hero.y-b.cy))[0];
+    if(!target){closePopup();return;}
     wandWaiting=false;closePopup();wandShot={target,start:performance.now()};keys.clear();
   }
   function wandUpdate(now){
     if(gameState.panel!==4||!wandHere())return;
-    if(!wandIntro){wandIntro=true;wandWaiting=true;}
-    if(wandWaiting&&!activeObject){openPopup({name:"",actions:[{label:"F TO FIRE!",run:()=>{wandFire();return null;}}]});modalCopy.textContent="There's an enemy near that crystal cluster! Let's summon lightning with our new wand!";}
-    if(wandShot){const t=now-wandShot.start;if(t>=480)wandShot.target.down=true;if(t>=1150){wandShot=null;keys.clear();}}
+    if(!wandIntro){wandIntro=true;wandWaiting=true;wandQuest();}
+    if(wandWaiting&&!activeObject){wandWaiting=false;openPopup({name:"",actions:[{label:"F TO FIRE!",run:()=>{wandFire();return null;}}]});modalCopy.textContent="There's an enemy near that crystal cluster! Let's summon lightning with our new wand!";}
+    if(wandShot){const t=now-wandShot.start;if(t>=480&&!wandShot.target.down){wandShot.target.down=true;wandQuest();}if(t>=1150){wandShot=null;keys.clear();}}
   }
   function drawWandTrial(){
     if(gameState.panel!==4||!wandHere())return;
