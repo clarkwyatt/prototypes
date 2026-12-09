@@ -3192,7 +3192,12 @@
   function update(now) {
     const dt=Math.min((now-lastTime)/1000,.04);lastTime=now;
     if(endingStarted)return;
-    window.catPlanetMusic?.set([4,18,20,22,25].includes(panel)||insideDogHouse?'danger':'main',dialogOpen);
+    // Danger follows unresolved encounters, not just the panel number.
+    const dangerActive=(panel===4&&bossFed<5)
+      ||(panel===18&&(dogs.length===0||dogs.some(d=>d.mode!=="asleep")))
+      ||((panel===22||insideDogHouse)&&!rescuedKittens.every(Boolean))
+      ||([20,25].includes(panel)&&!parentsReunited);
+    window.catPlanetMusic?.set(dangerActive?'danger':'main',dialogOpen);
     if(fishingGame){updateFishing(dt);draw();requestAnimationFrame(update);return;}
     let dx=0,dy=0;
     if(keys.has("ArrowLeft")||keys.has("a")) dx--;
