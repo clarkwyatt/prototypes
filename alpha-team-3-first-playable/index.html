@@ -43,6 +43,18 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 
 #title-screen.starting #start-message{animation:none;opacity:1}
 #game.title-active>.hud,#game.title-active>.debug,#game.title-active>.controls,#game.title-active>.touch{visibility:hidden}
+#story-screen{position:absolute;inset:0;z-index:9999;background:linear-gradient(#172b42dd,#101d32),url('art/team3_cutscene_01.webp') center/cover;display:flex;align-items:center;justify-content:center;cursor:pointer;opacity:0;transition:opacity .5s ease;container-type:inline-size}
+#story-screen.visible{opacity:1}
+#story-screen[hidden]{display:none}
+#story-card{width:78%;padding:2%;border:3px solid #d6b878;border-radius:20px;background:linear-gradient(#fff9e8,#eee2c4);box-shadow:0 0 0 4px #234675,0 10px 30px #0008;text-align:center;transition:opacity .25s ease}
+#story-card img{display:block;width:100%;aspect-ratio:2/1;object-fit:contain;border:3px solid #234675;border-radius:12px}
+#story-narration{font:bold clamp(14px,2.5cqw,42px)/1.2 Georgia,serif;color:#17365e;margin:1.5% 0;min-height:2.4em;display:flex;align-items:center;justify-content:center}
+#story-continue{font:700 clamp(10px,1.05cqw,18px) system-ui;color:#526582;margin:1% 0}
+#story-screen{container-type:size}
+#story-card{width:min(78cqw,132cqh);padding:2cqw}
+#story-narration{font-size:clamp(12px,min(2.5cqw,4.1cqh),42px);height:3.6em;min-height:3.6em;margin:1.5% 0}
+#story-continue{font-size:clamp(10px,min(1.05cqw,2cqh),18px)}
+#story-screen.finishing{background:#000}
 </style>
 </head>
 <body>
@@ -54,6 +66,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 <div class="touch" aria-label="Movement controls"><button data-dir="up" aria-label="Up">▲</button><button data-dir="left" aria-label="Left">◀</button><button data-dir="down" aria-label="Down">▼</button><button data-dir="right" aria-label="Right">▶</button></div>
 <section class="modal" id="modal" role="dialog" aria-modal="true" aria-label="Interaction"><div class="card"><button id="modal-close" type="button" aria-label="Close">×</button><h2 id="modal-title"></h2><div id="modal-copy"></div><div class="buttons" id="modal-buttons"></div></div></section>
 <div id="title-screen" role="button" tabindex="0" aria-label="Start The Action Quest"><canvas id="title-effects" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none"></canvas><div id="start-message">CLICK TO START</div></div>
+<div id="story-screen" hidden role="button" aria-label="Click to continue"><div id="story-card"><img id="story-image" alt=""><div id="story-narration"></div><div id="story-continue">Click to Continue</div></div></div>
 </main>
 <script>
 const splash=document.getElementById("title-screen"),fx=document.getElementById("title-effects"),c=fx.getContext("2d");
@@ -73,10 +86,24 @@ raf=requestAnimationFrame(animateTitle);
 function startGame(e){
  e.preventDefault();e.stopImmediatePropagation();if(starting)return;starting=true;cancelAnimationFrame(raf);splash.classList.add("starting");
  try{const ac=new (window.AudioContext||window.webkitAudioContext)();ac.resume();[523,659,784,1047].forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.09;o.type="sine";o.frequency.value=f;g.gain.setValueAtTime(.001,t);g.gain.exponentialRampToValueAtTime(.07,t+.025);g.gain.exponentialRampToValueAtTime(.001,t+.35);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+.36);});setTimeout(()=>ac.close(),1000);}catch{}
- setTimeout(()=>{const gameScript=document.createElement("script");gameScript.src="game.js?v="+Date.now().toString(36);gameScript.onload=()=>{document.getElementById("game").classList.remove("title-active");splash.classList.add("reveal");setTimeout(()=>{splash.remove();window.removeEventListener("keydown",startGame,true);},700);};gameScript.onerror=()=>{splash.classList.remove("starting");starting=false;window.addEventListener("keydown",startGame,true);raf=requestAnimationFrame(animateTitle);};document.body.appendChild(gameScript);},500);
+ window.removeEventListener("keydown",startGame,true);
+ setTimeout(showStory,500);
 }
-window.addEventListener("keydown",startGame,true);splash.addEventListener("click",startGame);
-
+const story=document.getElementById("story-screen"),card=document.getElementById("story-card"),storyImage=document.getElementById("story-image"),narration=document.getElementById("story-narration");
+const lines=["Once upon a time, beyond the hills and deep within an enchanted forest, there lay a kingdom filled with wonder and magic.","A young Bunny Knight dreamed of becoming a great hero and embarking on a legendary quest.","But strange creatures had begun to appear, and a powerful monster lurked deep within the forest.","Legends spoke of a magnificent Golden Carrot, a treasure unlike anything the kingdom had ever seen.","With courage in their heart, the Bunny Knight set out to face the unknown and become the hero they had always dreamed of being."];
+const storyArt=lines.map((_,i)=>{const img=new Image();img.src="art/team3_cutscene_0"+(i+1)+".webp";return img;});
+const ready=Promise.all(storyArt.map(img=>img.decode().catch(()=>{})));
+let scene=0,storyBusy=true;
+function renderStory(){storyImage.src=storyArt[scene].src;narration.textContent=lines[scene];}
+async function showStory(){await ready;renderStory();story.hidden=false;requestAnimationFrame(()=>{story.classList.add("visible");splash.classList.add("reveal");});setTimeout(()=>{splash.remove();storyBusy=false;},700);}
+story.addEventListener("click",e=>{
+ e.preventDefault();e.stopImmediatePropagation();if(storyBusy)return;storyBusy=true;
+ if(scene<lines.length-1){card.style.opacity="0";setTimeout(()=>{scene++;renderStory();card.style.opacity="1";setTimeout(()=>storyBusy=false,260);},260);return;}
+ story.classList.add("finishing");card.style.opacity="0";
+ setTimeout(()=>{const gameScript=document.createElement("script");gameScript.src="game.js?v="+Date.now().toString(36);gameScript.onload=()=>{document.getElementById("game").classList.remove("title-active");story.classList.remove("visible");setTimeout(()=>story.remove(),550);};gameScript.onerror=()=>{gameScript.remove();card.style.opacity="1";story.classList.remove("finishing");storyBusy=false;};document.body.appendChild(gameScript);},500);
+});
+window.addEventListener("keydown",startGame,true);
+splash.addEventListener("click",startGame);
 </script>
 </body>
 </html>
