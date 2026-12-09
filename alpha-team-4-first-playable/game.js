@@ -1065,11 +1065,49 @@ function updateInventory(){itemsEl.textContent=[...inventory].filter(item=>!/^Le
 function addItem(name){inventory.add(name);updateInventory()}
 function removeItem(name){inventory.delete(name);updateInventory()}
 let activeObject=null;
+let endingStarted=false;
+const endingLines=[
+ 'With courage and the power of the Rainbow Sword, the young hero defeated the mighty Dragon and discovered the legendary Flawless Diamond.',
+ 'The young hero returned home with his magical friend, bringing joy to the village. His dream of becoming a brave adventurer had finally come true.',
+ 'The young hero had discovered that the greatest magic was the courage to follow his dreams. And with his Unicorn by his side, there were still many adventures waiting beyond the horizon.'
+];
+const endingArt=endingLines.map((_,i)=>{const img=new Image();img.src='./art/team4_ending_cutscene_0'+(i+1)+'.webp';return img;});
+function startClosingStory(){
+ if(endingStarted)return;endingStarted=true;keys.clear();
+ const overlay=document.createElement('div');
+ Object.assign(overlay.style,{position:'absolute',inset:'0',zIndex:'10001',background:'#000',opacity:'0',transition:'opacity .5s ease',pointerEvents:'auto'});
+ game.appendChild(overlay);
+ const block=e=>{e.preventDefault();e.stopImmediatePropagation();};
+ window.addEventListener('keydown',block,true);window.addEventListener('keyup',block,true);
+ overlay.addEventListener('contextmenu',block);
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{overlay.style.opacity='1';}));
+ setTimeout(async()=>{
+  for(const el of game.children)if(el!==overlay)el.style.visibility='hidden';
+  await Promise.all(endingArt.map(img=>img.decode().catch(()=>{})));
+  overlay.id='story-screen';overlay.style.cssText='z-index:10001;opacity:1;background:#000';
+  const card=document.createElement('div');card.id='story-card';card.style.opacity='0';
+  const image=document.createElement('img');image.alt='';
+  const narration=document.createElement('div');narration.id='story-narration';
+  const next=document.createElement('div');next.id='story-continue';next.textContent='Click to Continue';
+  card.append(image,narration,next);overlay.appendChild(card);
+  let index=0,busy=true;
+  function render(){image.src=endingArt[index].src;narration.textContent=endingLines[index];}
+  render();overlay.style.background='';requestAnimationFrame(()=>{card.style.opacity='1';});setTimeout(()=>busy=false,550);
+  overlay.addEventListener('click',e=>{
+   block(e);if(busy)return;busy=true;card.style.opacity='0';
+   if(index<endingLines.length-1){setTimeout(()=>{index++;render();card.style.opacity='1';setTimeout(()=>busy=false,260);},260);return;}
+   overlay.style.background='#000';
+   setTimeout(()=>{overlay.replaceChildren();const end=document.createElement('div');end.textContent='To Be Continued...';end.setAttribute('role','status');Object.assign(end.style,{color:'#fff',fontSize:'clamp(28px,5vw,64px)',fontWeight:'700',textAlign:'center',opacity:'0',transition:'opacity 1.2s ease'});overlay.appendChild(end);requestAnimationFrame(()=>requestAnimationFrame(()=>end.style.opacity='1'));},500);
+  });
+ },550);
+}
 function closePopup(){
  if(!activeObject)return;
+ const finalReward=activeObject.id==='treasureChest'&&flags.has('treasureChestOpen');
  activeObject=null;
  layer.hidden=true;
  actionsEl.replaceChildren();
+ if(finalReward){startClosingStory();return;}
  canvas.focus({preventScroll:true});
 }
 closeButton.addEventListener('click',closePopup);
@@ -1118,7 +1156,7 @@ function updateFtueVisibility(){
  ftue.style.visibility=activeObject||!layer.hidden||knockedOut||document.querySelector('#story-screen')||document.querySelector('#title-screen')||document.querySelector('#debug-menu:not([hidden])')?'hidden':'visible';
 }
 function openPopup(object){
- if(treehouseIntro||activeObject||!visibleObjects().includes(object)||!canInteract(object)||!nearby(object))return;
+ if(endingStarted||treehouseIntro||activeObject||!visibleObjects().includes(object)||!canInteract(object)||!nearby(object))return;
  activeObject=object;
  titleEl.textContent=object.name||'';
  copyEl.textContent='';
@@ -1916,6 +1954,7 @@ function moveHero(dx,dy){
  if(!blocked(hero.x,nextY))hero.y=nextY;
 }
 function tick(now){
+ if(endingStarted)return;
  if(debugLastPanel!==panel){debugLastPanel=panel;debugPanel.value=String(panel);}
  const dt=Math.min((now-last)/1000,.04);last=now;elapsed+=dt;
  if(swordFlash>0){
