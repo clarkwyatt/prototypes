@@ -1073,7 +1073,7 @@ const endingLines=[
 ];
 const endingArt=endingLines.map((_,i)=>{const img=new Image();img.src='./art/team4_ending_cutscene_0'+(i+1)+'.webp';return img;});
 function startClosingStory(){
- if(endingStarted)return;endingStarted=true;keys.clear();
+ if(endingStarted)return;endingStarted=true;keys.clear();window.magicQuestMusic?.set('ending');
  const overlay=document.createElement('div');
  Object.assign(overlay.style,{position:'absolute',inset:'0',zIndex:'10001',background:'#000',opacity:'0',transition:'opacity .5s ease',pointerEvents:'auto'});
  game.appendChild(overlay);
@@ -1082,7 +1082,7 @@ function startClosingStory(){
  overlay.addEventListener('contextmenu',block);
  requestAnimationFrame(()=>requestAnimationFrame(()=>{overlay.style.opacity='1';}));
  setTimeout(async()=>{
-  for(const el of game.children)if(el!==overlay)el.style.visibility='hidden';
+  for(const el of game.children)if(el!==overlay&&el.id!=='music-toggle')el.style.visibility='hidden';
   await Promise.all(endingArt.map(img=>img.decode().catch(()=>{})));
   overlay.id='story-screen';overlay.style.cssText='z-index:10001;opacity:1;background:#000';
   const card=document.createElement('div');card.id='story-card';card.style.opacity='0';
@@ -1097,7 +1097,7 @@ function startClosingStory(){
    block(e);if(busy)return;busy=true;card.style.opacity='0';
    if(index<endingLines.length-1){setTimeout(()=>{index++;render();card.style.opacity='1';setTimeout(()=>busy=false,260);},260);return;}
    overlay.style.background='#000';
-   setTimeout(()=>{overlay.replaceChildren();const end=document.createElement('div');end.textContent='To Be Continued...';end.setAttribute('role','status');Object.assign(end.style,{color:'#fff',fontSize:'clamp(28px,5vw,64px)',fontWeight:'700',textAlign:'center',opacity:'0',transition:'opacity 1.2s ease'});overlay.appendChild(end);requestAnimationFrame(()=>requestAnimationFrame(()=>end.style.opacity='1'));},500);
+   setTimeout(()=>{overlay.replaceChildren();window.magicQuestMusic?.finish();const end=document.createElement('div');end.textContent='To Be Continued...';end.setAttribute('role','status');Object.assign(end.style,{color:'#fff',fontSize:'clamp(28px,5vw,64px)',fontWeight:'700',textAlign:'center',opacity:'0',transition:'opacity 1.2s ease'});overlay.appendChild(end);requestAnimationFrame(()=>requestAnimationFrame(()=>end.style.opacity='1'));},500);
   });
  },550);
 }
@@ -1955,6 +1955,7 @@ function moveHero(dx,dy){
 }
 function tick(now){
  if(endingStarted)return;
+ window.magicQuestMusic?.set(!treehouseIntro&&panel>=21&&panel<=24&&!flags.has('dragonDefeated')?'danger':'main',!layer.hidden);
  if(debugLastPanel!==panel){debugLastPanel=panel;debugPanel.value=String(panel);}
  const dt=Math.min((now-last)/1000,.04);last=now;elapsed+=dt;
  if(swordFlash>0){
