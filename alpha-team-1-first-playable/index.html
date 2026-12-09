@@ -91,7 +91,15 @@ function startGame(e){
  try{const ac=new (window.AudioContext||window.webkitAudioContext)();ac.resume();[523,659,784,1047].forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.09;o.type="sine";o.frequency.value=f;g.gain.setValueAtTime(.001,t);g.gain.exponentialRampToValueAtTime(.07,t+.025);g.gain.exponentialRampToValueAtTime(.001,t+.35);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+.36);});setTimeout(()=>ac.close(),1000);}catch{}
  setTimeout(()=>{const gameScript=document.createElement("script");gameScript.src="game.js?v="+Date.now().toString(36);gameScript.onload=()=>{splash.classList.add("reveal");setTimeout(()=>splash.remove(),700);};gameScript.onerror=()=>{splash.classList.remove("starting");starting=false;window.addEventListener("keydown",startGame,true);raf=requestAnimationFrame(animateTitle);};document.body.appendChild(gameScript);},500);
 }
-window.addEventListener("keydown",startGame,true);splash.addEventListener("click",startGame);
+window.addEventListener("keydown",startGame,true);
+splash.addEventListener("click",startGame);
+function focusTitle(){if(!starting){try{window.focus();splash.focus({preventScroll:true});}catch{}}}
+splash.style.outline="none";
+focusTitle();
+window.addEventListener("load",focusTitle,{once:true});
+window.addEventListener("pageshow",focusTitle);
+splash.addEventListener("pointerenter",focusTitle);
+splash.addEventListener("pointerdown",focusTitle);
 </script>
 </body>
 </html>
