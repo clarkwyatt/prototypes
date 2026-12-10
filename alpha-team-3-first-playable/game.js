@@ -2096,6 +2096,14 @@ async function loadHeroWalkingSprites(){
     if(gameState.panel!==4||!wandHere())return;
     if(!wandIntro){wandIntro=true;wandWaiting=true;wandQuest();}
     if(wandWaiting&&!activeObject){wandWaiting=false;openPopup({name:"",protected:true,actions:[{label:"F TO FIRE!",run:()=>{wandFire();return null;}}]});modalCopy.textContent="There's an enemy near that crystal cluster! Let's summon lightning with our new wand!";}
+    if(!activeObject&&!modal.classList.contains("open")){
+      for(let i=0;i<wandTargets.length;i++){
+        const g=wandTargets[i];if(g.down||wandShot?.target===g)continue;
+        g.homeX??=g.x;g.homeY??=g.y;
+        const t=elapsed*2.1+i*2.4;
+        g.x=g.homeX+Math.sin(t)*23;g.y=g.homeY+Math.sin(t*2)*7;
+      }
+    }
     if(wandShot){const t=now-wandShot.start;if(t>=480&&!wandShot.target.down){wandShot.target.down=true;wandQuest();}if(t>=1150){wandShot=null;keys.clear();}}
   }
   function drawWandTrial(){
@@ -2103,7 +2111,7 @@ async function loadHeroWalkingSprites(){
     const now=performance.now(),frame=goblinSprites.south.idle;
     for(const g of wandTargets){
       ctx.save();ctx.translate(g.x,g.y);
-      if(frame){const h=100,w=frame.w*h/frame.h;ctx.globalAlpha=g.down?1:.45;if(g.down){ctx.rotate(-Math.PI/2);ctx.drawImage(frame.img,-w/2,-h/2,w,h);}else ctx.drawImage(frame.img,-w/2,-h,w,h);}
+      if(frame){const h=100,w=frame.w*h/frame.h;ctx.globalAlpha=g.down?1:.45;if(g.down){ctx.rotate(-Math.PI/2);ctx.drawImage(frame.img,-w/2,-h/2,w,h);}else {const bob=Math.sin(elapsed*8+g.cx)*3;ctx.rotate(Math.sin(elapsed*4+g.cx)*.055);ctx.drawImage(frame.img,-w/2,-h+bob,w,h);}}
       ctx.globalAlpha=1;
       if(g.down){ctx.fillStyle="#ffe77c";for(let i=0;i<3;i++){const a=now*.003+i*2.094;ctx.save();ctx.translate(Math.cos(a)*28,-48+Math.sin(a)*9);ctx.beginPath();for(let k=0;k<10;k++){const b=k*Math.PI/5-Math.PI/2,d=k%2?4:9;ctx.lineTo(Math.cos(b)*d,Math.sin(b)*d);}ctx.closePath();ctx.fill();ctx.restore();}}
       ctx.restore();
