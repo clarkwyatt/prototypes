@@ -496,7 +496,7 @@
         "The road ahead is dangerous, but I believe you're ready. Take this key, and be careful.",
         "YOU GOT A\nSILVER KEY!"
       ]:fishingQuestStarted?["You've caught "+fish+" of the five fish I need. The lake is just outside."]: [
-        "Ah, you’re searching for your parents? I’m sorry to hear they’re missing. I happen to have the key to the locked gate, but the road beyond it is dangerous.",
+        "Ah, you’re searching for your parents? I’m sorry to hear they’re missing. I happen to have the key to the locked gate.",
         "I used to spend all day fishing, but these old paws aren't what they used to be.",
         "Would you catch five fish for me? The road ahead is dangerous, and I need to know you can fend for yourself.",
         "Take my fishing rod. If you can bring me five fish, I'll give you the key to the gate.\n\nYOU GOT A FISHING ROD!"
