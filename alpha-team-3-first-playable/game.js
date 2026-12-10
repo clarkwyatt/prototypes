@@ -1704,13 +1704,13 @@ const bubbleArt={normal:new Image(),shout:new Image()};
     if(g.hp>0&&elapsed>=treeYellUntil&&elapsed-Math.max(treeHurtYell,treeWeakYell)>=5){if(g.phase==="burning"){treeHurtYell=elapsed;treeYell="OW! That really hurts!";}else{treeWeakYell=elapsed;treeYell="Your attacks are weak!";}treeYellUntil=elapsed+2.3;}
     if(!g.hp){treePhase("defeated","defeated",Infinity);treeAcorns.length=treeEffects.length=0;carrotDrop={x:g.x,y:g.y-90,start:elapsed};gameState.quest="Collect Golden Carrot";refreshUI();}
   }
-  const TREE_CRYSTAL_RANGE=260;
-  function readyTreeCrystal(){const g=treeMonster;if(activeObject||modal.classList.contains("open")||g.hp<=0||["waiting","intro","burning","knockout","defeated","rising","friendlyWalk","friendly"].includes(g.phase)||elapsed-g.lastWand<1)return null;return treeCrystals.find(([x,y])=>Math.hypot(hero.x-x,hero.y-y)<=TREE_CRYSTAL_RANGE&&Math.hypot(g.x-x,g.y-y)<=TREE_CRYSTAL_RANGE)||null;}
+  const TREE_CRYSTAL_RANGE=260,TREE_BURN_TIME=5,TREE_RECHARGE_TIME=5;
+  function readyTreeCrystal(){const g=treeMonster;if(activeObject||modal.classList.contains("open")||g.hp<=0||["waiting","intro","burning","knockout","defeated","rising","friendlyWalk","friendly"].includes(g.phase)||elapsed-g.lastWand<TREE_BURN_TIME+TREE_RECHARGE_TIME)return null;return treeCrystals.find(([x,y])=>Math.hypot(hero.x-x,hero.y-y)<=TREE_CRYSTAL_RANGE&&Math.hypot(g.x-x,g.y-y)<=TREE_CRYSTAL_RANGE)||null;}
   function treeWand(){
     const g=treeMonster;const c=readyTreeCrystal();
     if(!c)return;
     wandPose(...c,.7);g.lastWand=elapsed;g.lightning=c;g.hp=Math.max(1,g.hp-10);treeEffect("team3_wand_crystal_impact",...c,220);treeEffect("team3_tree_ignition",g.x,g.y-100,300);
-    treePhase("burning","burning",5);
+    treePhase("burning","burning",TREE_BURN_TIME);
   }
   function treeImage(name,x,y,w,h=w,alpha=1){
     const img=treeFX[name];if(!img)return;
@@ -1723,7 +1723,7 @@ const bubbleArt={normal:new Image(),shout:new Image()};
     if(gameState.panel!==25)return;const g=treeMonster;
     if(g.hp>0&&gameState.inventory.includes("Lightning Wand")){
       const ready=readyTreeCrystal();ctx.save();
-      for(const c of treeCrystals){const [x,y]=c,near=Math.hypot(hero.x-x,hero.y-y)<=TREE_CRYSTAL_RANGE,active=c===ready;if(!near&&!active)continue;
+      for(const c of treeCrystals){const [x,y]=c,near=Math.hypot(hero.x-x,hero.y-y)<=TREE_CRYSTAL_RANGE,active=c===ready;if((elapsed-g.lastWand<TREE_BURN_TIME+TREE_RECHARGE_TIME)||(!near&&!active))continue;
         const pulse=.7+.3*Math.sin(elapsed*9);const glow=ctx.createRadialGradient(x,y-45,8,x,y-45,active?150:90);glow.addColorStop(0,active?"rgba(190,245,255,.85)":"rgba(90,180,255,.25)");glow.addColorStop(1,"rgba(60,160,255,0)");ctx.fillStyle=glow;ctx.fillRect(x-150,y-195,300,300);
         if(active){ctx.strokeStyle="#b9f5ff";ctx.lineWidth=5;ctx.shadowColor="#42cfff";ctx.shadowBlur=18;ctx.globalAlpha=pulse;ctx.beginPath();ctx.moveTo(x,y-45);ctx.lineTo(x+15,y-85);ctx.lineTo(x-10,y-105);ctx.lineTo(x+12,y-145);ctx.stroke();ctx.globalAlpha=1;ctx.shadowBlur=0;}
       }
@@ -1746,8 +1746,22 @@ const bubbleArt={normal:new Image(),shout:new Image()};
     ctx.save();const bar=(x,y,w,h,p,color,label)=>{ctx.fillStyle="#36262b";ctx.fillRect(x-3,y-3,w+6,h+6);ctx.strokeStyle="#e8d4a2";ctx.lineWidth=3;ctx.strokeRect(x-3,y-3,w+6,h+6);ctx.fillStyle=color;ctx.fillRect(x,y,w*p,h);ctx.fillStyle="white";ctx.font="bold 23px sans-serif";ctx.textAlign="center";ctx.strokeStyle="#442c2a";ctx.lineWidth=4;ctx.strokeText(label,x+w/2,y-12);ctx.fillText(label,x+w/2,y-12);};
     bar(638,144,356,18,g.playerHP/100,g.playerHP<=25?(Math.floor(elapsed*5)%2?"#ff3535":"#8e2222"):g.playerHP<=50?"#eac332":"#49ce62","PLAYER HEALTH");
     bar(516,835,600,18,g.hp/300,"#bc434c","TALKING TREE MONSTER");ctx.restore();
+    drawWandRecharge();
   }
 
+  function drawWandRecharge(){
+    const g=treeMonster,age=elapsed-g.lastWand,total=TREE_BURN_TIME+TREE_RECHARGE_TIME;
+    if(g.hp<=0||g.phase==="knockout"||modal.classList.contains("open")||age<0||age>=total+1.2)return;
+    const p=Math.max(0,Math.min(1,(age-TREE_BURN_TIME)/TREE_RECHARGE_TIME)),ready=age>=total;
+    // Below the player health bar to avoid overlapping the inventory or health HUD.
+    const x=661,y=177,w=310,h=58;
+    ctx.save();ctx.globalAlpha=ready?Math.min(1,(total+1.2-age)/.45):1;
+    ctx.fillStyle="#fff9eb";ctx.strokeStyle="#e7d7ad";ctx.lineWidth=2;ctx.beginPath();ctx.roundRect(x,y,w,h,12);ctx.fill();ctx.stroke();
+    ctx.font="bold 17px system-ui";ctx.textAlign="center";ctx.fillStyle="#31483c";ctx.fillText(ready?"WAND READY!":"WAND RECHARGING",x+w/2,y+21);
+    ctx.fillStyle="#253b48";ctx.beginPath();ctx.roundRect(x+12,y+30,w-24,16,5);ctx.fill();
+    if(p>0){ctx.fillStyle=ready?"#49ce62":"#52b9ef";ctx.beginPath();ctx.roundRect(x+12,y+30,(w-24)*p,16,Math.min(5,(w-24)*p/2));ctx.fill();}
+    ctx.restore();
+  }
   function drawTreeMonster(){
     if(gameState.panel!==25||inMageHut||inBunnyHome)return;
     const g=treeMonster,frames=treeSprites[g.direction][g.animation]||treeSprites.south.idle;
