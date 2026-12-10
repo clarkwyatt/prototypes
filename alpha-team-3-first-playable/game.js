@@ -579,10 +579,11 @@ function drawCampHealth(){
  ctx.restore();
 }
 
-  function campSwordHit(g){const [vx,vy]=vectors[facing],dx=g.x-hero.x,dy=g.y-hero.y;return dx*vx+dy*vy>=0&&dx*vx+dy*vy<=142.5&&Math.abs(dx*vy-dy*vx)<=54;}
+  function combatSwordHit(x,y,reach=155,radius=38){const [vx,vy]=vectors[attackFacing],dx=x-hero.x,dy=y-hero.y;const forward=dx*vx+dy*vy,side=Math.abs(dx*vy-dy*vx);return forward>=-radius&&forward<=reach+radius&&side<=65+radius&&Math.hypot(dx,dy)<=reach+radius;}
+  function campSwordHit(g){return combatSwordHit(g.x,g.y,155,38);}
   function campStrike(){
     if(!campRevealed||campClear())return;
-    for(const g of goblins){if(g.hp<=0||!campSwordHit(g))continue;g.hp=Math.max(0,g.hp-10);const [vx,vy]=vectors[facing],x=g.x+vx*37.5,y=g.y+vy*37.5;if(!isSolid(x,y)){g.x=x;g.y=y;}}
+    for(const g of goblins){if(g.hp<=0||!campSwordHit(g))continue;g.hp=Math.max(0,g.hp-10);g.hitFlash=elapsed;playCombatSound("hit");const [vx,vy]=vectors[attackFacing],x=g.x+vx*37.5,y=g.y+vy*37.5;if(!isSolid(x,y)){g.x=x;g.y=y;}}
     gameState.quest="Defeat Goblins "+goblins.filter(g=>g.hp<=0).length+"/4";
     if(campClear()){gameState.quest="Rest at Campsite";campCards(["Goblins! They must have been using invisibility magic to ambush unsuspecting travelers.","Goblins hunt at night. It would be too dangerous to continue. You should rest at the campsite until morning."]);}
     refreshUI();
@@ -1701,9 +1702,10 @@ const bubbleArt={normal:new Image(),shout:new Image()};
     if(g.hp>0){if(g.phase==="burning"&&elapsed-treeHurtYell>=10){treeHurtYell=elapsed;treeYell="OW! That really hurts!";treeYellUntil=elapsed+2.3;}else if(g.phase!=="burning"&&elapsed-treeWeakYell>=10){treeWeakYell=elapsed;treeYell="Your attacks are weak!";treeYellUntil=elapsed+2.3;}}
     if(!g.hp){treePhase("defeated","defeated",Infinity);treeAcorns.length=treeEffects.length=0;carrotDrop={x:g.x,y:g.y-90,start:elapsed};gameState.quest="Collect Golden Carrot";refreshUI();}
   }
+  const TREE_CRYSTAL_RANGE=260;
+  function readyTreeCrystal(){const g=treeMonster;if(activeObject||modal.classList.contains("open")||g.hp<=0||["waiting","burning","knockout","defeated","rising","friendlyWalk","friendly"].includes(g.phase)||elapsed-g.lastWand<1)return null;return treeCrystals.find(([x,y])=>Math.hypot(hero.x-x,hero.y-y)<=TREE_CRYSTAL_RANGE&&Math.hypot(g.x-x,g.y-y)<=TREE_CRYSTAL_RANGE)||null;}
   function treeWand(){
-    const g=treeMonster;if(activeObject||g.hp<=0||g.phase!=="stunned"||elapsed-g.lastWand<1)return;
-    const c=treeCrystals.find(([x,y])=>Math.hypot(hero.x-x,hero.y-y)<200&&Math.hypot(g.x-x,g.y-y)<200);
+    const g=treeMonster;const c=readyTreeCrystal();
     if(!c)return;
     wandPose(...c,.7);g.lastWand=elapsed;g.lightning=c;g.hp=Math.max(1,g.hp-10);treeEffect("team3_wand_crystal_impact",...c,220);treeEffect("team3_tree_ignition",g.x,g.y-100,300);
     treePhase("burning","burning",8);
@@ -1717,7 +1719,15 @@ const bubbleArt={normal:new Image(),shout:new Image()};
   }
   function drawTreeBattle(){
     if(gameState.panel!==25)return;const g=treeMonster;
-    if(g.hp>0&&gameState.inventory.includes("Lightning Wand")){ctx.save();const ring=(x,y,ready)=>{ctx.beginPath();ctx.arc(x,y,200,0,Math.PI*2);ctx.fillStyle=ready?"rgba(65,190,255,.07)":"rgba(65,150,255,.025)";ctx.strokeStyle=ready?"rgba(105,220,255,.65)":"rgba(80,170,255,.22)";ctx.lineWidth=ready?2.5:1.5;ctx.fill();ctx.stroke();};for(const [x,y] of treeCrystals)ring(x,y,Math.hypot(hero.x-x,hero.y-y)<200&&Math.hypot(g.x-x,g.y-y)<200);ring(hero.x,hero.y,true);ctx.restore();}
+    if(g.hp>0&&gameState.inventory.includes("Lightning Wand")){
+      const ready=readyTreeCrystal();ctx.save();
+      for(const c of treeCrystals){const [x,y]=c,near=Math.hypot(hero.x-x,hero.y-y)<=TREE_CRYSTAL_RANGE,active=c===ready;if(!near&&!active)continue;
+        const pulse=.7+.3*Math.sin(elapsed*9);const glow=ctx.createRadialGradient(x,y-45,8,x,y-45,active?150:90);glow.addColorStop(0,active?"rgba(190,245,255,.85)":"rgba(90,180,255,.25)");glow.addColorStop(1,"rgba(60,160,255,0)");ctx.fillStyle=glow;ctx.fillRect(x-150,y-195,300,300);
+        if(active){ctx.strokeStyle="#b9f5ff";ctx.lineWidth=5;ctx.shadowColor="#42cfff";ctx.shadowBlur=18;ctx.globalAlpha=pulse;ctx.beginPath();ctx.moveTo(x,y-45);ctx.lineTo(x+15,y-85);ctx.lineTo(x-10,y-105);ctx.lineTo(x+12,y-145);ctx.stroke();ctx.globalAlpha=1;ctx.shadowBlur=0;}
+      }
+      if(ready){const x=Math.max(180,Math.min(WORLD_W-180,hero.x)),y=Math.max(185,hero.y-145);ctx.font="bold 28px system-ui";ctx.textAlign="center";ctx.fillStyle="#17334aee";ctx.strokeStyle="#b9f5ff";ctx.lineWidth=3;ctx.beginPath();ctx.roundRect(x-155,y-25,310,50,12);ctx.fill();ctx.stroke();ctx.fillStyle="#fff";ctx.fillText("PRESS F — LIGHTNING!",x,y+10);}
+      ctx.restore();
+    }
     if(g.phase==="slamWind")treeDanger(g.x,g.y,255,g.until-elapsed);
     if(g.phase==="chargeWind"){ctx.save();ctx.translate(g.x,g.y);ctx.rotate(Math.atan2(g.vy,g.vx));ctx.globalAlpha=.2+.25*(Math.floor(elapsed*6)%2);ctx.fillStyle="#ff4422";ctx.fillRect(0,-90,1020,180);ctx.restore();}
     for(const a of treeAcorns){if(a.grounded)treeImage("team3_tree_acorn_grounded",a.x,a.y-30,90);else{treeDanger(a.x,a.y,65,a.land-elapsed);treeImage("team3_tree_acorn_falling",a.x,a.y-35-Math.max(0,a.land-elapsed)*460,100);}}
@@ -2002,8 +2012,8 @@ async function loadHeroWalkingSprites(){
     if(gameState.panel===8){campStrike();return;}
     if(gameState.panel!==11||boss.hp<=0)return;
     const visible=boss.until>elapsed;
-    if(visible&&inSwing(...dogPosition(),115)){
-      boss.hp=Math.max(0,boss.hp-20);
+    if(visible&&combatSwordHit(...dogPosition(),155,48)){
+      boss.hp=Math.max(0,boss.hp-20);boss.hitFlash=elapsed;playCombatSound("hit");
       if(!boss.hp){defeatAt=elapsed;rewardPending=true;clouds.push({x:boss.x,y:boss.y,start:elapsed});playCombatSound("pollen");}
     }
     for(let i=0;i<plants.length;i++){
@@ -2028,10 +2038,10 @@ async function loadHeroWalkingSprites(){
   function drawSwing(){
     const age=elapsed-lastSwing;if(age<.3||age>=.45)return;
     const p=(age-.3)/.15,[vx,vy]=vectors[attackFacing],a=Math.atan2(vy,vx),tip=a-1.4+p*2.8;
-    ctx.save();ctx.translate(hero.x,hero.y);ctx.globalAlpha=.5*Math.sin(Math.PI*p);
-    for(const [width,color,r] of [[18,"rgba(100,210,255,.35)",78],[7,"#e1faff",78],[2,"#ffffff",85]]){
+    ctx.save();ctx.translate(hero.x,hero.y-18);ctx.globalAlpha=.75*Math.sin(Math.PI*p);
+    for(const [width,color,r] of [[22,"rgba(100,210,255,.35)",120],[9,"#e1faff",120],[3,"#ffffff",130]]){
       ctx.strokeStyle=color;ctx.lineWidth=width;ctx.beginPath();ctx.arc(0,0,r,tip-.95,tip+.1);ctx.stroke();
-    } for(let i=0;i<12;i++){const angle=tip-.95+i*.085,r=80+p*(12+i%4*5);ctx.fillStyle=i%2?"#b6edff":"#ffffff";ctx.beginPath();ctx.arc(Math.cos(angle)*r,Math.sin(angle)*r,1.5+i%3,0,Math.PI*2);ctx.fill();}ctx.restore();
+    } for(let i=0;i<12;i++){const angle=tip-.95+i*.085,r=125+p*(12+i%4*5);ctx.fillStyle=i%2?"#b6edff":"#ffffff";ctx.beginPath();ctx.arc(Math.cos(angle)*r,Math.sin(angle)*r,1.5+i%3,0,Math.PI*2);ctx.fill();}ctx.restore();
   }
   function drawBoss(){
     if(gameState.panel!==11)return;
@@ -2056,7 +2066,7 @@ async function loadHeroWalkingSprites(){
   const wandTargets=[{cx:227,cy:488,x:340,y:565,down:false},{cx:1535,cy:205,x:1450,y:345,down:false}];
   let wandIntro=false,wandWaiting=false,wandShot=null;
   function wandQuest(){const n=wandTargets.filter(g=>g.down).length;gameState.quest=n===2?"Continue your adventure":"Defeat Goblins "+n+"/2\nOptional: Use F To Fire Wand Near Crystals";refreshUI();}
-  function wandStrike(){if(!wandHere())return;for(const g of wandTargets){if(!g.down&&inSwing(g.x,g.y,150)){g.down=true;wandQuest();}}}
+  function wandStrike(){if(!wandHere())return;for(const g of wandTargets){if(!g.down&&combatSwordHit(g.x,g.y,155,38)){g.down=true;wandQuest();}}}
   function wandHere(){return [4,25].includes(gameState.panel)&&!inMageHut&&!inBunnyHome&&gameState.inventory.includes("Lightning Wand");}
   function wandFire(){
     if(gameState.panel===25){if(wandHere())treeWand();return;}
