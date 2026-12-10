@@ -1513,7 +1513,7 @@ const bubbleArt={normal:new Image(),shout:new Image()};
     if(performance.now()<foxCallUntil)comicBubble("Hey, over here!",435,90,465,110);
   }
   const treeSprites={north:{},south:{},west:{},east:{}};
-  const treeMonster={x:820,y:650,direction:"south",animation:"idle",animationStart:0};
+  const treeMonster={x:820,y:780,direction:"north",animation:"idle",animationStart:0};
   async function loadTreeSprites(){
     try{
       const response=await fetch("./assets/team3_tree_monster_sprites_v1.zip");
@@ -1631,9 +1631,9 @@ const bubbleArt={normal:new Image(),shout:new Image()};
     Object.assign(treeMonster,{phase,animation,animationStart:elapsed,until:elapsed+duration});
   }
   function treeReset(){
-    Object.assign(treeMonster,{x:820,y:650,hp:300,playerHP:100,cycle:0,lastHit:-100,lastWand:-100});
+    Object.assign(treeMonster,{x:820,y:780,hp:300,playerHP:100,cycle:0,lastHit:-100,lastWand:-100});
     treeAcorns.length=treeEffects.length=0;treeYellUntil=0;treeWeakYell=treeHurtYell=-100;hero.x=900;hero.y=300;
-    treePhase("approach","idle",1);gameState.quest="Defeat Talking Tree Monster";refreshUI();
+    treePhase("waiting","idle",Infinity);gameState.quest="Defeat Talking Tree Monster";refreshUI();
   }
   function treeDamage(amount){
     const g=treeMonster;if(g.playerHP<=0||elapsed-g.lastHit<.65)return;
@@ -1645,8 +1645,9 @@ const bubbleArt={normal:new Image(),shout:new Image()};
   function treeMove(dx,dy){
     const g=treeMonster;treeMoving=true;
     let moved=false;
-    if(!isSolid(g.x+dx,g.y)){g.x+=dx;moved=true;}
-    if(!isSolid(g.x,g.y+dy)){g.y+=dy;moved=true;}
+    const nx=Math.max(180,Math.min(WORLD_W-180,g.x+dx)),ny=Math.max(380,Math.min(820,g.y+dy));
+    if(!isSolid(nx,g.y)){moved ||= nx!==g.x;g.x=nx;}
+    if(!isSolid(g.x,ny)){moved ||= ny!==g.y;g.y=ny;}
     treeMoving=false;return moved;
   }
   function treeBlocked(x,y){
@@ -1657,7 +1658,8 @@ const bubbleArt={normal:new Image(),shout:new Image()};
   function treeUpdate(dt){
     if(gameState.panel!==25||activeObject||modal.classList.contains("open"))return;
     const g=treeMonster;
-    if(g.phase==="waiting"){if(!gameState.inventory.includes("Lightning Wand"))return;treePhase("approach","idle",1);gameState.quest="Defeat Talking Tree Monster";refreshUI();}
+    if(g.phase==="waiting"){if(!gameState.inventory.includes("Lightning Wand"))return;treeFace(hero.x-g.x,hero.y-g.y);treeYell="IMPOSTER!";treeYellUntil=elapsed+2.3;treePhase("intro","idle",2.3);gameState.quest="Defeat Talking Tree Monster";refreshUI();return;}
+    if(g.phase==="intro"){if(elapsed<g.until)return;const dx=hero.x-g.x,dy=hero.y-g.y,d=Math.hypot(dx,dy)||1;treeFace(dx,dy);g.vx=dx/d;g.vy=dy/d;treePhase("chargeWind","charge_windup",1.2);return;}
     if(g.phase==="defeated"){if(carrotDrop&&!carrotCollected&&elapsed-carrotDrop.start>=1.4&&Math.hypot(hero.x-816,hero.y-480)<80)collectGoldenCarrot();return;}
     if(g.phase==="rising"){if(elapsed>=g.until)treePhase("friendlyWalk","walk",8);return;}
     if(g.phase==="friendlyWalk"){const dx=hero.x-g.x,dy=hero.y-g.y,d=Math.hypot(dx,dy);treeFace(dx,dy);if(d>195&&elapsed<g.until){const step=Math.min(d-185,200*dt);g.x+=dx/d*step;g.y+=dy/d*step;if(Math.hypot(hero.x-g.x,hero.y-g.y)>195)return;}treePhase("friendly","idle",Infinity);treeApproaching=false;openPopup({name:"Talking Tree",protected:true,actions:[]});treeSpeechNext();return;}
@@ -1695,15 +1697,15 @@ const bubbleArt={normal:new Image(),shout:new Image()};
   function treeStrike(){
     const g=treeMonster;
     for(let i=treeAcorns.length-1;i>=0;i--){const a=treeAcorns[i];if(a.grounded&&inSwing(a.x,a.y,150)){treeEffect("team3_tree_acorn_break",a.x,a.y,135);treeAcorns.splice(i,1);}}
-    if(g.hp<=0||g.phase==="waiting"||g.phase==="knockout")return;
+    if(g.hp<=0||g.phase==="waiting"||g.phase==="intro"||g.phase==="knockout")return;
     const [vx,vy]=vectors[attackFacing],dx=g.x-hero.x,dy=g.y-hero.y;
     if(g.phase==="burning"){if(Math.hypot(dx,dy)>270)return;}else if(dx*vx+dy*vy< -65||Math.hypot(dx,dy)>235||Math.abs(dx*vy-dy*vx)>145)return;
     g.hp=Math.max(0,g.hp-(g.phase==="burning"?20:2));
-    if(g.hp>0){if(g.phase==="burning"&&elapsed-treeHurtYell>=10){treeHurtYell=elapsed;treeYell="OW! That really hurts!";treeYellUntil=elapsed+2.3;}else if(g.phase!=="burning"&&elapsed-treeWeakYell>=10){treeWeakYell=elapsed;treeYell="Your attacks are weak!";treeYellUntil=elapsed+2.3;}}
+    if(g.hp>0&&elapsed>=treeYellUntil&&elapsed-Math.max(treeHurtYell,treeWeakYell)>=5){if(g.phase==="burning"){treeHurtYell=elapsed;treeYell="OW! That really hurts!";}else{treeWeakYell=elapsed;treeYell="Your attacks are weak!";}treeYellUntil=elapsed+2.3;}
     if(!g.hp){treePhase("defeated","defeated",Infinity);treeAcorns.length=treeEffects.length=0;carrotDrop={x:g.x,y:g.y-90,start:elapsed};gameState.quest="Collect Golden Carrot";refreshUI();}
   }
   const TREE_CRYSTAL_RANGE=260;
-  function readyTreeCrystal(){const g=treeMonster;if(activeObject||modal.classList.contains("open")||g.hp<=0||["waiting","burning","knockout","defeated","rising","friendlyWalk","friendly"].includes(g.phase)||elapsed-g.lastWand<1)return null;return treeCrystals.find(([x,y])=>Math.hypot(hero.x-x,hero.y-y)<=TREE_CRYSTAL_RANGE&&Math.hypot(g.x-x,g.y-y)<=TREE_CRYSTAL_RANGE)||null;}
+  function readyTreeCrystal(){const g=treeMonster;if(activeObject||modal.classList.contains("open")||g.hp<=0||["waiting","intro","burning","knockout","defeated","rising","friendlyWalk","friendly"].includes(g.phase)||elapsed-g.lastWand<1)return null;return treeCrystals.find(([x,y])=>Math.hypot(hero.x-x,hero.y-y)<=TREE_CRYSTAL_RANGE&&Math.hypot(g.x-x,g.y-y)<=TREE_CRYSTAL_RANGE)||null;}
   function treeWand(){
     const g=treeMonster;const c=readyTreeCrystal();
     if(!c)return;
