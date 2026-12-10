@@ -415,7 +415,7 @@ unicornArt.onload=()=>{
   for(let x=l;x<=r;x++)if(p[(y*c.width+x)*4+3]>48){lo=Math.min(lo,x);hi=Math.max(hi,x);}
   if(hi>=lo){left.push([(lo-l)*scale-dw/2,(y-t)*scale+24-dh]);right.push([(hi-l)*scale-dw/2,(y-t)*scale+24-dh]);}
  }
- if(left.length){const q=new Path2D();q.moveTo(...left[0]);for(const pt of left.slice(1))q.lineTo(...pt);for(const pt of right.reverse())q.lineTo(...pt);q.closePath();unicornOutline=q;for(const id of [3,15])for(const o of panels[id-1].objects)if(o.id==='unicorn'||o.id==='returningUnicorn'){if(id===15){const mirrored=new Path2D();mirrored.addPath(q,new DOMMatrix([-1,0,0,1,0,0]));o.outline=mirrored;}else o.outline=q;}}
+ if(left.length){const q=new Path2D();q.moveTo(...left[0]);for(const pt of left.slice(1))q.lineTo(...pt);for(const pt of right.reverse())q.lineTo(...pt);q.closePath();unicornOutline=q;for(const id of [3,15,23])for(const o of panels[id-1].objects)if(o.id==='unicorn'||o.id==='returningUnicorn'||o.id==='dragonWarningUnicorn'){if(id!==3){const mirrored=new Path2D();mirrored.addPath(q,new DOMMatrix([-1,0,0,1,0,0]));o.outline=mirrored;}else o.outline=q;}}
 };
 unicornArt.src='./assets/npcs/team4_unicorn.png';
 function drawUnicorn(ctx,x,y,flip=false){
@@ -1427,6 +1427,29 @@ panelFifteenNoSwordArt.src='./art/team4_panel_15_no_sword.webp';
 let swordFlash=0;
 let swordRevealPending=false;
 let unicornArrivalStart=-10;
+let dragonWarningArrival=-10;
+const dragonWarningUnicorn={
+ id:'dragonWarningUnicorn',name:'Unicorn',kind:'npc',x:820,y:385,outline:unicornOutline,reach:110,
+ description:'The Unicorn has returned to guide you before your greatest challenge.',
+ isVisible:()=>dragonWarningArrival>=0&&!flags.has('dragonDefeated'),
+ draw(ctx){drawUnicorn(ctx,this.x,this.y,true)},
+ actions:[{label:'TALK',primary:true,run:()=>showDragonWarning()}]
+};
+panels[22].objects.push(dragonWarningUnicorn);
+function showDragonWarning(){
+ flags.add('dragonWarningHeard');
+ activeObject=dragonWarningUnicorn;
+ titleEl.textContent='Unicorn';
+ showDialogueCard('Brave adventurer, you have come far and overcome many dangers. But your greatest challenge lies just ahead. A mighty Dragon guards the castle. Make sure you are fully prepared before facing it. Trust in your Rainbow Sword, your armor, and your courage!');
+}
+function updateDragonWarning(){
+ if(panel!==23||treehouseIntro||flags.has('dragonDefeated')||activeObject)return;
+ if(dragonWarningArrival<0){
+  dragonWarningArrival=elapsed;
+  playUnicornArrivalChime();
+ }
+ if(!flags.has('dragonWarningHeard')&&elapsed-dragonWarningArrival>=.85&&Math.hypot(hero.x-dragonWarningUnicorn.x,hero.y-dragonWarningUnicorn.y)<210)showDragonWarning();
+}
 const unicornSwordWarning='A fine blade, brave traveler! But beware, there is a goblin camp nearby. You will need armor before you face them. The goblins have hidden pieces of leather armor along the path to their camp. Search carefully, and you may find what you need.';
 function beginSwordReveal(){
  swordFlash=1.35;
@@ -1458,11 +1481,12 @@ function playUnicornArrivalChime(){
  }catch(e){}
 }
 function drawUnicornArrival(){
- if(panel!==15||unicornArrivalStart<0)return;
- const age=elapsed-unicornArrivalStart;
+ const arrival=panel===15?unicornArrivalStart:panel===23?dragonWarningArrival:-10;
+ if(arrival<0)return;
+ const age=elapsed-arrival;
  if(age>2.3)return;
  const fade=Math.max(0,1-age/2.3);
- ctx.save();ctx.translate(390,480);
+ ctx.save();ctx.translate(panel===23?dragonWarningUnicorn.x:390,panel===23?dragonWarningUnicorn.y:480);
  ctx.strokeStyle='rgba(170,244,255,'+(fade*.8)+')';
  ctx.lineWidth=3+fade*3;ctx.shadowColor='#a9f4ff';ctx.shadowBlur=22;
  ctx.beginPath();ctx.ellipse(0,10,18+age*29,8+age*10,0,0,Math.PI*2);ctx.stroke();
@@ -1961,6 +1985,7 @@ function tryExit(side,axis){
  if(panel===21&&side==='east'&&!flags.has('campGateOpen'))return false;
  if(panel===24&&(side==='east'||!flags.has('dragonDefeated')))return false;
  if(panel===25)return false;
+ if(panel===23&&exit.to===24&&!flags.has('dragonWarningHeard')&&!flags.has('dragonDefeated')){showDragonWarning();return false;}
  if(panel===8&&side==='south'&&!flags.has('southBramblesCleared'))return false;
  if(panel===13&&side==='north'&&!flags.has('southBramblesCleared'))return false;
  if(panel===14&&side==='west'&&!flags.has('westBramblesCleared'))return false;
@@ -2006,6 +2031,7 @@ function tick(now){
  window.magicQuestMusic?.set(dangerActive?'danger':'main',!layer.hidden);
  if(debugLastPanel!==panel){debugLastPanel=panel;debugPanel.value=String(panel);}
  const dt=Math.min((now-last)/1000,.04);last=now;elapsed+=dt;
+ updateDragonWarning();
  if(swordFlash>0){
   const previous=swordFlash;
   swordFlash=Math.max(0,swordFlash-dt);
