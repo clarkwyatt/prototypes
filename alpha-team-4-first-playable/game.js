@@ -2196,8 +2196,22 @@ function currentInteriorFeatures(){
 function isEmeraldStorage(feature){
  return interiorHouse>0&&(feature.name==='Treasure Chest'||(interiorHouse===4&&feature.name==='Wooden Storage Box')||(interiorHouse===5&&feature.name==='Right Storage Chest'));
 }
+function openInteriorPopup(feature){
+ if(activeObject||!treehouseIntro)return;
+ activeObject={name:feature.name};
+ titleEl.textContent=feature.name;
+ copyEl.textContent='';
+ actionsEl.replaceChildren();
+ const examine=document.createElement('button');
+ examine.type='button';examine.textContent='EXAMINE';
+ examine.addEventListener('click',()=>showInteriorDescription(feature));
+ actionsEl.appendChild(examine);
+ layer.hidden=false;
+ if(ftueStage===2)showFtue(3);
+ closeButton.focus();
+}
 function showInteriorDescription(feature){
- if(activeObject)return;
+ if(!activeObject||activeObject.name!==feature.name)return;
  const emeraldStorage=isEmeraldStorage(feature);
  const found=emeraldStorage&&!flags.has('emerald'+interiorHouse);
  let description=feature.text;
@@ -2288,7 +2302,7 @@ function showTreehouse(){
  for(const feature of currentInteriorFeatures()){
   const el=document.createElement('button');el.type='button';
   el.dataset.roomFeature=feature.name;
-  el.setAttribute('aria-label','Examine '+feature.name);
+  el.setAttribute('aria-label','Interact with '+feature.name);
   Object.assign(el.style,{
    position:'absolute',zIndex:'9',padding:'0',background:'transparent',
    border:'3px solid #40e477',boxShadow:'0 0 8px #40e477',
@@ -2296,7 +2310,7 @@ function showTreehouse(){
    left:feature.x+'%',top:feature.y+'%',width:feature.w+'%',
    height:feature.h+'%',clipPath:feature.shape,opacity:'0'
   });
-  el.onclick=()=>{if(currentInteriorFeatures().includes(feature))showInteriorDescription(feature)};
+  el.onclick=()=>{if(currentInteriorFeatures().includes(feature))openInteriorPopup(feature)};
   room.appendChild(el);
  }
  updateTreehouseFeatures(room);
@@ -2333,7 +2347,7 @@ function showTreehouse(){
  const heroCanvas=room.querySelector('#room-hero');room.appendChild(heroCanvas);Object.assign(heroCanvas.style,{position:'absolute',zIndex:'20',display:'block',visibility:'visible',opacity:'1',pointerEvents:'none',width:'70px',height:'91px',transform:'translate(-50%,-50%)'});
  paintRoomHero();
  document.querySelector('#treehouse-door').onclick=()=>{
-  if(!treehouseDoorNearby())return;
+  if(activeObject||!treehouseDoorNearby())return;
   if(interiorHouse){exitHouse();return;}
   treehouseIntro=false;scene.hidden=true;placeHeroSafely(340,390);keys.clear();canvas.focus({preventScroll:true});
  };
