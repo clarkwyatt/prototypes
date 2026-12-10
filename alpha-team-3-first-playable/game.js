@@ -2211,6 +2211,12 @@ async function loadHeroWalkingSprites(){
   refreshUI();
   resize();
   showFtue(1);
+  // Suppress native context menus throughout the game, including HUD overlays.
+  document.addEventListener("contextmenu",event=>{
+    if(event.target instanceof Element&&event.target.closest("#game"))event.preventDefault();
+  },true);
+  window.addEventListener("blur",()=>keys.clear());
+  document.addEventListener("visibilitychange",()=>{if(document.hidden)keys.clear();});
   window.actionQuestMusic?.show();
   updateFtue();
   requestAnimationFrame(update);
