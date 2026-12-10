@@ -121,6 +121,24 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
  scenery21("Chocolate Rock","A giant chocolate rock drizzled with icing.",polygon([[1292,744],[1307,710],[1334,687],[1373,671],[1414,670],[1453,686],[1481,713],[1496,754],[1494,789],[1472,817],[1421,836],[1367,831],[1321,812],[1294,782]]),oval(1396,778,99,56),1396,816);
  footprints[21].push(oval(65,280,75,48),oval(415,132,44,30),oval(1155,183,72,44),oval(1417,123,42,31),oval(1570,224,38,27),oval(627,711,16,23),oval(680,751,16,22),oval(1475,914,17,22),polygon([[0,0],[625,0],[625,65],[0,65]]),polygon([[950,0],[1632,0],[1632,65],[950,65]]),polygon([[0,0],[35,0],[35,960],[0,960]]),polygon([[1597,0],[1632,0],[1632,260],[1597,260]]),polygon([[1597,500],[1632,500],[1632,960],[1597,960]]));
 
+ // Panel 22: trace the crystal face and solid scenery against the approved art.
+ const wall22=polygon([[1260,0],[1235,65],[1220,145],[1190,220],[1180,290],[1150,355],[1155,425],[1135,495],[1150,560],[1180,620],[1200,690],[1210,755],[1180,825],[1160,880],[1175,960],[1632,960],[1632,0]]);
+ footprints[22]=[
+   wall22,
+   polygon([[0,0],[660,0],[660,35],[0,35]]),
+   polygon([[1010,0],[1632,0],[1632,35],[1010,35]]),
+   polygon([[0,0],[35,0],[35,325],[0,325]]),
+   polygon([[0,595],[35,595],[35,960],[0,960]]),
+   polygon([[0,925],[1632,925],[1632,960],[0,960]]),
+   oval(75,275,75,35),oval(395,160,45,32),
+   oval(337,294,90,35),oval(540,258,17,25),oval(600,275,15,22),
+   oval(105,780,60,45),oval(345,805,100,65),
+   oval(445,865,65,45),oval(570,865,18,25),oval(600,910,48,35),
+   oval(1150,115,17,25),oval(1150,255,45,35),
+   oval(1130,780,55,45)
+ ];
+ objects.push({panel:22,name:"Candy Rock Wall",description:"A towering wall of colorful rock candy.",shape:wall22,x:1140,y:495,range:180});
+
  // Candy wall corridor: separate scenery outlines and solid footprints.
  function corridor(p,top,bottom,wall){
    footprints[p]=[polygon(wall),polygon([[0,0],[top[0],0],[top[0],45],[0,45]]),polygon([[top[1],0],[1632,0],[1632,45],[top[1],45]]),polygon([[0,0],[35,0],[35,960],[0,960]]),polygon([[0,925],[bottom[0],925],[bottom[0],960],[0,960]]),polygon([[bottom[1],925],[1632,925],[1632,960],[bottom[1],960]])];
