@@ -1659,8 +1659,8 @@ const bubbleArt={normal:new Image(),shout:new Image()};
     const g=treeMonster;
     if(g.phase==="waiting"){if(!gameState.inventory.includes("Lightning Wand"))return;treePhase("approach","idle",1);gameState.quest="Defeat Talking Tree Monster";refreshUI();}
     if(g.phase==="defeated"){if(carrotDrop&&!carrotCollected&&elapsed-carrotDrop.start>=1.4&&Math.hypot(hero.x-816,hero.y-480)<80)collectGoldenCarrot();return;}
-    if(g.phase==="rising"){if(elapsed>=g.until)treePhase("friendlyWalk","walk",Infinity);return;}
-    if(g.phase==="friendlyWalk"){const dx=hero.x-g.x,dy=hero.y-g.y,d=Math.hypot(dx,dy);if(d>190){treeFace(dx,dy);const step=Math.min(d-190,160*dt);g.x+=dx/d*step;g.y+=dy/d*step;return;}treeFace(dx,dy);treePhase("friendly","idle",Infinity);treeApproaching=false;openPopup({name:"Talking Tree",protected:true,actions:[]});treeSpeechNext();return;}
+    if(g.phase==="rising"){if(elapsed>=g.until)treePhase("friendlyWalk","walk",8);return;}
+    if(g.phase==="friendlyWalk"){const dx=hero.x-g.x,dy=hero.y-g.y,d=Math.hypot(dx,dy);treeFace(dx,dy);if(d>195&&elapsed<g.until){const step=Math.min(d-185,200*dt);g.x+=dx/d*step;g.y+=dy/d*step;if(Math.hypot(hero.x-g.x,hero.y-g.y)>195)return;}treePhase("friendly","idle",Infinity);treeApproaching=false;openPopup({name:"Talking Tree",protected:true,actions:[]});treeSpeechNext();return;}
     if(g.phase==="friendly"||g.phase==="knockout")return;
     for(let i=treeEffects.length-1;i>=0;i--)if(elapsed-treeEffects[i].start>treeEffects[i].duration)treeEffects.splice(i,1);
     for(const a of treeAcorns)if(!a.grounded&&elapsed>=a.land){a.grounded=true;treeEffect("team3_tree_acorn_impact",a.x,a.y,145);if(Math.hypot(hero.x-a.x,hero.y-a.y)<65)treeDamage(10);}
