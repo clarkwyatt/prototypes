@@ -1708,7 +1708,7 @@ const bubbleArt={normal:new Image(),shout:new Image()};
     const g=treeMonster;const c=readyTreeCrystal();
     if(!c)return;
     wandPose(...c,.7);g.lastWand=elapsed;g.lightning=c;g.hp=Math.max(1,g.hp-10);treeEffect("team3_wand_crystal_impact",...c,220);treeEffect("team3_tree_ignition",g.x,g.y-100,300);
-    treePhase("burning","burning",8);
+    treePhase("burning","burning",5);
   }
   function treeImage(name,x,y,w,h=w,alpha=1){
     const img=treeFX[name];if(!img)return;
