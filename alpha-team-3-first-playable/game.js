@@ -2135,7 +2135,7 @@ async function loadHeroWalkingSprites(){
       if(ftueStage===1&&(dx||dy)&&Math.hypot(hero.x-ox,hero.y-oy)>0.00001)showFtue(2);
     }
     if(gameState.panel===7&&!chameleonSeen&&!activeObject&&polygonBlocks(hero.x,hero.y,chameleonOutline,125)&&georgeArt.naturalWidth){chameleonSeen=true;chameleonPoof=elapsed;playCombatSound("pollen");}
-    if(!endingStarted){const danger=!inBunnyHome&&!inMageHut&&((gameState.panel===4&&wandTargets.some(g=>!g.down))||(gameState.panel===8&&campRevealed&&!campClear())||(gameState.panel===11&&boss.hp>0)||(gameState.panel===25&&treeMonster.hp>0&&treeMonster.phase!=="waiting"));window.actionQuestMusic?.set(danger?'danger':'main',modal.classList.contains('open'));}
+    if(!endingStarted){const danger=!inBunnyHome&&!inMageHut&&((gameState.panel===4&&gameState.inventory.includes("Lightning Wand")&&wandTargets.some(g=>!g.down))||(gameState.panel===8&&campRevealed&&!campClear())||(gameState.panel===11&&boss.hp>0)||(gameState.panel===25&&treeMonster.hp>0&&treeMonster.phase!=="waiting"));window.actionQuestMusic?.set(danger?'danger':'main',modal.classList.contains('open'));}
     updateFtue();
     draw();
     requestAnimationFrame(update);
