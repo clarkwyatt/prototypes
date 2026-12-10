@@ -622,6 +622,8 @@ function drawGoblins(){
 }
 
 const dragonSprites={north:{},south:{},west:{},east:{}};
+let dragonRenderScale=0;
+function dragonScale(){return dragonRenderScale||0.25;}
 async function loadDragonSprites(){
  try{
   const response=await fetch('./assets/team4_dragon_sprites_v1.zip',{cache:'no-store'});
@@ -658,6 +660,9 @@ async function loadDragonSprites(){
    for(let yy=0;yy<crop.height;yy++)for(let xx=0;xx<crop.width;xx++)if(pixels[(yy*crop.width+xx)*4+3]>24){l=Math.min(l,xx);t=Math.min(t,yy);rr=Math.max(rr,xx);b=Math.max(b,yy);}
    if(rr>=l&&b>=t){const sprite=document.createElement('canvas');sprite.width=rr-l+1;sprite.height=b-t+1;sprite.getContext('2d').drawImage(img,l,t,sprite.width,sprite.height,0,0,sprite.width,sprite.height);dragonSprites[dir][pose]={img:sprite,l:0,t:0,w:sprite.width,h:sprite.height};}
   }
+  const reference=dragonSprites.west.idle||dragonSprites.east.idle;
+  const fallback=dragonSprites.south.idle||dragonSprites.north.idle;
+  dragonRenderScale=reference?420/reference.w:fallback?180/fallback.h:0.25;
  }catch(error){console.warn('Dragon sprites:',error);}
 }
 
@@ -687,7 +692,7 @@ function updateDragon(dt){
  if(panel!==24||activeObject||knockedOut||flags.has('dragonDefeated'))return;
  const d=dragon;d.t+=dt;
  const phase=d.hp>210?1:d.hp>90?2:3;
- if(d.state==='waiting'){if(!Object.values(dragonSprites).some(f=>f.idle))return;heroHP=100;setQuest('Defeat the Dragon');dragonState('aim');return;}
+ if(d.state==='waiting'){if(!dragonRenderScale||!Object.values(dragonSprites).some(f=>f.idle))return;heroHP=100;setQuest('Defeat the Dragon');dragonState('aim');return;}
  if(d.state==='aim'){
   const dx=hero.x-d.x,dy=hero.y-d.y,dist=Math.hypot(dx,dy);
   d.dir=goblinDirection(dx,dy);
@@ -721,7 +726,7 @@ function dragonFireArc(d){
 }
 function dragonMouth(d){
  const f=dragonSprites[d.dir],frame=f.fire||f.idle||Object.values(dragonSprites).find(v=>v.idle)?.idle;
- const scale=frame?180/(f.idle||frame).h:1;
+ const scale=dragonScale();
  const w=frame?frame.w*scale:280,h=frame?frame.h*scale:180;
  const p={west:[.09,.43],east:[.91,.43],north:[.5,.18],south:[.5,.64]}[d.dir];
  return {x:d.x-w/2+w*p[0],y:d.y+18-h+h*p[1]};
@@ -782,7 +787,7 @@ function drawDragon(){
  ctx.fillStyle='rgba(0,0,0,.28)';ctx.beginPath();ctx.ellipse(d.x,d.y+15,65,19,0,0,Math.PI*2);ctx.fill();
  const pose=d.state==='defeated'?'defeated':d.hurt>elapsed?'hurt':d.state==='stunned'?'stunned':d.state==='recover'?'idle':air?(Math.floor(elapsed*6)%2?'fly1':'fly2'):d.state==='wind'?(d.attack==='slam'?'slamWind':'fireWind'):d.state==='strike'?(d.attack==='slam'?'slam':'fire'):'idle';
  const f=dragonSprites[d.dir],frame=f[pose]||f.idle||Object.values(dragonSprites).find(v=>v.idle)?.idle;
- if(frame){const base=f.idle||frame,scale= d.dir==='west'||d.dir==='east'?420/base.w:180/base.h,h=frame.h*scale,w=frame.w*scale;ctx.save();ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.drawImage(frame.img,d.x-w/2,d.y+18-h-air,w,h);ctx.restore();}
+ if(frame){const scale=dragonScale(),h=frame.h*scale,w=frame.w*scale;ctx.save();ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.drawImage(frame.img,d.x-w/2,d.y+18-h-air,w,h);ctx.restore();}
  if(d.attack==='fire'&&d.state==='wind')dragonVFXAt('mouth_charge',mouth.x,mouth.y,48+10*Math.sin(elapsed*15),48+10*Math.sin(elapsed*15),1,elapsed*2);
  if(d.attack==='fire'&&d.state==='strike'&&dragonVFX.fire_breath){
   ctx.save();ctx.translate(mouth.x,mouth.y);ctx.rotate(arc.angle);
