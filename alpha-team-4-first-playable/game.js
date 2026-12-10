@@ -764,15 +764,19 @@ function dragonVFXAt(key,x,y,w,h,alpha=1,angle=0){
  const img=dragonVFX[key];if(!img)return false;
  ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.globalAlpha*=alpha;ctx.drawImage(img,-w/2,-h/2,w,h);ctx.restore();return true;
 }
+function dragonDangerStyle(t){
+ ctx.globalAlpha*=.22+.28*(Math.floor(Math.max(0,t)*6)%2);
+ ctx.fillStyle='#ff3322';ctx.strokeStyle='#ffad50';ctx.lineWidth=5;
+}
 function drawDragon(){
  if(panel!==24||dragon.state==='waiting')return;
  const d=dragon,air=0;
  ctx.save();
  const mouth=dragonMouth(d),arc=dragonFireArc(d);
  if(['wind','strike'].includes(d.state)&&d.attack!=='barrage'){
-  ctx.fillStyle=d.state==='wind'?'rgba(255,55,35,.22)':'rgba(255,135,20,.65)';
-  ctx.beginPath();if(d.attack==='slam')ctx.arc(d.x,d.y,d.state==='wind'?DRAGON_SLAM_RANGE:dragonSlamRadius(d),0,Math.PI*2);else{ctx.moveTo(mouth.x,mouth.y);ctx.arc(mouth.x,mouth.y,arc.range,arc.angle-arc.half,arc.angle+arc.half);ctx.closePath();}if(d.state==='wind'||(d.attack==='slam'&&!dragonVFX.shockwave))ctx.fill();
-  if(d.state==='wind'&&d.attack==='fire'){ctx.strokeStyle='rgba(255,145,45,.75)';ctx.lineWidth=2;ctx.stroke();const g=ctx.createRadialGradient(mouth.x,mouth.y,0,mouth.x,mouth.y,24);g.addColorStop(0,'#fff4a0');g.addColorStop(.4,'#ff922f');g.addColorStop(1,'rgba(255,60,0,0)');ctx.fillStyle=g;ctx.fillRect(mouth.x-24,mouth.y-24,48,48);}
+  ctx.save();if(d.state==='wind')dragonDangerStyle((d.hp<=90?.8:1.2)-d.t);else ctx.fillStyle='rgba(255,135,20,.65)';
+  ctx.beginPath();if(d.attack==='slam')ctx.arc(d.x,d.y,d.state==='wind'?DRAGON_SLAM_RANGE:dragonSlamRadius(d),0,Math.PI*2);else{ctx.moveTo(mouth.x,mouth.y);ctx.arc(mouth.x,mouth.y,arc.range,arc.angle-arc.half,arc.angle+arc.half);ctx.closePath();}if(d.state==='wind'){ctx.fill();ctx.stroke();}else if(d.attack==='slam'&&!dragonVFX.shockwave)ctx.fill();ctx.restore();
+  if(d.state==='wind'&&d.attack==='fire'){const g=ctx.createRadialGradient(mouth.x,mouth.y,0,mouth.x,mouth.y,24);g.addColorStop(0,'#fff4a0');g.addColorStop(.4,'#ff922f');g.addColorStop(1,'rgba(255,60,0,0)');ctx.fillStyle=g;ctx.fillRect(mouth.x-24,mouth.y-24,48,48);}
   if(d.state==='strike'&&d.attack==='fire'&&!dragonVFX.fire_breath){
    for(let i=0;i<140;i++){
     const p=(d.t*2.4+i/140)%1,a=arc.angle+Math.sin(i*8.17)*arc.half*.94*p;
@@ -783,7 +787,7 @@ function drawDragon(){
    }
   }
  }
- if(d.attack==='barrage'&&d.state==='strike')for(const p of d.targets){const age=d.t-p.time;if(age>1.18)continue;ctx.fillStyle=age<.85?'rgba(255,50,25,.35)':'rgba(255,190,50,.8)';ctx.beginPath();ctx.arc(p.x,p.y,58,0,Math.PI*2);ctx.fill();if(age<.85){if(!dragonVFXAt('fireball',p.x,p.y-(.85-age)*220,78,78,1,-Math.PI/3)){ctx.fillStyle='#ffb52e';ctx.beginPath();ctx.arc(p.x,p.y-(.85-age)*220,12,0,Math.PI*2);ctx.fill();}}else{const t=Math.min(1,(age-.85)/.33);dragonVFXAt('fire_impact',p.x,p.y-(85+55*t)*.30,85+55*t,85+55*t,1-t);}}
+ if(d.attack==='barrage'&&d.state==='strike')for(const p of d.targets){const age=d.t-p.time;if(age>1.18)continue;ctx.save();if(age<.85)dragonDangerStyle(.85-age);else ctx.fillStyle='rgba(255,190,50,.8)';ctx.beginPath();ctx.arc(p.x,p.y,58,0,Math.PI*2);ctx.fill();if(age<.85)ctx.stroke();ctx.restore();if(age<.85){if(!dragonVFXAt('fireball',p.x,p.y-(.85-age)*220,78,78,1,-Math.PI/3)){ctx.fillStyle='#ffb52e';ctx.beginPath();ctx.arc(p.x,p.y-(.85-age)*220,12,0,Math.PI*2);ctx.fill();}}else{const t=Math.min(1,(age-.85)/.33);dragonVFXAt('fire_impact',p.x,p.y-(85+55*t)*.30,85+55*t,85+55*t,1-t);}}
  ctx.fillStyle='rgba(0,0,0,.28)';ctx.beginPath();ctx.ellipse(d.x,d.y+15,65,19,0,0,Math.PI*2);ctx.fill();
  const pose=d.state==='defeated'?'defeated':d.hurt>elapsed?'hurt':d.state==='stunned'?'stunned':d.state==='recover'?'idle':air?(Math.floor(elapsed*6)%2?'fly1':'fly2'):d.state==='wind'?(d.attack==='slam'?'slamWind':'fireWind'):d.state==='strike'?(d.attack==='slam'?'slam':'fire'):'idle';
  const f=dragonSprites[d.dir],frame=f[pose]||f.idle||Object.values(dragonSprites).find(v=>v.idle)?.idle;
