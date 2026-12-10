@@ -877,6 +877,21 @@ function drawSwing(){
  }
  ctx.restore();
 }
+// Same synthesized sword swish as Team 3 (The Action Quest).
+function playSwordSwish(){
+ try{
+  const Audio=window.AudioContext||window.webkitAudioContext;if(!Audio)return;
+  const a=playUnicornArrivalChime.context||(playUnicornArrivalChime.context=new Audio());
+  if(a.state==='suspended')a.resume().catch(()=>{});
+  const t=a.currentTime,d=.19;
+  const b=a.createBuffer(1,Math.ceil(a.sampleRate*d),a.sampleRate),data=b.getChannelData(0);
+  for(let i=0;i<data.length;i++)data[i]=(Math.random()*2-1)*Math.sin(Math.PI*i/data.length)**2;
+  const n=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain();
+  n.buffer=b;f.type='bandpass';f.frequency.setValueAtTime(2200,t);
+  f.frequency.exponentialRampToValueAtTime(350,t+d);g.gain.value=.19;
+  n.connect(f).connect(g).connect(a.destination);n.start();
+ }catch(e){}
+}
 function swingSword(){
  if(brambleCut||treehouseIntro||activeObject||knockedOut||!flags.has('swordEquipped')||attackPose())return;
  if(!heroAttackSprites[facing]?.strike)return;
@@ -888,6 +903,7 @@ function updateHeroAttack(){
  const t=elapsed-heroAttack.start;
  if(t>=.3&&!heroAttack.hit){
   heroAttack.hit=true;
+  playSwordSwish();
   if(brambleCut){brambleCut.count++;brambleImpact(brambleCut,brambleCut.count===3);}
   else applyHeroStrike();
  }
