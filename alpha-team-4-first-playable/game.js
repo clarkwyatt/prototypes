@@ -415,7 +415,7 @@ unicornArt.onload=()=>{
   for(let x=l;x<=r;x++)if(p[(y*c.width+x)*4+3]>48){lo=Math.min(lo,x);hi=Math.max(hi,x);}
   if(hi>=lo){left.push([(lo-l)*scale-dw/2,(y-t)*scale+24-dh]);right.push([(hi-l)*scale-dw/2,(y-t)*scale+24-dh]);}
  }
- if(left.length){const q=new Path2D();q.moveTo(...left[0]);for(const pt of left.slice(1))q.lineTo(...pt);for(const pt of right.reverse())q.lineTo(...pt);q.closePath();unicornOutline=q;for(const id of [3,15,23])for(const o of panels[id-1].objects)if(o.id==='unicorn'||o.id==='returningUnicorn'||o.id==='dragonWarningUnicorn'){if(id!==3){const mirrored=new Path2D();mirrored.addPath(q,new DOMMatrix([-1,0,0,1,0,0]));o.outline=mirrored;}else o.outline=q;}}
+ if(left.length){const q=new Path2D();q.moveTo(...left[0]);for(const pt of left.slice(1))q.lineTo(...pt);for(const pt of right.reverse())q.lineTo(...pt);q.closePath();unicornOutline=q;for(const id of [3,15,23])for(const o of panels[id-1].objects)if(o.id==='unicorn'||o.id==='returningUnicorn'||o.id==='dragonWarningUnicorn'){if(id===15){const mirrored=new Path2D();mirrored.addPath(q,new DOMMatrix([-1,0,0,1,0,0]));o.outline=mirrored;}else o.outline=q;}}
 };
 unicornArt.src='./assets/npcs/team4_unicorn.png';
 function drawUnicorn(ctx,x,y,flip=false){
@@ -1434,10 +1434,10 @@ let swordRevealPending=false;
 let unicornArrivalStart=-10;
 let dragonWarningArrival=-10;
 const dragonWarningUnicorn={
- id:'dragonWarningUnicorn',name:'Unicorn',kind:'npc',x:820,y:385,outline:unicornOutline,reach:110,
+ id:'dragonWarningUnicorn',name:'Unicorn',kind:'npc',x:725,y:285,outline:unicornOutline,reach:110,
  description:'The Unicorn has returned to guide you before your greatest challenge.',
  isVisible:()=>dragonWarningArrival>=0&&!flags.has('dragonDefeated'),
- draw(ctx){drawUnicorn(ctx,this.x,this.y,true)},
+ draw(ctx){drawUnicorn(ctx,this.x,this.y,false)},
  actions:[{label:'TALK',primary:true,run:()=>showDragonWarning()}]
 };
 panels[22].objects.push(dragonWarningUnicorn);
