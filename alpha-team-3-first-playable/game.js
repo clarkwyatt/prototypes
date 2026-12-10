@@ -1752,7 +1752,7 @@ const bubbleArt={normal:new Image(),shout:new Image()};
   function drawWandRecharge(){
     const g=treeMonster,age=elapsed-g.lastWand,total=TREE_BURN_TIME+TREE_RECHARGE_TIME;
     if(g.hp<=0||g.phase==="knockout"||modal.classList.contains("open")||age<0||age>=total+1.2)return;
-    const p=Math.max(0,Math.min(1,(age-TREE_BURN_TIME)/TREE_RECHARGE_TIME)),ready=age>=total;
+    const p=Math.max(0,Math.min(1,age/total)),ready=age>=total;
     // Below the player health bar to avoid overlapping the inventory or health HUD.
     const x=661,y=177,w=310,h=58;
     ctx.save();ctx.globalAlpha=ready?Math.min(1,(total+1.2-age)/.45):1;
