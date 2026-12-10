@@ -1733,7 +1733,7 @@ const bubbleArt={normal:new Image(),shout:new Image()};
     if(g.phase==="slamWind")treeDanger(g.x,g.y,255,g.until-elapsed);
     if(g.phase==="chargeWind"){ctx.save();ctx.translate(g.x,g.y);ctx.rotate(Math.atan2(g.vy,g.vx));ctx.globalAlpha=.2+.25*(Math.floor(elapsed*6)%2);ctx.fillStyle="#ff4422";ctx.fillRect(0,-90,1020,180);ctx.restore();}
     for(const a of treeAcorns){if(a.grounded)treeImage("team3_tree_acorn_grounded",a.x,a.y-30,90);else{treeDanger(a.x,a.y,65,a.land-elapsed);treeImage("team3_tree_acorn_falling",a.x,a.y-35-Math.max(0,a.land-elapsed)*460,100);}}
-    for(const e of treeEffects){const p=Math.max(0,Math.min(1,(elapsed-e.start)/e.duration));if(e.name==="team3_tree_thorn_ring"){const radius=255*Math.min(1,p/.76);treeImage(e.name,e.x,e.y,radius*2,radius*2,p<.76?1:1-(p-.76)/.24);ctx.save();ctx.strokeStyle="rgba(174,76,37,.75)";ctx.lineWidth=5;ctx.beginPath();ctx.arc(e.x,e.y,radius,0,Math.PI*2);ctx.stroke();ctx.restore();}else treeImage(e.name,e.x,e.y,e.size,e.size,1-p);}
+    for(const e of treeEffects){const p=Math.max(0,Math.min(1,(elapsed-e.start)/e.duration));if(e.name==="team3_tree_thorn_ring"){const radius=255*Math.min(1,p/.76);treeImage(e.name,e.x,e.y,radius*2,radius*2,p<.76?1:1-(p-.76)/.24);}else treeImage(e.name,e.x,e.y,e.size,e.size,1-p);}
     if(g.phase==="charging")treeImage("team3_tree_charge_dust",g.x-g.vx*90,g.y-g.vy*90,180);
     if(g.phase==="burning"){
       for(let i=0;i<3;i++)treeImage("team3_tree_flame_0"+(1+Math.floor(elapsed*9+i)%4),g.x+(i-1)*65,g.y-110,155,190,.85);
