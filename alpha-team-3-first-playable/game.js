@@ -2084,10 +2084,11 @@ async function loadHeroWalkingSprites(){
   function wandQuest(){const n=wandTargets.filter(g=>g.down).length;gameState.quest=n===2?"Continue your adventure":"Defeat Goblins "+n+"/2\nOptional: Use F To Fire Wand Near Crystals";refreshUI();}
   function wandStrike(){if(!wandHere())return;for(const g of wandTargets){if(!g.down&&combatSwordHit(g.x,g.y,155,38)){g.down=true;wandQuest();}}}
   function wandHere(){return [4,25].includes(gameState.panel)&&!inMageHut&&!inBunnyHome&&gameState.inventory.includes("Lightning Wand");}
+  function readyWandTrialTarget(){return wandTargets.filter(g=>!g.down&&Math.hypot(hero.x-g.cx,hero.y-g.cy)<360).sort((a,b)=>Math.hypot(hero.x-a.cx,hero.y-a.cy)-Math.hypot(hero.x-b.cx,hero.y-b.cy))[0];}
   function wandFire(){
     if(gameState.panel===25){if(wandHere())treeWand();return;}
     if(!wandHere()||wandShot)return;
-    const target=wandTargets.filter(g=>!g.down&&Math.hypot(hero.x-g.cx,hero.y-g.cy)<360).sort((a,b)=>Math.hypot(hero.x-a.cx,hero.y-a.cy)-Math.hypot(hero.x-b.cx,hero.y-b.cy))[0];
+    const target=readyWandTrialTarget();
     if(!target){closePopup();return;}
     wandWaiting=false;closePopup();wandShot={target,start:performance.now()};wandPose(target.cx,target.cy,1.15);
   }
@@ -2107,6 +2108,11 @@ async function loadHeroWalkingSprites(){
       if(g.down){ctx.fillStyle="#ffe77c";for(let i=0;i<3;i++){const a=now*.003+i*2.094;ctx.save();ctx.translate(Math.cos(a)*28,-48+Math.sin(a)*9);ctx.beginPath();for(let k=0;k<10;k++){const b=k*Math.PI/5-Math.PI/2,d=k%2?4:9;ctx.lineTo(Math.cos(b)*d,Math.sin(b)*d);}ctx.closePath();ctx.fill();ctx.restore();}}
       ctx.restore();
     }
+    const ready=!wandShot&&!activeObject&&!modal.classList.contains("open")&&readyWandTrialTarget();
+    if(ready){ctx.save();const pulse=.7+.3*Math.sin(elapsed*9),glow=ctx.createRadialGradient(ready.cx,ready.cy-45,8,ready.cx,ready.cy-45,150);glow.addColorStop(0,"rgba(190,245,255,.85)");glow.addColorStop(1,"rgba(70,170,255,0)");ctx.globalAlpha=pulse;ctx.fillStyle=glow;ctx.fillRect(ready.cx-150,ready.cy-195,300,300);ctx.restore();}
+    ctx.save();
+      if(ready){const x=Math.max(180,Math.min(WORLD_W-180,hero.x)),y=Math.max(185,hero.y-145);ctx.font="bold 28px system-ui";ctx.textAlign="center";ctx.fillStyle="#17334aee";ctx.strokeStyle="#b9f5ff";ctx.lineWidth=3;ctx.beginPath();ctx.roundRect(x-155,y-25,310,50,12);ctx.fill();ctx.stroke();ctx.fillStyle="#fff";ctx.fillText("PRESS F — LIGHTNING!",x,y+10);}
+    ctx.restore();
     if(!wandShot)return;
     const g=wandShot.target,t=(now-wandShot.start)/1000;
     const bolt=(x,y,ex,ey,seed)=>{ctx.beginPath();ctx.moveTo(x,y);for(let i=1;i<12;i++){const p=i/12;ctx.lineTo(x+(ex-x)*p+Math.sin(i*7+seed+Math.floor(now/45))*19,y+(ey-y)*p+Math.cos(i*5+seed)*10);}ctx.lineTo(ex,ey);ctx.stroke();};
