@@ -782,7 +782,7 @@ function drawDragon(){
  ctx.fillStyle='rgba(0,0,0,.28)';ctx.beginPath();ctx.ellipse(d.x,d.y+15,65,19,0,0,Math.PI*2);ctx.fill();
  const pose=d.state==='defeated'?'defeated':d.hurt>elapsed?'hurt':d.state==='stunned'?'stunned':d.state==='recover'?'idle':air?(Math.floor(elapsed*6)%2?'fly1':'fly2'):d.state==='wind'?(d.attack==='slam'?'slamWind':'fireWind'):d.state==='strike'?(d.attack==='slam'?'slam':'fire'):'idle';
  const f=dragonSprites[d.dir],frame=f[pose]||f.idle||Object.values(dragonSprites).find(v=>v.idle)?.idle;
- if(frame){const base=f.idle||frame,h=180*frame.h/base.h,w=h*frame.w/frame.h;ctx.drawImage(frame.img,d.x-w/2,d.y+18-h-air,w,h);}
+ if(frame){const base=f.idle||frame,scale= d.dir==='west'||d.dir==='east'?420/base.w:180/base.h,h=frame.h*scale,w=frame.w*scale;ctx.save();ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.drawImage(frame.img,d.x-w/2,d.y+18-h-air,w,h);ctx.restore();}
  if(d.attack==='fire'&&d.state==='wind')dragonVFXAt('mouth_charge',mouth.x,mouth.y,48+10*Math.sin(elapsed*15),48+10*Math.sin(elapsed*15),1,elapsed*2);
  if(d.attack==='fire'&&d.state==='strike'&&dragonVFX.fire_breath){
   ctx.save();ctx.translate(mouth.x,mouth.y);ctx.rotate(arc.angle);
