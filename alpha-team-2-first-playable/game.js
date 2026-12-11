@@ -1252,7 +1252,10 @@ function goldSparkleHighlight(shape,ox,oy,w,h){
  // Development-only console navigation, including the kidnapping panel.
  window.team2Debug={go(p){if(!links[p])return false;closePopup();scene=null;kidnapAt=0;if(climbSurfaces[p]){startClimb(p);draw();return true;}stopClimb();panel=p;hero.x=p===7?600:816;hero.y=480;draw();return true;},kidnap(){if(panel!==6)return false;state.encounters.kidnapped=false;links[11].top=6;beginKidnap();return true;},get panel(){return panel;},links,state,objects,refreshUI};
 
+ // Set true to restore the development navigation menu.
+ const DEBUG_ENABLED=false;
  const debug=document.createElement("div");
+ debug.hidden=!DEBUG_ENABLED;
  debug.id="debug-nav";debug.style.cssText="position:absolute;right:12px;bottom:12px;z-index:12;font:700 12px system-ui,sans-serif;color:#385342";
  debug.innerHTML='<button id="debug-toggle" type="button" aria-expanded="false" aria-controls="debug-menu">Debug</button><div id="debug-menu" hidden><label for="debug-panel">Teleport to panel</label><select id="debug-panel" aria-label="Jump to panel"></select><button id="debug-go" type="button">GO</button><div id="build-commit">Commit: checking…</div></div>';
  stage.append(debug);
