@@ -2166,7 +2166,12 @@ async function loadHeroWalkingSprites(){
     wrapper.innerHTML = '<button id="debug-toggle" class="debug-toggle" type="button" aria-expanded="false">DEBUG</button><div id="debug-panel" class="debug-panel" hidden><label for="debug-select">Panel</label><select id="debug-select"></select><button id="debug-go" class="debug-go" type="button">GO</button><span id="debug-commit" class="debug-commit">Commit: Checking…</span></div>';
     document.querySelector("#game").appendChild(wrapper);
   }
+  // Developer tools remain wired; flip this flag to restore the debug HUD.
+  const DEBUG_ENABLED = false;
   const debugToggle = document.querySelector("#debug-toggle");
+  debugToggle.closest(".debug").style.display=DEBUG_ENABLED?"":"none";
+  const musicToggle=document.querySelector("#music-toggle");
+  if(musicToggle)musicToggle.style.bottom=DEBUG_ENABLED?"48px":"14px";
   const debugPanel = document.querySelector("#debug-panel");
   const debugSelect = document.querySelector("#debug-select");
   const debugCommit = document.querySelector("#debug-commit");
@@ -2200,7 +2205,7 @@ async function loadHeroWalkingSprites(){
   });
   // Show the actual latest Team 3 source commit rather than a stale hardcoded number.
   // GitHub's public API is used only to read the commit; gameplay works if unavailable.
-  fetch("https://api.github.com/repos/clarkwyatt/prototypes/commits?path=alpha-team-3-first-playable%2Fgame.js&per_page=1", {cache:"no-store"})
+  if(DEBUG_ENABLED)fetch("https://api.github.com/repos/clarkwyatt/prototypes/commits?path=alpha-team-3-first-playable%2Fgame.js&per_page=1", {cache:"no-store"})
     .then(response => { if (!response.ok) throw Error("Commit lookup unavailable"); return response.json(); })
     .then(commits => {
       const sha = commits[0]?.sha;
