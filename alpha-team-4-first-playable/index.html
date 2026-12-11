@@ -43,7 +43,8 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 .room-door{background:transparent;border:0;box-shadow:none;color:transparent}.room-door:hover,.room-door:focus-visible{outline:4px solid #70df89;outline-offset:2px}
 @media(max-width:700px){.treehouse-room{width:94vw;height:min(530px,75vh);border-width:7px}.room-window{width:75px;height:70px}.room-door{width:104px;height:76px}}
 .room-hero{position:absolute;left:50%;top:57%;transform:translate(-50%,-50%);width:70px;height:91px;pointer-events:none;z-index:2}.room-door{z-index:3}
-#debug-nav{position:absolute;right:12px;bottom:12px;z-index:12;font:700 12px system-ui,sans-serif;color:#385342}
+/* Release UI: remove display:none to restore the existing debug menu. */
+#debug-nav{display:none;position:absolute;right:12px;bottom:12px;z-index:12;font:700 12px system-ui,sans-serif;color:#385342}
 #debug-toggle{padding:9px 14px;border:2px solid #d9c69c;border-radius:12px;background:#fff9e9ee;color:#385342;font:inherit;cursor:pointer;box-shadow:0 3px 12px #20392b45}
 #debug-menu{position:absolute;right:0;bottom:calc(100% + 8px);width:185px;padding:12px;background:#fff9e9;border:2px solid #d9c69c;border-radius:12px;box-shadow:0 4px 16px #20392b65}
 #debug-menu[hidden]{display:none}
@@ -132,7 +133,7 @@ window.magicQuestMusic=(()=>{
  const volume=.22;
  const button=document.createElement("button");
  button.type="button";button.textContent="🔊";button.title="Mute music";button.setAttribute("aria-label","Mute music");
- button.style.cssText="position:absolute;right:14px;bottom:48px;z-index:10002;border:1px solid #e7d7ad;border-radius:9px;background:#233e32cc;color:white;padding:6px 9px;font-size:16px;cursor:pointer;display:none";
+ button.style.cssText="position:absolute;right:14px;bottom:12px;z-index:10002;border:1px solid #e7d7ad;border-radius:9px;background:#233e32cc;color:white;padding:6px 9px;font-size:16px;cursor:pointer;display:none";
  button.id="music-toggle";document.getElementById("game").appendChild(button);
  const pending=new Set(); function play(a){if(a.paused&&!a.ended&&!pending.has(a)){pending.add(a);a.play().catch(()=>{}).finally(()=>{pending.delete(a);if(document.hidden||(!target||tracks[target]!==a)&&a.volume===0)a.pause();});}}
  function apply(ms=3000,force=false){
