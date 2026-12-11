@@ -3264,7 +3264,12 @@
   const debugBox=document.createElement("div");
   debugBox.style.cssText="position:absolute;right:12px;bottom:12px;z-index:50;font:700 13px Nunito,system-ui,sans-serif;color:#263d36";
   debugBox.innerHTML='<button id="debug-toggle" type="button" style="border:2px solid #e7d7ad;border-radius:12px;background:#fff9e8;padding:10px;cursor:pointer;font-weight:800">DEBUG</button><div id="debug-panel" style="display:none;margin-top:6px;background:#fff9e8;border:2px solid #e7d7ad;border-radius:12px;padding:10px;box-shadow:0 5px 18px #0003"><label for="debug-destination">Teleport to panel</label><select id="debug-destination" style="display:block;margin:8px 0;padding:7px;width:100%"></select><button id="debug-go" type="button" style="background:#3d9b68;color:white;border:0;border-radius:8px;padding:8px 16px;cursor:pointer">GO</button><label style="display:block;margin-top:10px;font-size:12px"><input id="debug-vfx" type="checkbox" checked> Environmental VFX</label><div id="debug-commit" style="margin-top:10px;font-size:11px;font-weight:600;opacity:.8">GitHub commit: checking…</div></div>';
+  // Keep developer tools intact, but hide them for the public demo.
+  const showDebugMenu=false;
+  debugBox.hidden=!showDebugMenu;
   document.querySelector("#game").appendChild(debugBox);
+  const musicToggle=document.getElementById("music-toggle");
+  if(musicToggle)musicToggle.style.bottom=showDebugMenu?"60px":"12px";
   // Latest repository commit, which may be newer than a cached deployed page.
   const debugCommit=debugBox.querySelector("#debug-commit");
   async function refreshDebugCommit(){
