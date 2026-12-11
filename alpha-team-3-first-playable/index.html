@@ -95,7 +95,7 @@ window.actionQuestMusic=(()=>{
  const volume=.22;
  const button=document.createElement("button");
  button.type="button";button.textContent="🔊";button.title="Mute music";button.setAttribute("aria-label","Mute music");
- button.style.cssText="position:absolute;right:14px;bottom:48px;z-index:10002;border:1px solid #e7d7ad;border-radius:9px;background:#233e32cc;color:white;padding:6px 9px;font-size:16px;cursor:pointer;display:none";
+ button.style.cssText="position:absolute;right:14px;bottom:14px;z-index:10002;border:1px solid #e7d7ad;border-radius:9px;background:#233e32cc;color:white;padding:6px 9px;font-size:16px;cursor:pointer;display:none";
  button.id="music-toggle";document.getElementById("game").appendChild(button);
  function play(a){if(a.paused&&!a.ended)a.play().catch(()=>{});}
  function apply(ms=3000,force=false){
@@ -116,7 +116,7 @@ window.actionQuestMusic=(()=>{
  button.addEventListener("click",e=>{e.stopPropagation();muted=!muted;button.textContent=muted?"🔇":"🔊";button.title=muted?"Unmute music":"Mute music";button.setAttribute("aria-label",button.title);apply(500);});
  document.addEventListener("visibilitychange",()=>{if(started)apply(600,true);});
  document.addEventListener("pointerdown",()=>{if(started&&target&&!muted&&!document.hidden)play(tracks[target]);},true);
- return {start(){started=true;set("main");},set,show(){button.style.display="block";},finish(){button.style.display="none";setTimeout(()=>set(null),5000);},hide(){button.style.display="none";}};
+ return {start(){started=true;button.style.display="block";set("main");},set,show(){button.style.display="block";},finish(){button.style.display="none";setTimeout(()=>set(null),5000);},hide(){button.style.display="none";}};
 })();
 function startGame(e){
  e.preventDefault();e.stopImmediatePropagation();if(starting)return;starting=true;cancelAnimationFrame(raf);splash.classList.add("starting");
